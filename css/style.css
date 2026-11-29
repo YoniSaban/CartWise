@@ -524,7 +524,7 @@ h1:focus { outline: none; }
 
 /* חיסכון מול הרשת היקרה, ותאריך עדכון המחירים בכל רשת */
 .result-saving { margin: 4px 0 0; font-size: 15px; font-weight: 700; color: var(--green); }
-.result-updated { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+.result-updated { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
 .result-updated.stale { color: var(--warning); font-weight: 500; }
 
 /* פירוט המחירים בכל רשת, סגור עד לחיצה */

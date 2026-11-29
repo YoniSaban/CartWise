@@ -49,14 +49,16 @@ function matches(p, query) {
 function rank(p, query) {
   const keys = (p.keywords || []).map(normalize);
   const words = normalize(p.name).split(/\s+/);
+  if (normalize(p.name) === query || words[0] === query) return -1;
   if (words[0].startsWith(query) || keys.includes(query)) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
   if (words.includes(query)) return 2;
   return 3;
 }
 
+// השם מבודד (FSI...PDI), כדי שמילה באנגלית בסוף השם ("XL") לא תקפוץ אחרי הנקודה
 function label(p) {
-  return `${p.name} · ${p.size}`;
+  return `⁨${p.name}⁩ · ${p.size}`;
 }
 
 function announce(text) {
@@ -567,7 +569,7 @@ function dealText(p) {
   const n = Number(p.min_qty) || 1;
   const nis = (v) => formatPrice(Math.round(Number(v) * 100));
   let text = p.kind === "bundle" ? `${n} ב-${nis(p.bundle_price)}`
-    : p.kind === "percent" ? (n > 1 ? `ה-${n} ב-${Number(p.discount_rate)}% הנחה` : `${Number(p.discount_rate)}% הנחה`)
+    : p.kind === "percent" ? (n > 1 ? `ה-${n} ב-${Math.round(Number(p.discount_rate))}% הנחה` : `${Math.round(Number(p.discount_rate))}% הנחה`)
     : n > 1 ? `${nis(p.bundle_price)} ליחידה, בקנייה של ${n}` : `${nis(p.bundle_price)} ליחידה`;
   if (p.max_qty) text += `, עד ${Number(p.max_qty)} יחידות`;
   return text;
@@ -652,6 +654,8 @@ function showResults(nav = "push") {
     : "מחירי מדף, לא כולל מבצעים";
   const complete = results.filter((r) => r.complete);
   renderSplit(split, complete.length ? Math.max(...complete.map((r) => r.total)) : 0);
+  // כשיש סל מפוצל, רק הוא "הכי זול". הרשת הזולה מסומנת "הזול ברשת אחת"
+  if (split) document.querySelectorAll("#results .tag-cheapest").forEach((t) => { t.textContent = "✓ הזול ברשת אחת"; });
   $("not-found-section").hidden = false;
   const best = results.find((r) => r.cheapest);
   const lost = !notFound.length ? ""
@@ -737,11 +741,15 @@ function decideAll(value) {
 
 // גודל להצגה: { amount: 1500, base: "ml" } -> "1.5 ליטר"
 // שם החלופה כפי שמופיע ברשת, עם הגודל והיצרן, כדי שיהיה ברור במה היא שונה מהמוצר שביקשת
+// בלי אות בודדת שנחתכה בסוף השם, ובלי גודל שכבר כתוב בשם. בלי נתונים מהרשת: אומרים את זה
 function subLabel(item) {
+  const name = String(item.item_name || "").trim().replace(/\s[א-ת]$/, "");
   const size = parseChainSize(item.quantity, item.unit);
-  const extra = [size && sizeText(size), item.manufacturer && !/^(לא ידוע|-+|,)$/.test(item.manufacturer.trim()) && item.manufacturer]
-    .filter(Boolean).join(", ");
-  return extra ? `${item.item_name} (${extra})` : item.item_name;
+  const sizeStr = size ? sizeText(size) : "";
+  const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
+  const extra = [sizeStr && !name.includes(sizeStr) && sizeStr, maker].filter(Boolean).join(", ");
+  if (extra) return `${name} (${extra})`;
+  return sizeStr || maker ? name : `${name} (הרשת לא מציינת גודל ויצרן)`;
 }
 
 function sizeText({ amount, base }) {
@@ -832,8 +840,9 @@ async function compare() {
   showScreen("screen-subs", "replace");
   $("subs").replaceChildren();
   $("subs-bulk").hidden = true;
-  $("btn-to-results").disabled = true;
-  $("subs-status").textContent = "מחפשים חלופות ברשתות...";
+  // אפשר להמשיך לתוצאות גם בזמן החיפוש: בסל גדול החיפוש יכול לקחת עד דקה
+  $("btn-to-results").disabled = false;
+  $("subs-status").textContent = "מחפשים חלופות ברשתות... בסל גדול זה יכול לקחת עד דקה. אפשר גם להמשיך לתוצאות בלי לחכות.";
   $("subs-loader").hidden = false;
   $("subs-title").focus();
   // למוצרים במשקל אין חלופות בגרסה הזו: הם לא נשלחים לבדיקה, והכרטיס שלהם "חסר ברשת"
@@ -1679,13 +1688,16 @@ async function init() {
     };
     btn.addEventListener("click", () => {
       if (!clearTimer) {
-        btn.textContent = "בטוח? לחץ שוב";
+        btn.textContent = "בטוח? לחצו שוב";
         btn.classList.add("confirming");
-        announce("לחץ שוב על הכפתור כדי לנקות את הסל");
+        announce("לחצו שוב על הכפתור כדי לנקות את הסל");
         // 10 שניות ללחיצה השנייה. כשהזמן נגמר, אומרים שהסל לא נוקה
         clearTimer = setTimeout(() => {
           resetClear();
+          // ההודעה גם על הכפתור עצמו, ל-3 שניות, ולא רק בקורא מסך
+          btn.textContent = "הסל לא נוקה";
           announce("הסל לא נוקה. כדי לנקות, לחצו שוב פעמיים");
+          setTimeout(() => { if (!clearTimer) btn.textContent = "נקה סל"; }, 3000);
         }, 10000);
         return;
       }
