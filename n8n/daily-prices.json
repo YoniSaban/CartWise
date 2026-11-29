@@ -3159,7 +3159,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// דוח הבוקר: סעיף לכל סוכן. מה שעוד לא טופל חוזר בכל דוח, עם מספר הימים שהוא ממתין\n// נשלח כל יום, גם כשאין כלום (\"אין מה לדווח\"), כדי לדעת שהמערכת עובדת\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst EDITOR = 'https://supabase.com/dashboard/project/myfvbmcmpdxtxubdraaq/editor';\nconst AGENTS = [\n  { key: 'community', name: 'מנהל קהילה', active: true },\n  { key: 'promos', name: 'מבצעים', active: true },\n  { key: 'product_match', name: 'התאמת מוצרים', active: true },\n  { key: 'catalog', name: 'הרחבת קטלוג', active: true },\n  { key: 'quality', name: 'בודקת איכות (סבתא)', active: true },\n  { key: 'recall', name: 'ריקולים', active: true },\n  { key: 'review', name: 'סוקר קוד', active: true },\n];\nconst data = $input.first().json;\nconst get = (url) => this.helpers.httpRequest({ url, json: true });\nconst [products, chains] = await Promise.all([\n  get(BASE + 'data/products.json?t=' + Date.now()),\n  get(BASE + 'data/chains.json?t=' + Date.now()),\n]);\nconst product = new Map(products.map((p) => [p.barcode, p]));\nconst chainName = new Map(chains.map((c) => [c.chain_id, c.name]));\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst nis = (v) => (v == null ? '' : '₪ ' + Number(v).toFixed(2));\nconst ilDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });\nconst today = ilDay(Date.now());\nconst daysWaiting = (d) => Math.max(1, Math.round((new Date(today) - new Date(ilDay(d))) / 86400000));\nconst ADVICE = { approve: 'לאשר', reject: 'לדחות', check: 'לבדוק', merge: 'לאחד' };\nconst COLOR = { approve: '#ECFDF3', reject: '#FEF3F2', check: '#FFFAEB', merge: '#F2F4F7' };\nconst table = 'border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse;direction:rtl;font-size:14px\"';\nconst th = (cols) => `<tr style=\"background:#F2F4F7\">${cols.map((c) => `<th>${c}</th>`).join('')}</tr>`;\nconst byPriority = (a, b) => (b.detail?.priority ?? -1) - (a.detail?.priority ?? -1) || a.ref_id - b.ref_id;\n\nconst events = (data.events || []).filter((e) => !e.ref_table || e.detail);\nconst isNew = (e) => !e.reported_at;\nconst waitCell = (e) => (isNew(e) ? 'חדש' : `${daysWaiting(e.created_at)} ימים`);\n\nfunction reportsTable(list) {\n  const rows = list.sort(byPriority).map((e, i) => {\n    const d = e.detail;\n    const pct = d.official_price ? Math.round((1 - d.price / d.official_price) * 100) + '%' : '';\n    const dup = d.duplicate_of ? ` (כפול של ${d.duplicate_of})` : '';\n    return `<tr style=\"background:${COLOR[d.advice] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td>`\n      + `<td>${esc(product.get(d.barcode)?.name || d.barcode)}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td>`\n      + `<td>${nis(d.price)}</td><td>${nis(d.official_price)}</td><td>${pct}</td>`\n      + `<td><b>${ADVICE[d.advice] || 'לא נבדק'}</b>${dup}</td><td>${esc(d.reason)}</td><td>${d.priority ?? ''}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'רשת', 'מדווח', 'רשמי', 'הנחה', 'המלצה', 'נימוק', 'חשיבות', 'ממתין'])}${rows.join('')}</table>`;\n}\n\nfunction requestsTable(list) {\n  const rows = list.sort(byPriority).map((e, i) => {\n    const d = e.detail;\n    const dup = d.duplicate_of ? ` לבקשה ${d.duplicate_of}${d.duplicate_name ? ` \"${esc(d.duplicate_name)}\"` : ''}` : '';\n    return `<tr style=\"background:${COLOR[d.advice] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.name)}</td><td>${d.votes}</td>`\n      + `<td><b>${ADVICE[d.advice] || 'לא נבדק'}</b>${dup}</td><td>${esc(d.reason)}</td><td>${d.priority ?? ''}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'בקשה', 'קולות', 'המלצה', 'נימוק', 'חשיבות', 'ממתין'])}${rows.join('')}</table>`;\n}\n\n// סוכן המבצעים: טבלה לכל סניף שהמבצעים שלו נקראו, ורשימת מחירים חשודים שלא הוצגו\nconst SKIP = { coupon: 'קופון, אשראי או סכום קנייה', suspicious: 'מחיר חשוד', unknown: 'סוג לא מוכר או בלי מחיר מדף', weighted: 'מוצר במשקל' };\nfunction promosTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const skipped = Object.entries(d.skipped || {}).filter(([, n]) => n > 0).map(([k, n]) => `${SKIP[k] || k}: ${n}`).join(', ');\n    return `<tr><td>${i + 1}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td><td>${d.promos ?? 0}</td>`\n      + `<td>${d.new_promos ?? 0}</td><td>${d.club ?? 0}</td><td>${esc(skipped) || '-'}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'סניף', 'מבצעים בתוקף', 'חדשים', 'מועדון', 'לא הוצגו'])}${rows.join('')}</table>`;\n}\nfunction suspiciousTable(list) {\n  const rows = [];\n  for (const e of list) for (const s of e.detail.suspicious || []) {\n    rows.push(`<tr><td>${rows.length + 1}</td><td>${esc(chainName.get(e.detail.chain_id) || e.detail.chain_id)}</td>`\n      + `<td>${esc(product.get(s.barcode)?.name || s.item_code)}</td><td>${nis(s.shelf)}</td><td>${nis(s.promo)}</td><td>${esc(s.description)}</td></tr>`);\n  }\n  if (!rows.length) return '';\n  return `<p><b>מחירי מבצע חשודים, שלא הוצגו באתר (${rows.length})</b></p>`\n    + `<table ${table}>${th([\"מס'\", 'סניף', 'מוצר', 'מחיר מדף', 'מחיר מבצע ליחידה', 'תיאור'])}${rows.join('')}</table>`;\n}\n\n// סוכן התאמת המוצרים: המוצר מהקטלוג מול המוצר שנמצא בסניף, עם התשובה של Gemini\nconst VERDICT = { same: 'אותו מוצר', unsure: 'לא בטוח', different: 'מוצר אחר' };\nfunction matchesTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const p = product.get(d.barcode);\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td>`\n      + `<td>${esc(p ? `${p.name} ${p.size || ''}` : d.barcode)}<br><span style=\"color:#667085\">${esc(d.ref_name)}</span></td>`\n      + `<td>${esc(d.item_name)}<br><span style=\"color:#667085\">${esc(d.manufacturer)} · ${esc(d.item_code)}</span></td>`\n      + `<td><b>${VERDICT[d.verdict] || '-'}</b></td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'סניף', 'בקטלוג', 'נמצא בסניף', 'Gemini', 'נימוק', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction matchSummary(summary) {\n  const list = Object.entries(summary?.chains || {}).filter(([, s]) => s.missing || s.active || s.pending);\n  if (!list.length) return '';\n  const rows = list.map(([id, s], i) => `<tr><td>${i + 1}</td><td>${esc(chainName.get(id) || id)}</td>`\n    + `<td>${s.missing}</td><td>${s.active}</td><td>${s.pending}</td><td>${s.no_candidate}</td></tr>`);\n  return '<p style=\"font-size:13px;color:#475467\">מוצרים ארוזים מהקטלוג שחסרים בכל סניף:</p>'\n    + `<table ${table}>${th([\"מס'\", 'סניף', 'חסרים', 'הותאמו', 'ממתינים', 'בלי מועמד'])}${rows.join('')}</table>`;\n}\n\n// סוכן הרחבת הקטלוג: ההצעות, עם מקור, בכמה סניפים וטווח מחירים\nfunction suggestionsTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const src = d.source === 'request' ? `בקשה ${d.request_id} (${d.votes} קולות)` : 'פופולרי';\n    const range = d.price_min != null ? `${nis(d.price_min)} עד ${nis(d.price_max)}` : '';\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.name)} ${esc(d.size)}<br><span style=\"color:#667085\">${esc(d.manufacturer)} · ${esc(d.barcode)}</span></td>`\n      + `<td>${esc(d.category || '-')}</td><td>${esc(src)}</td><td>${d.branches ?? ''} מתוך 9</td><td>${range}</td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'קטגוריה', 'מקור', 'סניפים', 'מחיר ברשתות', 'נימוק', 'ממתין'])}${rows.join('')}</table>`;\n}\n\n// בודקת האיכות: ממצא חמור באדום ובראש הרשימה\nconst SEVERITY = { high: 'חמור', medium: 'בינוני', low: 'קל' };\nconst SEV_ORDER = { high: 0, medium: 1, low: 2 };\nconst SEV_COLOR = { high: '#FEF3F2', medium: '#FFFAEB', low: '#fff' };\nfunction findingsTable(list) {\n  const rows = list.sort((a, b) => (SEV_ORDER[a.detail.severity] - SEV_ORDER[b.detail.severity]) || a.ref_id - b.ref_id).map((e, i) => {\n    const d = e.detail;\n    const sev = d.severity === 'high' ? `<b style=\"color:#B42318\">${SEVERITY.high}</b>` : SEVERITY[d.severity] || d.severity;\n    return `<tr style=\"background:${SEV_COLOR[d.severity] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${sev}</td><td>${esc(d.screen)}</td><td>${esc(d.text)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'דרגה', 'איפה', 'מה סבתא כתבה', 'ממתין'])}${rows.join('')}</table>`;\n}\n\nfunction titlesList(list) {\n  return '<ol>' + list.map((e) => `<li>${esc(e.title)}${isNew(e) ? '' : ` <span style=\"color:#667085\">(ממתין ${daysWaiting(e.created_at)} ימים)</span>`}</li>`).join('') + '</ol>';\n}\n\nfunction block(list, render) {\n  const fresh = list.filter(isNew);\n  const old = list.filter((e) => !isNew(e));\n  let out = '';\n  if (fresh.length) out += `<p><b>חדש מאתמול (${fresh.length})</b></p>${render(fresh)}`;\n  if (old.length) out += `<p><b>עדיין ממתין מימים קודמים (${old.length})</b></p>${render(old)}`;\n  return out;\n}\n\n\n\n// ---- סוכן הריקולים (מיילסטון 18) ----\n// סוכן הריקולים: הסעיף בדוח הבוקר. install.js מכניס את הקוד הזה לצומת \"סוכנים: דוח הבוקר\", לפני הלולאה על הסוכנים.\n// ריקול חדש שמוצג באתר: באדום, בראש הסעיף. התאמה לא ודאית: טבלה לאישור. בסוף: מה מוצג באתר עכשיו, וכמה כתבות נבדקו.\nconst recallDay = (d) => (d ? new Date(d).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }) : '');\nconst recallLink = (d) => {\n  const meta = [d.source, recallDay(d.published_at)].filter(Boolean).map(esc).join(', ');\n  return `<a href=\"${esc(d.url)}\">${esc(d.title)}</a>` + (meta ? ` <span style=\"color:#667085\">(${meta})</span>` : '');\n};\nfunction recallsTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.product_name)}<br><span style=\"color:#667085\">${esc(d.barcode)}</span></td>`\n      + `<td>${recallLink(d)}</td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'כתבה', 'למה', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction recallSection(mine) {\n  let body = '';\n  const shown = mine.filter((e) => e.ref_table === 'product_recalls' && e.kind === 'info');\n  const pending = mine.filter((e) => e.ref_table === 'product_recalls' && e.kind === 'action');\n  const other = mine.filter((e) => !shown.includes(e) && !pending.includes(e));\n  if (shown.length) {\n    body += `<div style=\"background:#FEF3F2;border:2px solid #B42318;padding:8px 12px;margin:8px 0\"><p style=\"color:#B42318;font-weight:bold;margin:0 0 6px\">⚠ ריקול חדש: ${shown.length === 1 ? 'מוצר אחד מסומן' : shown.length + ' מוצרים מסומנים'} עכשיו באתר</p><ol style=\"margin:0\">`\n      + shown.map((e) => `<li><b>${esc(e.detail.product_name)}</b>: ${recallLink(e.detail)}<br><span style=\"color:#475467\">${esc(e.detail.reason)}</span></li>`).join('')\n      + '</ol></div><p style=\"font-size:13px;color:#475467\">התאמה שגויה: בעורך הטבלאות, בטבלה product_recalls, בעמודה status כותבים rejected, והסימון יורד מהאתר מייד.</p>';\n  }\n  if (pending.length) {\n    body += `<h4>אולי ריקול: ממתין לאישור שלך (${pending.length})</h4>${block(pending, recallsTable)}`\n      + `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה product_recalls, מחפשים לפי המזהה, ובעמודה status כותבים approved (מסמן באתר) או rejected. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  }\n  if (other.length) body += block(other, titlesList);\n  const active = (data.recall_active || []).filter((r) => !shown.some((e) => e.ref_id === r.id));\n  if (active.length) {\n    body += `<p><b>מסומנים באתר כרגע (${active.length})</b></p><ol>`\n      + active.map((r) => `<li>${esc(r.product_name)} (${r.id}): ${recallLink(r)}, עוד ${Math.max(0, r.days_left)} ימים</li>`).join('')\n      + '</ol><p style=\"font-size:13px;color:#475467\">הסימון יורד לבד 30 יום אחרי הכתבה. לסיים קודם: בעמודה status כותבים ended.</p>';\n  }\n  const run = data.recall_run;\n  if (!run) body += '<p style=\"color:#B54708\">הסוכן לא רץ היום (אתרי החדשות לא ענו). הוא ינסה שוב מחר.</p>';\n  else {\n    const s = run.summary || {};\n    if (!run.google_ok) body += `<p style=\"color:#B54708\">Google News לא ענה${s.google_error ? ' (' + esc(s.google_error) + ')' : ''}. נבדק ה-RSS הישיר של ynet, mako, ישראל היום ו-וואלה.</p>`;\n    if (!run.gemini_ok) body += '<p style=\"color:#B54708\">Gemini לא ענה היום. כל התאמה שנמצאה בקוד ממתינה לאישור שלך, ושום דבר לא סומן באתר בלי אישור.</p>';\n    if (!shown.length && !pending.length) body += `<p>נבדקו ${s.articles || 0} כתבות ריקול חדשות. אף אחת לא על מוצר מהקטלוג.</p>`;\n    else body += `<p style=\"color:#475467;font-size:13px\">נבדקו ${s.articles || 0} כתבות ריקול חדשות.</p>`;\n    if (s.overflow) body += `<p style=\"color:#B54708\">${s.overflow} כתבות נוספות ייבדקו מחר.</p>`;\n  }\n  return body;\n}\n// ---- סוף סוכן הריקולים ----\n\n\n\n// ---- סוקר הקוד (מיילסטון 19) ----\n// סוקר הקוד: הסעיף בדוח הבוקר. install.cjs מכניס את הקוד הזה לצומת \"סוכנים: דוח הבוקר\", לפני הלולאה על הסוכנים.\n// הסוקר רץ בשיחה עם Claude לפני כל דחיפה של קוד (לא ב-n8n). כאן רק מציגים מה נשמר ב-review_findings וב-review_runs.\n// ממצא קריטי באדום ובראש הסעיף. ממצא פתוח (קריטי או חשוב) חוזר כל יום עד שמסמנים fixed או ignored.\nconst REVIEW_SEV = { high: 'קריטי', medium: 'חשוב', low: 'שיפור' };\nfunction reviewTable(list) {\n  const rows = list.sort((a, b) => (SEV_ORDER[a.detail.severity] - SEV_ORDER[b.detail.severity]) || a.ref_id - b.ref_id).map((e, i) => {\n    const d = e.detail;\n    const sev = d.severity === 'high' ? `<b style=\"color:#B42318\">${REVIEW_SEV.high}</b>` : REVIEW_SEV[d.severity] || esc(d.severity);\n    const where = esc(d.file || '') + (d.line ? `<span style=\"color:#667085\">:${d.line}</span>` : '');\n    return `<tr style=\"background:${SEV_COLOR[d.severity] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${sev}</td>`\n      + `<td style=\"direction:ltr;text-align:right\">${where}</td><td>${esc(d.text)}</td><td>${esc(d.fix || '')}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'דרגה', 'קובץ', 'הבעיה', 'התיקון', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction reviewSection(mine) {\n  let body = '';\n  const findings = mine.filter((e) => e.ref_table === 'review_findings');\n  const runs = mine.filter((e) => e.ref_table === 'review_runs');\n  const other = mine.filter((e) => !findings.includes(e) && !runs.includes(e));\n  const high = findings.filter((e) => e.detail.severity === 'high' && e.kind === 'action');\n  if (high.length) {\n    body += `<p style=\"color:#B42318;font-weight:bold\">⚠ ${high.length === 1 ? 'ממצא קריטי אחד' : high.length + ' ממצאים קריטיים'} בקוד</p>`;\n  }\n  for (const r of runs) {\n    const d = r.detail;\n    const when = new Date(d.run_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });\n    const what = d.scope === 'all' ? `סקירה של כל הקוד (${d.files} קבצים)` : `סקירה לפני דחיפה (${d.files} קבצים)`;\n    const found = d.findings ? `${d.findings} ממצאים חדשים` : 'לא נמצאו בעיות חדשות';\n    body += `<p>${what} ב-${esc(when)}, גרסה ${esc(d.commit || '')}: ${found}.${d.blocked ? ' <b style=\"color:#B42318\">הדחיפה נעצרה.</b>' : ''}</p>`;\n  }\n  if (findings.length) {\n    body += block(findings, reviewTable)\n      + `<p style=\"font-size:13px;color:#475467\">אחרי תיקון, או אם זה בכוונה: בעורך הטבלאות, בטבלה review_findings, מחפשים לפי המזהה, ובעמודה status כותבים fixed או ignored. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  }\n  if (other.length) body += block(other, titlesList);\n  return body || '<p>לא היו דחיפות של קוד מאז הדוח הקודם, ואין ממצאים פתוחים.</p>';\n}\n// ---- סוף סוקר הקוד ----\n\nlet html = '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;color:#101828\">';\nhtml += `<p>בוקר טוב. זה מה שהסוכנים מצאו מאז הדוח הקודם. שום דבר לא משתנה באתר בלי האישור שלך.</p>`;\nlet total = 0;\nfor (const agent of AGENTS) {\n  const mine = events.filter((e) => e.agent === agent.key);\n  html += `<h3 style=\"margin-top:24px\">${esc(agent.name)}</h3>`;\n  if (!agent.active) { html += '<p style=\"color:#667085\">הסוכן עוד לא פעיל.</p>'; continue; }\n  total += mine.filter((e) => e.kind === 'action').length;\n  let body = '';\n  if (agent.key === 'community') {\n    const reports = mine.filter((e) => e.ref_table === 'price_reports');\n    const requests = mine.filter((e) => e.ref_table === 'product_requests');\n    const other = mine.filter((e) => e.ref_table !== 'price_reports' && e.ref_table !== 'product_requests');\n    if (reports.length) body += `<h4>דיווחי \"מצאתי זול יותר\" (${reports.length})</h4>${block(reports, reportsTable)}`;\n    if (requests.length) body += `<h4>בקשות מוצרים (${requests.length})</h4>${block(requests, requestsTable)}`;\n    if (other.length) body += block(other, titlesList);\n    const notes = [];\n    if (data.unchecked_requests) notes.push(`${data.unchecked_requests} בקשות עוד לא נבדקו (Gemini לא ענה). הן ייבדקו מחר.`);\n    if (data.unchecked_reports) notes.push(`${data.unchecked_reports} דיווחים עוד לא נבדקו. הם ייבדקו מחר.`);\n    if (notes.length) body += `<p style=\"color:#B54708\">${notes.join('<br>')}</p>`;\n    if (reports.length || requests.length) {\n      body += `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בעמודה status, כותבים approved או rejected. לאיחוד בקשה כותבים merged, והקולות עוברים לבקשה שבהמלצה. `\n        + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    }\n  } else if (agent.key === 'promos') {\n    const runs = mine.filter((e) => e.ref_table === 'promo_runs' && e.kind === 'info' && e.detail.ok);\n    const failed = mine.filter((e) => e.kind === 'action');\n    const other = mine.filter((e) => !runs.includes(e) && !failed.includes(e));\n    if (failed.length) body += `<p style=\"color:#B42318\"><b>קובצי מבצעים שלא נקראו (${failed.length})</b></p>`\n      + block(failed, titlesList) + '<p style=\"font-size:13px;color:#475467\">באתר נשארים המבצעים הקודמים שעוד בתוקף. הקובץ ייקרא שוב בעדכון הבא.</p>';\n    if (runs.length) body += promosTable(runs) + suspiciousTable(runs);\n    if (other.length) body += block(other, titlesList);\n  } else if (agent.key === 'product_match') {\n    const pending = mine.filter((e) => e.ref_table === 'product_matches' && e.kind === 'action');\n    const auto = mine.filter((e) => e.ref_table === 'product_matches' && e.kind === 'info');\n    const other = mine.filter((e) => !pending.includes(e) && !auto.includes(e));\n    if (pending.length) body += `<h4>ממתין לאישור (${pending.length})</h4>${block(pending, matchesTable)}`;\n    if (auto.length) body += `<h4>הותאם אוטומטית (${auto.length})</h4>${matchesTable(auto)}`\n      + '<p style=\"font-size:13px;color:#475467\">שם, יצרן וגודל זהים, וגם Gemini אישר. התאמה שגויה: כותבים rejected בעמודה status, והיא יוצאת מהאתר מייד.</p>';\n    if (other.length) body += block(other, titlesList);\n    const run = data.product_match_run;\n    if (!run) body += '<p style=\"color:#B54708\">הסוכן לא רץ היום. הוא ינסה שוב בבדיקה הבאה.</p>';\n    else if (run.summary?.failed) body += `<p style=\"color:#B42318\">הסוכן לא הצליח לקרוא את המועמדים: ${esc(run.summary.failed)}</p>`;\n    else {\n      if (run.gemini_ok === false) body += '<p style=\"color:#B54708\">Gemini לא ענה היום. אף התאמה לא נכנסה ושום דבר לא נדחה. המועמדים ייבדקו מחר.</p>';\n      else if (run.summary?.unchecked) body += `<p style=\"color:#B54708\">${run.summary.unchecked} מועמדים עוד לא נבדקו. הם ייבדקו מחר.</p>`;\n      if (!body) body += '<p>אין מה לדווח.</p>';\n      body += matchSummary(run.summary);\n    }\n    if (pending.length) {\n      body += `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה product_matches, מחפשים לפי המזהה, ובעמודה status כותבים approved או rejected. `\n        + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    }\n  } else if (agent.key === 'catalog') {\n    const pending = mine.filter((e) => e.ref_table === 'catalog_suggestions' && e.kind === 'action');\n    const other = mine.filter((e) => !pending.includes(e));\n    const approved = data.catalog_approved || [];\n    const run = data.catalog_run;\n    if (run && !run.ok) body += `<p style=\"color:#B54708\">${run.summary?.failed ? 'הסוכן לא הצליח לקרוא את המועמדים: ' + esc(run.summary.failed) : 'Gemini לא ענה היום'}. ההצעות של השבוע יגיעו מחר.</p>`;\n    else if (run?.summary) body += `<p>השבוע הוצעו ${run.summary.suggested || 0} מוצרים חדשים.</p>`;\n    if (pending.length) body += `<h4>הצעות שממתינות לך (${pending.length})</h4>${block(pending, suggestionsTable)}`\n      + `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה catalog_suggestions, בעמודה status כותבים approved או rejected. אפשר לתקן שם, גודל או קטגוריה לפני האישור. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    if (approved.length) body += `<h4>אושרו ועוד לא באתר (${approved.length})</h4><ol>`\n      + approved.map((s) => `<li>${esc(s.name)} ${esc(s.size)} (${s.id})</li>`).join('') + '</ol>'\n      + '<p style=\"font-size:13px;color:#475467\">כדי להוסיף לאתר: כתבו לי \"תוסיף את המוצרים המאושרים\", עם תמונה על רקע לבן לכל מוצר.</p>';\n    if (other.length) body += `<h4>לידיעה</h4>${titlesList(other)}`;\n  } else if (agent.key === 'quality') {\n    const findings = mine.filter((e) => e.ref_table === 'quality_findings');\n    const runs = mine.filter((e) => e.ref_table === 'quality_runs');\n    const high = findings.filter((e) => e.detail.severity === 'high' && e.kind === 'action');\n    if (high.length) body += `<p style=\"color:#B42318;font-weight:bold\">⚠ ${high.length === 1 ? 'בעיה חמורה אחת' : high.length + ' בעיות חמורות'} באתר</p>`;\n    for (const r of runs) {\n      const when = new Date(r.detail.run_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });\n      body += `<p>סבתא בדקה את האתר ב-${esc(when)} (גרסה ${esc(r.detail.commit)}): ${r.detail.findings ? r.detail.findings + ' ממצאים חדשים' : 'לא נמצאו בעיות חדשות'}.</p>`;\n    }\n    if (findings.length) body += block(findings, findingsTable)\n      + `<p style=\"font-size:13px;color:#475467\">אחרי תיקון, או אם זה בכוונה: בעורך הטבלאות, בטבלה quality_findings, בעמודה status כותבים fixed או ignored. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  } else if (agent.key === 'recall') {\n    body += recallSection(mine);\n  } else if (agent.key === 'review') {\n    body += reviewSection(mine);\n  } else if (mine.length) {\n    body += block(mine, titlesList);\n  }\n  html += body || '<p>אין מה לדווח.</p>';\n}\nhtml += '</div>';\n\nconst [y, m, d] = today.split('-');\nreturn [{\n  json: {\n    subject: `סל חכם: דוח בוקר ${Number(d)}.${Number(m)}` + (total ? ` (${total} ממתינים)` : '')\n      + (events.some((e) => e.agent === 'quality' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ בעיה חמורה באתר' : '')\n      + (events.some((e) => e.agent === 'recall' && e.kind === 'info' && e.ref_table === 'product_recalls') ? ' ⚠ ריקול חדש באתר' : '')\n      + (events.some((e) => e.agent === 'review' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ ממצא קריטי בקוד' : ''),\n    html,\n    ids: (data.events || []).map((e) => e.id),\n  },\n}];\n"
+        "jsCode": "// דוח הבוקר: סעיף לכל סוכן. מה שעוד לא טופל חוזר בכל דוח, עם מספר הימים שהוא ממתין\n// נשלח כל יום, גם כשאין כלום (\"אין מה לדווח\"), כדי לדעת שהמערכת עובדת\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst EDITOR = 'https://supabase.com/dashboard/project/myfvbmcmpdxtxubdraaq/editor';\nconst AGENTS = [\n  { key: 'community', name: 'מנהל קהילה', active: true },\n  { key: 'promos', name: 'מבצעים', active: true },\n  { key: 'product_match', name: 'התאמת מוצרים', active: true },\n  { key: 'catalog', name: 'הרחבת קטלוג', active: true },\n  { key: 'quality', name: 'בודקת איכות (סבתא)', active: true },\n  { key: 'recall', name: 'ריקולים', active: true },\n  { key: 'review', name: 'סוקר קוד', active: true },\n  { key: 'expansion', name: 'התרחבות', active: true },\n];\nconst data = $input.first().json;\nconst get = (url) => this.helpers.httpRequest({ url, json: true });\nconst [products, chains] = await Promise.all([\n  get(BASE + 'data/products.json?t=' + Date.now()),\n  get(BASE + 'data/chains.json?t=' + Date.now()),\n]);\nconst product = new Map(products.map((p) => [p.barcode, p]));\nconst chainName = new Map(chains.map((c) => [c.chain_id, c.name]));\nconst esc = (s) => String(s ?? '').replace(/[&<>\"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\nconst nis = (v) => (v == null ? '' : '₪ ' + Number(v).toFixed(2));\nconst ilDay = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });\nconst today = ilDay(Date.now());\nconst daysWaiting = (d) => Math.max(1, Math.round((new Date(today) - new Date(ilDay(d))) / 86400000));\nconst ADVICE = { approve: 'לאשר', reject: 'לדחות', check: 'לבדוק', merge: 'לאחד' };\nconst COLOR = { approve: '#ECFDF3', reject: '#FEF3F2', check: '#FFFAEB', merge: '#F2F4F7' };\nconst table = 'border=\"1\" cellpadding=\"6\" style=\"border-collapse:collapse;direction:rtl;font-size:14px\"';\nconst th = (cols) => `<tr style=\"background:#F2F4F7\">${cols.map((c) => `<th>${c}</th>`).join('')}</tr>`;\nconst byPriority = (a, b) => (b.detail?.priority ?? -1) - (a.detail?.priority ?? -1) || a.ref_id - b.ref_id;\n\nconst events = (data.events || []).filter((e) => !e.ref_table || e.detail);\nconst isNew = (e) => !e.reported_at;\nconst waitCell = (e) => (isNew(e) ? 'חדש' : `${daysWaiting(e.created_at)} ימים`);\n\nfunction reportsTable(list) {\n  const rows = list.sort(byPriority).map((e, i) => {\n    const d = e.detail;\n    const pct = d.official_price ? Math.round((1 - d.price / d.official_price) * 100) + '%' : '';\n    const dup = d.duplicate_of ? ` (כפול של ${d.duplicate_of})` : '';\n    return `<tr style=\"background:${COLOR[d.advice] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td>`\n      + `<td>${esc(product.get(d.barcode)?.name || d.barcode)}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td>`\n      + `<td>${nis(d.price)}</td><td>${nis(d.official_price)}</td><td>${pct}</td>`\n      + `<td><b>${ADVICE[d.advice] || 'לא נבדק'}</b>${dup}</td><td>${esc(d.reason)}</td><td>${d.priority ?? ''}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'רשת', 'מדווח', 'רשמי', 'הנחה', 'המלצה', 'נימוק', 'חשיבות', 'ממתין'])}${rows.join('')}</table>`;\n}\n\nfunction requestsTable(list) {\n  const rows = list.sort(byPriority).map((e, i) => {\n    const d = e.detail;\n    const dup = d.duplicate_of ? ` לבקשה ${d.duplicate_of}${d.duplicate_name ? ` \"${esc(d.duplicate_name)}\"` : ''}` : '';\n    return `<tr style=\"background:${COLOR[d.advice] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.name)}</td><td>${d.votes}</td>`\n      + `<td><b>${ADVICE[d.advice] || 'לא נבדק'}</b>${dup}</td><td>${esc(d.reason)}</td><td>${d.priority ?? ''}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'בקשה', 'קולות', 'המלצה', 'נימוק', 'חשיבות', 'ממתין'])}${rows.join('')}</table>`;\n}\n\n// סוכן המבצעים: טבלה לכל סניף שהמבצעים שלו נקראו, ורשימת מחירים חשודים שלא הוצגו\nconst SKIP = { coupon: 'קופון, אשראי או סכום קנייה', suspicious: 'מחיר חשוד', unknown: 'סוג לא מוכר או בלי מחיר מדף', weighted: 'מוצר במשקל' };\nfunction promosTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const skipped = Object.entries(d.skipped || {}).filter(([, n]) => n > 0).map(([k, n]) => `${SKIP[k] || k}: ${n}`).join(', ');\n    return `<tr><td>${i + 1}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td><td>${d.promos ?? 0}</td>`\n      + `<td>${d.new_promos ?? 0}</td><td>${d.club ?? 0}</td><td>${esc(skipped) || '-'}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'סניף', 'מבצעים בתוקף', 'חדשים', 'מועדון', 'לא הוצגו'])}${rows.join('')}</table>`;\n}\nfunction suspiciousTable(list) {\n  const rows = [];\n  for (const e of list) for (const s of e.detail.suspicious || []) {\n    rows.push(`<tr><td>${rows.length + 1}</td><td>${esc(chainName.get(e.detail.chain_id) || e.detail.chain_id)}</td>`\n      + `<td>${esc(product.get(s.barcode)?.name || s.item_code)}</td><td>${nis(s.shelf)}</td><td>${nis(s.promo)}</td><td>${esc(s.description)}</td></tr>`);\n  }\n  if (!rows.length) return '';\n  return `<p><b>מחירי מבצע חשודים, שלא הוצגו באתר (${rows.length})</b></p>`\n    + `<table ${table}>${th([\"מס'\", 'סניף', 'מוצר', 'מחיר מדף', 'מחיר מבצע ליחידה', 'תיאור'])}${rows.join('')}</table>`;\n}\n\n// סוכן התאמת המוצרים: המוצר מהקטלוג מול המוצר שנמצא בסניף, עם התשובה של Gemini\nconst VERDICT = { same: 'אותו מוצר', unsure: 'לא בטוח', different: 'מוצר אחר' };\nfunction matchesTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const p = product.get(d.barcode);\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(chainName.get(d.chain_id) || d.chain_id)}</td>`\n      + `<td>${esc(p ? `${p.name} ${p.size || ''}` : d.barcode)}<br><span style=\"color:#667085\">${esc(d.ref_name)}</span></td>`\n      + `<td>${esc(d.item_name)}<br><span style=\"color:#667085\">${esc(d.manufacturer)} · ${esc(d.item_code)}</span></td>`\n      + `<td><b>${VERDICT[d.verdict] || '-'}</b></td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'סניף', 'בקטלוג', 'נמצא בסניף', 'Gemini', 'נימוק', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction matchSummary(summary) {\n  const list = Object.entries(summary?.chains || {}).filter(([, s]) => s.missing || s.active || s.pending);\n  if (!list.length) return '';\n  const rows = list.map(([id, s], i) => `<tr><td>${i + 1}</td><td>${esc(chainName.get(id) || id)}</td>`\n    + `<td>${s.missing}</td><td>${s.active}</td><td>${s.pending}</td><td>${s.no_candidate}</td></tr>`);\n  return '<p style=\"font-size:13px;color:#475467\">מוצרים ארוזים מהקטלוג שחסרים בכל סניף:</p>'\n    + `<table ${table}>${th([\"מס'\", 'סניף', 'חסרים', 'הותאמו', 'ממתינים', 'בלי מועמד'])}${rows.join('')}</table>`;\n}\n\n// סוכן הרחבת הקטלוג: ההצעות, עם מקור, בכמה סניפים וטווח מחירים\nfunction suggestionsTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    const src = d.source === 'request' ? `בקשה ${d.request_id} (${d.votes} קולות)` : 'פופולרי';\n    const range = d.price_min != null ? `${nis(d.price_min)} עד ${nis(d.price_max)}` : '';\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.name)} ${esc(d.size)}<br><span style=\"color:#667085\">${esc(d.manufacturer)} · ${esc(d.barcode)}</span></td>`\n      + `<td>${esc(d.category || '-')}</td><td>${esc(src)}</td><td>${d.branches ?? ''} מתוך 9</td><td>${range}</td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'קטגוריה', 'מקור', 'סניפים', 'מחיר ברשתות', 'נימוק', 'ממתין'])}${rows.join('')}</table>`;\n}\n\n// בודקת האיכות: ממצא חמור באדום ובראש הרשימה\nconst SEVERITY = { high: 'חמור', medium: 'בינוני', low: 'קל' };\nconst SEV_ORDER = { high: 0, medium: 1, low: 2 };\nconst SEV_COLOR = { high: '#FEF3F2', medium: '#FFFAEB', low: '#fff' };\nfunction findingsTable(list) {\n  const rows = list.sort((a, b) => (SEV_ORDER[a.detail.severity] - SEV_ORDER[b.detail.severity]) || a.ref_id - b.ref_id).map((e, i) => {\n    const d = e.detail;\n    const sev = d.severity === 'high' ? `<b style=\"color:#B42318\">${SEVERITY.high}</b>` : SEVERITY[d.severity] || d.severity;\n    return `<tr style=\"background:${SEV_COLOR[d.severity] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${sev}</td><td>${esc(d.screen)}</td><td>${esc(d.text)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'דרגה', 'איפה', 'מה סבתא כתבה', 'ממתין'])}${rows.join('')}</table>`;\n}\n\nfunction titlesList(list) {\n  return '<ol>' + list.map((e) => `<li>${esc(e.title)}${isNew(e) ? '' : ` <span style=\"color:#667085\">(ממתין ${daysWaiting(e.created_at)} ימים)</span>`}</li>`).join('') + '</ol>';\n}\n\nfunction block(list, render) {\n  const fresh = list.filter(isNew);\n  const old = list.filter((e) => !isNew(e));\n  let out = '';\n  if (fresh.length) out += `<p><b>חדש מאתמול (${fresh.length})</b></p>${render(fresh)}`;\n  if (old.length) out += `<p><b>עדיין ממתין מימים קודמים (${old.length})</b></p>${render(old)}`;\n  return out;\n}\n\n\n\n// ---- סוכן הריקולים (מיילסטון 18) ----\n// סוכן הריקולים: הסעיף בדוח הבוקר. install.js מכניס את הקוד הזה לצומת \"סוכנים: דוח הבוקר\", לפני הלולאה על הסוכנים.\n// ריקול חדש שמוצג באתר: באדום, בראש הסעיף. התאמה לא ודאית: טבלה לאישור. בסוף: מה מוצג באתר עכשיו, וכמה כתבות נבדקו.\nconst recallDay = (d) => (d ? new Date(d).toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }) : '');\nconst recallLink = (d) => {\n  const meta = [d.source, recallDay(d.published_at)].filter(Boolean).map(esc).join(', ');\n  return `<a href=\"${esc(d.url)}\">${esc(d.title)}</a>` + (meta ? ` <span style=\"color:#667085\">(${meta})</span>` : '');\n};\nfunction recallsTable(list) {\n  const rows = list.map((e, i) => {\n    const d = e.detail;\n    return `<tr><td>${i + 1}</td><td>${e.ref_id}</td><td>${esc(d.product_name)}<br><span style=\"color:#667085\">${esc(d.barcode)}</span></td>`\n      + `<td>${recallLink(d)}</td><td>${esc(d.reason)}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'מוצר', 'כתבה', 'למה', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction recallSection(mine) {\n  let body = '';\n  const shown = mine.filter((e) => e.ref_table === 'product_recalls' && e.kind === 'info');\n  const pending = mine.filter((e) => e.ref_table === 'product_recalls' && e.kind === 'action');\n  const other = mine.filter((e) => !shown.includes(e) && !pending.includes(e));\n  if (shown.length) {\n    body += `<div style=\"background:#FEF3F2;border:2px solid #B42318;padding:8px 12px;margin:8px 0\"><p style=\"color:#B42318;font-weight:bold;margin:0 0 6px\">⚠ ריקול חדש: ${shown.length === 1 ? 'מוצר אחד מסומן' : shown.length + ' מוצרים מסומנים'} עכשיו באתר</p><ol style=\"margin:0\">`\n      + shown.map((e) => `<li><b>${esc(e.detail.product_name)}</b>: ${recallLink(e.detail)}<br><span style=\"color:#475467\">${esc(e.detail.reason)}</span></li>`).join('')\n      + '</ol></div><p style=\"font-size:13px;color:#475467\">התאמה שגויה: בעורך הטבלאות, בטבלה product_recalls, בעמודה status כותבים rejected, והסימון יורד מהאתר מייד.</p>';\n  }\n  if (pending.length) {\n    body += `<h4>אולי ריקול: ממתין לאישור שלך (${pending.length})</h4>${block(pending, recallsTable)}`\n      + `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה product_recalls, מחפשים לפי המזהה, ובעמודה status כותבים approved (מסמן באתר) או rejected. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  }\n  if (other.length) body += block(other, titlesList);\n  const active = (data.recall_active || []).filter((r) => !shown.some((e) => e.ref_id === r.id));\n  if (active.length) {\n    body += `<p><b>מסומנים באתר כרגע (${active.length})</b></p><ol>`\n      + active.map((r) => `<li>${esc(r.product_name)} (${r.id}): ${recallLink(r)}, עוד ${Math.max(0, r.days_left)} ימים</li>`).join('')\n      + '</ol><p style=\"font-size:13px;color:#475467\">הסימון יורד לבד 30 יום אחרי הכתבה. לסיים קודם: בעמודה status כותבים ended.</p>';\n  }\n  const run = data.recall_run;\n  if (!run) body += '<p style=\"color:#B54708\">הסוכן לא רץ היום (אתרי החדשות לא ענו). הוא ינסה שוב מחר.</p>';\n  else {\n    const s = run.summary || {};\n    if (!run.google_ok) body += `<p style=\"color:#B54708\">Google News לא ענה${s.google_error ? ' (' + esc(s.google_error) + ')' : ''}. נבדק ה-RSS הישיר של ynet, mako, ישראל היום ו-וואלה.</p>`;\n    if (!run.gemini_ok) body += '<p style=\"color:#B54708\">Gemini לא ענה היום. כל התאמה שנמצאה בקוד ממתינה לאישור שלך, ושום דבר לא סומן באתר בלי אישור.</p>';\n    if (!shown.length && !pending.length) body += `<p>נבדקו ${s.articles || 0} כתבות ריקול חדשות. אף אחת לא על מוצר מהקטלוג.</p>`;\n    else body += `<p style=\"color:#475467;font-size:13px\">נבדקו ${s.articles || 0} כתבות ריקול חדשות.</p>`;\n    if (s.overflow) body += `<p style=\"color:#B54708\">${s.overflow} כתבות נוספות ייבדקו מחר.</p>`;\n  }\n  return body;\n}\n// ---- סוף סוכן הריקולים ----\n\n\n\n// ---- סוקר הקוד (מיילסטון 19) ----\n// סוקר הקוד: הסעיף בדוח הבוקר. install.cjs מכניס את הקוד הזה לצומת \"סוכנים: דוח הבוקר\", לפני הלולאה על הסוכנים.\n// הסוקר רץ בשיחה עם Claude לפני כל דחיפה של קוד (לא ב-n8n). כאן רק מציגים מה נשמר ב-review_findings וב-review_runs.\n// ממצא קריטי באדום ובראש הסעיף. ממצא פתוח (קריטי או חשוב) חוזר כל יום עד שמסמנים fixed או ignored.\nconst REVIEW_SEV = { high: 'קריטי', medium: 'חשוב', low: 'שיפור' };\nfunction reviewTable(list) {\n  const rows = list.sort((a, b) => (SEV_ORDER[a.detail.severity] - SEV_ORDER[b.detail.severity]) || a.ref_id - b.ref_id).map((e, i) => {\n    const d = e.detail;\n    const sev = d.severity === 'high' ? `<b style=\"color:#B42318\">${REVIEW_SEV.high}</b>` : REVIEW_SEV[d.severity] || esc(d.severity);\n    const where = esc(d.file || '') + (d.line ? `<span style=\"color:#667085\">:${d.line}</span>` : '');\n    return `<tr style=\"background:${SEV_COLOR[d.severity] || '#fff'}\"><td>${i + 1}</td><td>${e.ref_id}</td><td>${sev}</td>`\n      + `<td style=\"direction:ltr;text-align:right\">${where}</td><td>${esc(d.text)}</td><td>${esc(d.fix || '')}</td><td>${waitCell(e)}</td></tr>`;\n  });\n  return `<table ${table}>${th([\"מס'\", 'מזהה', 'דרגה', 'קובץ', 'הבעיה', 'התיקון', 'ממתין'])}${rows.join('')}</table>`;\n}\nfunction reviewSection(mine) {\n  let body = '';\n  const findings = mine.filter((e) => e.ref_table === 'review_findings');\n  const runs = mine.filter((e) => e.ref_table === 'review_runs');\n  const other = mine.filter((e) => !findings.includes(e) && !runs.includes(e));\n  const high = findings.filter((e) => e.detail.severity === 'high' && e.kind === 'action');\n  if (high.length) {\n    body += `<p style=\"color:#B42318;font-weight:bold\">⚠ ${high.length === 1 ? 'ממצא קריטי אחד' : high.length + ' ממצאים קריטיים'} בקוד</p>`;\n  }\n  for (const r of runs) {\n    const d = r.detail;\n    const when = new Date(d.run_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });\n    const what = d.scope === 'all' ? `סקירה של כל הקוד (${d.files} קבצים)` : `סקירה לפני דחיפה (${d.files} קבצים)`;\n    const found = d.findings ? `${d.findings} ממצאים חדשים` : 'לא נמצאו בעיות חדשות';\n    body += `<p>${what} ב-${esc(when)}, גרסה ${esc(d.commit || '')}: ${found}.${d.blocked ? ' <b style=\"color:#B42318\">הדחיפה נעצרה.</b>' : ''}</p>`;\n  }\n  if (findings.length) {\n    body += block(findings, reviewTable)\n      + `<p style=\"font-size:13px;color:#475467\">אחרי תיקון, או אם זה בכוונה: בעורך הטבלאות, בטבלה review_findings, מחפשים לפי המזהה, ובעמודה status כותבים fixed או ignored. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  }\n  if (other.length) body += block(other, titlesList);\n  return body || '<p>לא היו דחיפות של קוד מאז הדוח הקודם, ואין ממצאים פתוחים.</p>';\n}\n// ---- סוף סוקר הקוד ----\n\n\n\n\n// ---- סוכן ההתרחבות (מיילסטון 20) ----\n// סוכן ההתרחבות: הסעיף בדוח הבוקר. install.cjs מכניס את הקוד הזה לצומת \"סוכנים: דוח הבוקר\", לפני הלולאה על הסוכנים.\n// הסעיף מופיע רק ביום שהסוכן רץ (פעם בחודש). 3 ערים ו-3 רשתות, עם נימוק. בסוף: רשתות שהקבצים שלהן לא זמינים.\nfunction expansionSection() {\n  const run = data.expansion_run;\n  if (!run) return '';\n  const s = run.summary || {};\n  const list = run.suggestions || [];\n  const cities = list.filter((x) => x.kind === 'city');\n  const chains = list.filter((x) => x.kind === 'chain');\n  const join = (a) => (a && a.length ? a.map(esc).join(', ') : '');\n  let body = '<p>פעם בחודש: לאן הכי קל להתרחב בגוש דן והשרון, לפי קובצי הסניפים הציבוריים של הרשתות. המלצה בלבד, שום דבר לא נוסף לאתר.</p>';\n  if (cities.length) {\n    body += `<h4>3 ערים מומלצות</h4><table ${table}>${th([\"מס'\", 'עיר', 'רשתות', 'כבר באתר', 'סניפים', 'למה'])}`\n      + cities.map((c) => `<tr><td>${c.rank}</td><td><b>${esc(c.name)}</b></td><td>${c.chains}</td>`\n        + `<td>${join(c.details?.in_site)}</td><td>${c.branches}</td><td>${esc(c.reason)}</td></tr>`).join('')\n      + '</table>';\n  } else {\n    body += '<p>אין עיר באזור עם סניפים של לפחות 4 רשתות (חוץ מהערים שכבר באתר).</p>';\n  }\n  if (chains.length) {\n    body += `<h4>3 רשתות מומלצות</h4><table ${table}>${th([\"מס'\", 'רשת', 'סניפים בערים של האתר', 'בערים המומלצות', 'למה'])}`\n      + chains.map((c) => `<tr><td>${c.rank}</td><td><b>${esc(c.name)}</b></td><td>${join(c.details?.in_site_cities) || 'אין'}</td>`\n        + `<td>${join(c.details?.top_cities) || 'אין'}</td><td>${esc(c.reason)}</td></tr>`).join('')\n      + '</table>';\n  } else {\n    body += '<p>אין רשת חדשה עם קבצים זמינים וסניפים באזור.</p>';\n  }\n  const failed = (s.failed || []).map((f) => f.name);\n  if (failed.length) body += `<p style=\"color:#B54708\">הקבצים לא זמינים החודש: ${join(failed)}.</p>`;\n  const unknown = (s.unknown || []).map((u) => `${u.name} (זוהו ${u.found} מתוך ${u.total})`);\n  if (unknown.length) body += `<p style=\"font-size:13px;color:#475467\">בקובץ של ${join(unknown)} העיר לא כתובה, והיא זוהתה לפי שם הסניף בלבד.</p>`;\n  if (!run.gemini_ok) body += '<p style=\"font-size:13px;color:#475467\">Gemini לא ענה, ולכן הנימוקים נכתבו מתבנית.</p>';\n  body += '<p style=\"font-size:13px;color:#475467\">רוצה להוסיף? כתוב ל-Claude \"תוסיף את [העיר או הרשת]\", ונתכנן כמו הרצליה. '\n    + `לא מתאים: בעורך הטבלאות, בטבלה expansion_suggestions, בעמודה status כותבים rejected, וזה לא יומלץ שוב חצי שנה. <a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  return body;\n}\n// ---- סוף סוכן ההתרחבות ----\n\nlet html = '<div dir=\"rtl\" style=\"font-family:Arial,sans-serif;color:#101828\">';\nhtml += `<p>בוקר טוב. זה מה שהסוכנים מצאו מאז הדוח הקודם. שום דבר לא משתנה באתר בלי האישור שלך.</p>`;\nlet total = 0;\nfor (const agent of AGENTS) {\n  const mine = events.filter((e) => e.agent === agent.key);\n  // ההתרחבות רצה פעם בחודש: בשאר הימים אין סעיף\n  if (agent.key === 'expansion' && !data.expansion_run) continue;\n  html += `<h3 style=\"margin-top:24px\">${esc(agent.name)}</h3>`;\n  if (!agent.active) { html += '<p style=\"color:#667085\">הסוכן עוד לא פעיל.</p>'; continue; }\n  total += mine.filter((e) => e.kind === 'action').length;\n  let body = '';\n  if (agent.key === 'community') {\n    const reports = mine.filter((e) => e.ref_table === 'price_reports');\n    const requests = mine.filter((e) => e.ref_table === 'product_requests');\n    const other = mine.filter((e) => e.ref_table !== 'price_reports' && e.ref_table !== 'product_requests');\n    if (reports.length) body += `<h4>דיווחי \"מצאתי זול יותר\" (${reports.length})</h4>${block(reports, reportsTable)}`;\n    if (requests.length) body += `<h4>בקשות מוצרים (${requests.length})</h4>${block(requests, requestsTable)}`;\n    if (other.length) body += block(other, titlesList);\n    const notes = [];\n    if (data.unchecked_requests) notes.push(`${data.unchecked_requests} בקשות עוד לא נבדקו (Gemini לא ענה). הן ייבדקו מחר.`);\n    if (data.unchecked_reports) notes.push(`${data.unchecked_reports} דיווחים עוד לא נבדקו. הם ייבדקו מחר.`);\n    if (notes.length) body += `<p style=\"color:#B54708\">${notes.join('<br>')}</p>`;\n    if (reports.length || requests.length) {\n      body += `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בעמודה status, כותבים approved או rejected. לאיחוד בקשה כותבים merged, והקולות עוברים לבקשה שבהמלצה. `\n        + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    }\n  } else if (agent.key === 'promos') {\n    const runs = mine.filter((e) => e.ref_table === 'promo_runs' && e.kind === 'info' && e.detail.ok);\n    const failed = mine.filter((e) => e.kind === 'action');\n    const other = mine.filter((e) => !runs.includes(e) && !failed.includes(e));\n    if (failed.length) body += `<p style=\"color:#B42318\"><b>קובצי מבצעים שלא נקראו (${failed.length})</b></p>`\n      + block(failed, titlesList) + '<p style=\"font-size:13px;color:#475467\">באתר נשארים המבצעים הקודמים שעוד בתוקף. הקובץ ייקרא שוב בעדכון הבא.</p>';\n    if (runs.length) body += promosTable(runs) + suspiciousTable(runs);\n    if (other.length) body += block(other, titlesList);\n  } else if (agent.key === 'product_match') {\n    const pending = mine.filter((e) => e.ref_table === 'product_matches' && e.kind === 'action');\n    const auto = mine.filter((e) => e.ref_table === 'product_matches' && e.kind === 'info');\n    const other = mine.filter((e) => !pending.includes(e) && !auto.includes(e));\n    if (pending.length) body += `<h4>ממתין לאישור (${pending.length})</h4>${block(pending, matchesTable)}`;\n    if (auto.length) body += `<h4>הותאם אוטומטית (${auto.length})</h4>${matchesTable(auto)}`\n      + '<p style=\"font-size:13px;color:#475467\">שם, יצרן וגודל זהים, וגם Gemini אישר. התאמה שגויה: כותבים rejected בעמודה status, והיא יוצאת מהאתר מייד.</p>';\n    if (other.length) body += block(other, titlesList);\n    const run = data.product_match_run;\n    if (!run) body += '<p style=\"color:#B54708\">הסוכן לא רץ היום. הוא ינסה שוב בבדיקה הבאה.</p>';\n    else if (run.summary?.failed) body += `<p style=\"color:#B42318\">הסוכן לא הצליח לקרוא את המועמדים: ${esc(run.summary.failed)}</p>`;\n    else {\n      if (run.gemini_ok === false) body += '<p style=\"color:#B54708\">Gemini לא ענה היום. אף התאמה לא נכנסה ושום דבר לא נדחה. המועמדים ייבדקו מחר.</p>';\n      else if (run.summary?.unchecked) body += `<p style=\"color:#B54708\">${run.summary.unchecked} מועמדים עוד לא נבדקו. הם ייבדקו מחר.</p>`;\n      if (!body) body += '<p>אין מה לדווח.</p>';\n      body += matchSummary(run.summary);\n    }\n    if (pending.length) {\n      body += `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה product_matches, מחפשים לפי המזהה, ובעמודה status כותבים approved או rejected. `\n        + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    }\n  } else if (agent.key === 'catalog') {\n    const pending = mine.filter((e) => e.ref_table === 'catalog_suggestions' && e.kind === 'action');\n    const other = mine.filter((e) => !pending.includes(e));\n    const approved = data.catalog_approved || [];\n    const run = data.catalog_run;\n    if (run && !run.ok) body += `<p style=\"color:#B54708\">${run.summary?.failed ? 'הסוכן לא הצליח לקרוא את המועמדים: ' + esc(run.summary.failed) : 'Gemini לא ענה היום'}. ההצעות של השבוע יגיעו מחר.</p>`;\n    else if (run?.summary) body += `<p>השבוע הוצעו ${run.summary.suggested || 0} מוצרים חדשים.</p>`;\n    if (pending.length) body += `<h4>הצעות שממתינות לך (${pending.length})</h4>${block(pending, suggestionsTable)}`\n      + `<p style=\"font-size:13px;color:#475467\">איך מאשרים: בעורך הטבלאות, בטבלה catalog_suggestions, בעמודה status כותבים approved או rejected. אפשר לתקן שם, גודל או קטגוריה לפני האישור. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n    if (approved.length) body += `<h4>אושרו ועוד לא באתר (${approved.length})</h4><ol>`\n      + approved.map((s) => `<li>${esc(s.name)} ${esc(s.size)} (${s.id})</li>`).join('') + '</ol>'\n      + '<p style=\"font-size:13px;color:#475467\">כדי להוסיף לאתר: כתבו לי \"תוסיף את המוצרים המאושרים\", עם תמונה על רקע לבן לכל מוצר.</p>';\n    if (other.length) body += `<h4>לידיעה</h4>${titlesList(other)}`;\n  } else if (agent.key === 'quality') {\n    const findings = mine.filter((e) => e.ref_table === 'quality_findings');\n    const runs = mine.filter((e) => e.ref_table === 'quality_runs');\n    const high = findings.filter((e) => e.detail.severity === 'high' && e.kind === 'action');\n    if (high.length) body += `<p style=\"color:#B42318;font-weight:bold\">⚠ ${high.length === 1 ? 'בעיה חמורה אחת' : high.length + ' בעיות חמורות'} באתר</p>`;\n    for (const r of runs) {\n      const when = new Date(r.detail.run_at).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });\n      body += `<p>סבתא בדקה את האתר ב-${esc(when)} (גרסה ${esc(r.detail.commit)}): ${r.detail.findings ? r.detail.findings + ' ממצאים חדשים' : 'לא נמצאו בעיות חדשות'}.</p>`;\n    }\n    if (findings.length) body += block(findings, findingsTable)\n      + `<p style=\"font-size:13px;color:#475467\">אחרי תיקון, או אם זה בכוונה: בעורך הטבלאות, בטבלה quality_findings, בעמודה status כותבים fixed או ignored. `\n      + `<a href=\"${EDITOR}\">פתיחת עורך הטבלאות</a></p>`;\n  } else if (agent.key === 'recall') {\n    body += recallSection(mine);\n  } else if (agent.key === 'review') {\n    body += reviewSection(mine);\n  } else if (agent.key === 'expansion') {\n    body += expansionSection();\n  } else if (mine.length) {\n    body += block(mine, titlesList);\n  }\n  html += body || '<p>אין מה לדווח.</p>';\n}\nhtml += '</div>';\n\nconst [y, m, d] = today.split('-');\nreturn [{\n  json: {\n    subject: `סל חכם: דוח בוקר ${Number(d)}.${Number(m)}` + (total ? ` (${total} ממתינים)` : '')\n      + (events.some((e) => e.agent === 'quality' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ בעיה חמורה באתר' : '')\n      + (events.some((e) => e.agent === 'recall' && e.kind === 'info' && e.ref_table === 'product_recalls') ? ' ⚠ ריקול חדש באתר' : '')\n      + (events.some((e) => e.agent === 'review' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ ממצא קריטי בקוד' : ''),\n    html,\n    ids: (data.events || []).map((e) => e.id),\n  },\n}];\n"
       },
       "id": "agents10",
       "name": "סוכנים: דוח הבוקר",
@@ -5576,6 +5576,327 @@
       "position": [
         2400,
         5000
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/expansion_due",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "a2df2e57-5681-42c5-8318-6d3f37e51e88",
+      "name": "סוכנים: התרחבות, הגיע הזמן?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        5400
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "expansionDue",
+              "leftValue": "={{ !!$json.due }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ca741784-8735-4273-a9f5-76aca93458a5",
+      "name": "סוכנים: התרחבות, לרוץ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        5400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// סוכן ההתרחבות (מיילסטון 20), שלב 1: קובצי הסניפים (Stores) של כל הרשתות.\n// רץ רק כשהגיע הזמן (פעם בחודש, expansion_due). קבצים ציבוריים בלבד, מאותם אתרים שמהם מגיעים המחירים. בלי חיפוש ובלי scraping.\n// Cerberus (url.publishedprices.co.il): שם משתמש ציבורי של הרשת וסיסמה ריקה, כמו בענפי המחירים. אין כאן סוד.\n// קרפור: קובץ XML ישיר. שופרסל ווולט: הקובץ דחוס (gz), ולכן רק הכתובת יוצאת מכאן, והצמתים הבאים מורידים ופורסים.\n// סניף \"פעיל\": יש לו קובץ מחירים מ-3 הימים האחרונים (כשרשימת הקבצים זמינה). כך סניף שנסגר לא נספר.\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst CERBERUS = 'https://url.publishedprices.co.il';\nconst FRESH_DAYS = 3;\nconst CHAINS = [\n  { id: 'shufersal', name: 'שופרסל', code: '7290027600007', type: 'shufersal' },\n  { id: 'wolt', name: 'וולט מרקט', code: '7290058249350', type: 'wolt' },\n  { id: 'carrefour', name: 'קרפור', code: '7290055700007', type: 'carrefour' },\n  { id: 'tiv_taam', name: 'טיב טעם', code: '7290873255550', user: 'TivTaam' },\n  { id: 'rami_levi', name: 'רמי לוי', code: '7290058140886', user: 'RamiLevi' },\n  { id: 'ampm', name: 'AM:PM', code: '7290492000005', user: 'doralon' },\n  { id: 'stop_market', name: 'סטופ מרקט', code: '7290639000004', user: 'Stop_Market' },\n  { id: 'yohananof', name: 'יוחננוף', code: '7290803800003', user: 'yohananof' },\n  { id: 'osher_ad', name: 'אושר עד', code: '7290103152017', user: 'osherad' },\n  { id: 'freshmarket', name: 'פרשמרקט', code: '7290876100000', user: 'freshmarket' },\n  { id: 'keshet', name: 'קשת טעמים', code: '7290785400000', user: 'Keshet' },\n  { id: 'politzer', name: 'פוליצר', code: '7291059100008', user: 'politzer' },\n  { id: 'salach', name: 'סאלח דבאח', code: '7290526500006', user: 'SalachD' },\n  { id: 'super_yuda', name: 'סופר יודה', code: '', user: 'SuperYuda' },\n  { id: 'hazi_hinam', name: 'חצי חינם', code: '', user: 'HaziHinam' },\n  { id: 'super_dosh', name: 'סופר דוש', code: '', user: 'SuperDosh' },\n];\nconst UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';\n\nconst due = $input.first().json || {};\nconst http = (o) => this.helpers.httpRequest({ timeout: 60000, ...o, headers: { 'User-Agent': UA, ...(o.headers || {}) } });\n// XML: UTF-16 (רוב הרשתות) או UTF-8\nconst text = (buf) => {\n  const b = Buffer.from(buf);\n  return b[0] === 0xff && b[1] === 0xfe ? b.toString('utf16le') : b.toString('utf8');\n};\nconst stores = (xml) => [...String(xml).matchAll(/<Store>([\\s\\S]*?)<\\/Store>/gi)].map((m) => {\n  const g = (t) => ((m[1].match(new RegExp(`<${t}>([^<]*)</${t}>`, 'i')) || [])[1] || '').trim();\n  return { id: String(Number(g('StoreID')) || g('StoreID')), name: g('StoreName'), city: g('City'), address: g('Address') };\n});\n// שם קובץ מחירים: Price[Full]{רשת}-{תת רשת}-{סניף}-{תאריך YYYYMMDD}...\nconst since = Number(new Date(Date.now() - FRESH_DAYS * 86400000).toISOString().slice(0, 10).replace(/-/g, ''));\nconst activeFrom = (names) => {\n  const ids = new Set();\n  let fresh = false;\n  for (const n of names) {\n    const m = String(n).match(/^price(?:full)?\\d{13}-\\d+-(\\d+)-(\\d{8})/i);\n    if (m && Number(m[2]) >= since) { ids.add(String(Number(m[1]))); fresh = true; }\n  }\n  return { ids, fresh };\n};\n\nasync function cerberus(c) {\n  const jar = {};\n  const keep = (res) => {\n    for (const s of [].concat(res.headers?.['set-cookie'] || [])) {\n      const kv = s.split(';')[0];\n      const i = kv.indexOf('=');\n      if (i > 0) jar[kv.slice(0, i)] = kv.slice(i + 1);\n    }\n  };\n  const cookie = () => Object.entries(jar).map(([k, v]) => k + '=' + v).join('; ');\n  const form = { 'Content-Type': 'application/x-www-form-urlencoded' };\n  const token = (html) => (String(html).match(/name=\"csrftoken\" content=\"([^\"]+)\"/) || [])[1];\n\n  let res = await http({ url: CERBERUS + '/login', returnFullResponse: true, json: false });\n  keep(res);\n  res = await http({\n    url: CERBERUS + '/login/user', method: 'POST', returnFullResponse: true, ignoreHttpStatusErrors: true, disableFollowRedirect: true,\n    headers: { ...form, Cookie: cookie() },\n    body: new URLSearchParams({ r: '', username: c.user, password: '', csrftoken: token(res.body) || '' }).toString(),\n  });\n  keep(res);\n  if (String(res.headers?.location || '').includes('login')) throw new Error('הכניסה נכשלה');\n  const page = await http({ url: CERBERUS + '/file', headers: { Cookie: cookie() }, json: false });\n  const t = token(page);\n  if (!t) throw new Error('הכניסה נכשלה');\n  const raw = await http({\n    url: CERBERUS + '/file/json/dir', method: 'POST', headers: { ...form, Cookie: cookie() }, json: false,\n    body: new URLSearchParams({ sSearch: '', iDisplayLength: '100000', csrftoken: t }).toString(),\n  });\n  let dir;\n  try { dir = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { throw new Error('הכניסה נכשלה'); }\n  const names = (dir?.aaData || []).map((f) => f.fname).filter(Boolean);\n  if (!names.length) throw new Error('התיקייה ריקה');\n  const last = names.filter((n) => /^stores\\d{13}/i.test(n)).sort((a, b) => a.slice(-19).localeCompare(b.slice(-19))).pop();\n  if (!last) throw new Error('אין קובץ סניפים');\n  const xml = text(await http({ url: CERBERUS + '/file/d/' + last, headers: { Cookie: cookie() }, encoding: 'arraybuffer', json: false }));\n  return { list: stores(xml), ...activeFrom(names), file: last };\n}\n\nasync function carrefour() {\n  const html = String(await http({ url: 'https://prices.carrefour.co.il/', json: false }));\n  const day = (html.match(/const path = '([^']+)'/) || [])[1];\n  const raw = (html.match(/const files = (\\[[\\s\\S]*?\\]);/) || [])[1];\n  if (!day || !raw) throw new Error('לא נמצאה רשימת הקבצים');\n  const names = JSON.parse(raw).map((f) => f.name);\n  const last = names.filter((n) => /^stores\\d{13}/i.test(n)).sort().pop();\n  if (!last) throw new Error('אין קובץ סניפים');\n  const xml = text(await http({ url: `https://prices.carrefour.co.il/${day}/${last}`, encoding: 'arraybuffer', json: false }));\n  return { list: stores(xml), ...activeFrom(names), file: last };\n}\n\nasync function gzUrl(c) {\n  if (c.type === 'shufersal') {\n    const html = String(await http({ url: 'https://prices.shufersal.co.il/FileObject/UpdateCategory?catID=5&storeId=0', json: false }));\n    const u = (html.match(/https:\\/\\/[^\"]*\\/Stores7290027600007[^\"]*/) || [])[0];\n    if (!u) throw new Error('אין קובץ סניפים');\n    return u.replace(/&amp;/g, '&');\n  }\n  const B = 'https://wm-gateway.wolt.com/isr-prices/public/v1/';\n  const index = String(await http({ url: B + 'index.html', json: false }));\n  const day = (index.match(/href=\"(\\d{4}-\\d{2}-\\d{2}\\.html)\"/) || [])[1];\n  if (!day) throw new Error('לא נמצא דף תאריך');\n  const page = String(await http({ url: B + day, json: false }));\n  const link = [...page.matchAll(/href=\"([^\"]*Stores7290058249350[^\"]*)\"/g)].map((x) => x[1]).sort().pop();\n  if (!link) throw new Error('אין קובץ סניפים');\n  return B + link;\n}\n\n// הרשתות והערים שכבר באתר: מהקובץ החי, כדי שהדירוג יישאר נכון גם אחרי שמוסיפים עיר או רשת\nconst site = await http({ url: BASE + 'data/chains.json?t=' + Date.now(), json: true });\nconst siteCodes = new Set(site.map((s) => s.chain_code));\nconst siteCities = [...new Set(site.map((s) => s.city))];\n\nconst chains = [];\nconst gz = [];\nfor (const c of CHAINS) {\n  const row = { id: c.id, name: c.name, code: c.code, in_site: siteCodes.has(c.code), ok: false, error: null, stores: [], active: null, fresh: null };\n  try {\n    if (c.user) {\n      const r = await cerberus(c);\n      Object.assign(row, { ok: true, stores: r.list, active: r.ids.size ? [...r.ids] : null, fresh: r.fresh });\n    } else if (c.type === 'carrefour') {\n      const r = await carrefour();\n      Object.assign(row, { ok: true, stores: r.list, active: r.ids.size ? [...r.ids] : null, fresh: r.fresh });\n    } else {\n      // שופרסל ווולט: הסניפים יגיעו מהקובץ הדחוס. כבר באתר, ולכן קובצי המחירים שלהן ידועים כטריים\n      gz.push({ chain: c.id, url: await gzUrl(c) });\n      Object.assign(row, { ok: true, fresh: true, gz: true });\n    }\n  } catch (e) {\n    row.error = String(e.message || e).slice(0, 150);\n  }\n  chains.push(row);\n}\n\nreturn [{\n  json: {\n    ran: true,\n    rejected: due.rejected || [],\n    site_cities: siteCities,\n    chains,\n    gz,\n  },\n}];\n"
+      },
+      "id": "06710bd8-cbca-4057-a3e3-685746051a19",
+      "name": "סוכנים: התרחבות, סניפים",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        5400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// הקבצים הדחוסים (שופרסל, וולט): פריט לכל קובץ. אין אף אחד: פריט ריק, כדי שהזרימה תמשיך לניקוד\nconst gz = $('סוכנים: התרחבות, סניפים').first().json.gz || [];\nreturn (gz.length ? gz : [{ chain: null, url: null }]).map((g) => ({ json: g }));"
+      },
+      "id": "b124651c-e137-4f36-ba0c-d6e8c35f71d0",
+      "name": "סוכנים: התרחבות, קבצים דחוסים",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        5400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "82bb861d-607d-4184-b790-b0d0d0e0281b",
+      "name": "סוכנים: התרחבות, הורדה",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        5400
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// שם קובץ עם סיומת gz, כדי שהפריסה תזהה אותו (כמו בענפי המחירים)\nreturn $input.all().map((item) => {\n  if (item.binary?.data) Object.assign(item.binary.data, { fileName: 'stores.xml.gz', fileExtension: 'gz', mimeType: 'application/gzip' });\n  return item;\n});"
+      },
+      "id": "2200b807-291f-4415-bc01-711778840564",
+      "name": "סוכנים: התרחבות, שם קובץ",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        5400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "cc2c9ee2-3c25-4f01-ac9d-c15fd83d0a74",
+      "name": "סוכנים: התרחבות, פריסה",
+      "type": "n8n-nodes-base.compression",
+      "typeVersion": 1.1,
+      "position": [
+        2400,
+        5400
+      ],
+      "parameters": {
+        "operation": "decompress",
+        "binaryPropertyName": "data",
+        "outputPrefix": "file_"
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "0d5c7641-3ac3-47ac-ac66-53ebea47140b",
+      "name": "סוכנים: התרחבות, קריאת XML",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        5400
+      ],
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "file_0",
+        "destinationKey": "data",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// סוכן ההתרחבות, שלב 2: הניקוד. כללים קבועים, בלי AI. Gemini רק כותב את הנימוק (שלב 3).\n// אזור: גוש דן והשרון (n8n/expansion/cities.json, מרשימת היישובים של הלמ\"ס). install.cjs מכניס את הרשימה במקום CITIES_JSON.\n// עיר: לפחות 4 רשתות עם קבצים זמינים. ציון = רשתות שכבר באתר × 2 + רשתות חדשות. שוויון: יותר סניפים.\n// רשת (רק כאלה שלא באתר): קבצים זמינים וטריים, סניפים בערים של האתר, סניפים ב-3 הערים המומלצות, וסניפים באזור.\n// עיר או רשת שיוני דחה (rejected) ב-180 הימים האחרונים לא מומלצת.\nconst CITIES = {\"source\":\"רשימת היישובים של הלמ\\\"ס, data.gov.il (resource 5c78e9fa-c2e2-4771-93ff-7f400a12f7ba), 29.11.2026\",\"region\":\"גוש דן והשרון: נפות תל אביב, רמת גן, חולון, פתח תקווה והשרון, ועוד ראשון לציון (נפת רחובות)\",\"cities\":{\"22\":\"מקווה ישראל\",\"41\":\"אליכין\",\"98\":\"כפר מל\\\"ל\",\"115\":\"חופית\",\"128\":\"גת רימון\",\"154\":\"תל מונד\",\"157\":\"עין ורד\",\"162\":\"חירות\",\"167\":\"עין החורש\",\"168\":\"כפר יונה\",\"170\":\"כפר יעבץ\",\"171\":\"פרדסיה\",\"173\":\"גבעת חיים (מאוחד)\",\"175\":\"אביחיל\",\"182\":\"אבן יהודה\",\"183\":\"ירקונה\",\"184\":\"רמת הכובש\",\"186\":\"נעורים\",\"187\":\"כפר הס\",\"190\":\"כפר ויתקין\",\"191\":\"הדר עם\",\"193\":\"כפר חיים\",\"194\":\"משמר השרון\",\"195\":\"קדימה-צורן\",\"197\":\"מעברות\",\"198\":\"צופית\",\"200\":\"בית ינאי\",\"204\":\"אלישיב\",\"205\":\"חגלה\",\"206\":\"רמות השבים\",\"207\":\"גבעת ח\\\"ן\",\"217\":\"כפר הרא\\\"ה\",\"218\":\"גני עם\",\"219\":\"חיבת ציון\",\"224\":\"שושנת העמקים\",\"229\":\"גני תקווה\",\"230\":\"מעש\",\"232\":\"שפיים\",\"233\":\"כפר ידידיה\",\"235\":\"חבצלת השרון\",\"239\":\"גן חיים\",\"247\":\"רשפון\",\"249\":\"כפר סירקין\",\"252\":\"ביתן אהרן\",\"257\":\"נופך\",\"267\":\"כפר שמריהו\",\"276\":\"צור משה\",\"284\":\"שדה ורבורג\",\"287\":\"תל יצחק\",\"288\":\"בית יהושע\",\"316\":\"כפר נטר\",\"326\":\"בית יצחק-שער חפר\",\"346\":\"גליל ים\",\"355\":\"חורשים\",\"373\":\"בית הלוי\",\"377\":\"המעפיל\",\"379\":\"גאולים\",\"382\":\"מכמורת\",\"386\":\"בני דרור\",\"387\":\"כפר מונש\",\"389\":\"בצרה\",\"412\":\"קרית שלמה\",\"417\":\"יקום\",\"418\":\"בני ציון\",\"422\":\"חרב לאת\",\"423\":\"העוגן\",\"425\":\"משמרת\",\"446\":\"אודים\",\"447\":\"נורדיה\",\"448\":\"בני עטרות\",\"449\":\"נחלים\",\"450\":\"בארות יצחק\",\"549\":\"גנות הדר\",\"565\":\"אזור\",\"587\":\"סביון\",\"606\":\"מזור\",\"616\":\"רינתיה\",\"627\":\"ג'לג'וליה\",\"633\":\"כפר ברא\",\"634\":\"כפר קאסם\",\"638\":\"קלנסווה\",\"661\":\"שער אפרים\",\"663\":\"טירת יהודה\",\"680\":\"אומץ\",\"681\":\"גבעת שמואל\",\"686\":\"נווה ימין\",\"697\":\"בארותיים\",\"698\":\"בורגתה\",\"705\":\"נחשונים\",\"716\":\"אייל\",\"717\":\"חגור\",\"718\":\"ירחיב\",\"722\":\"מגשימים\",\"734\":\"גן יאשיה\",\"737\":\"עולש\",\"753\":\"ינוב\",\"758\":\"יד חנה\",\"767\":\"פורת\",\"802\":\"גבעת כ\\\"ח\",\"807\":\"חניאל\",\"808\":\"ניר אליהו\",\"837\":\"עזריאל\",\"841\":\"אלישמע\",\"842\":\"געש\",\"850\":\"אחיטוב\",\"851\":\"ניצני עוז\",\"858\":\"נווה ירק\",\"870\":\"גבעת השלושה\",\"871\":\"עינת\",\"872\":\"גאולי תימן\",\"875\":\"כפר עבודה\",\"877\":\"בית חירות\",\"880\":\"עין שריד\",\"897\":\"מדרשת רופין\",\"1024\":\"חרוצים\",\"1044\":\"יעף\",\"1076\":\"בית ברל\",\"1077\":\"גבעת שפירא\",\"1102\":\"צוקי ים\",\"1148\":\"צור נתן\",\"1224\":\"כוכב יאיר-צור יגאל\",\"1236\":\"נירית\",\"1290\":\"זמר\",\"1309\":\"אלעד\",\"1315\":\"מתן\",\"1318\":\"מבואות ים\",\"1319\":\"בת חפר\",\"1324\":\"ארסוף\",\"1345\":\"צור יצחק\",\"1361\":\"בת חן\",\"2002\":\"תנובות\",\"2015\":\"שדי חמד\",\"2018\":\"גבעת חיים (איחוד)\",\"2035\":\"עדנים\",\"2038\":\"ברקת\",\"2043\":\"בחן\",\"2400\":\"אור יהודה\",\"2620\":\"קרית אונו\",\"2640\":\"ראש העין\",\"2650\":\"רמת השרון\",\"2720\":\"טירה\",\"2730\":\"טייבה\",\"5000\":\"תל אביב-יפו\",\"6100\":\"בני ברק\",\"6200\":\"בת ים\",\"6300\":\"גבעתיים\",\"6400\":\"הרצליה\",\"6600\":\"חולון\",\"6900\":\"כפר סבא\",\"7400\":\"נתניה\",\"7900\":\"פתח תקווה\",\"8300\":\"ראשון לציון\",\"8600\":\"רמת גן\",\"8700\":\"רעננה\",\"9400\":\"יהוד-מונוסון\",\"9700\":\"הוד השרון\"}};\nconst MIN_CHAINS = 4;\nconst TOP = 3;\n\nconst src = $('סוכנים: התרחבות, סניפים').first().json;\nif (!src.ran) return [{ json: { ran: false } }];\n\n// שמות ערים: בלי גרשיים, מקף כרווח, \"קרית\" = \"קריית\". \"תל אביב-יפו\" = \"תל אביב\" (כמו באתר)\nconst norm = (s) => String(s || '').replace(/[\"'״׳`]/g, '').replace(/[-–]/g, ' ').replace(/\\s+/g, ' ').trim()\n  .replace(/^קרית /, 'קריית ').replace(/^תל אביב יפו$/, 'תל אביב');\nconst byCode = new Map(Object.entries(CITIES.cities).map(([code, name]) => [code, norm(name)]));\nconst names = new Set(byCode.values());\n// לחיפוש בתוך שם הסניף: הארוכים קודם (\"רמת השרון\" לפני \"השרון\")\nconst byLength = [...names].filter((n) => n.length >= 3).sort((a, b) => b.length - a.length);\n\n// עיר של סניף. code: קוד למ\"ס. name: שם. none: כתוב 0 או ריק. outside: עיר מחוץ לאזור\nfunction cityOf(s) {\n  const raw = String(s.city || '').trim();\n  if (/^\\d+$/.test(raw) && raw !== '0') return byCode.has(raw) ? { city: byCode.get(raw), how: 'code' } : { city: null, how: 'outside' };\n  if (raw && raw !== '0') { const n = norm(raw); return names.has(n) ? { city: n, how: 'name' } : { city: null, how: 'outside' }; }\n  // אין עיר בקובץ: מחפשים את שם העיר בשם הסניף, או בסוף הכתובת (\"..., נתניה\"). לא באמצע, כי \"תל אביב 11\" הוא רחוב בחיפה\n  const name = norm(s.name);\n  const addr = norm(s.address);\n  const hit = byLength.find((n) => new RegExp(`(^|\\\\s)${n}(\\\\s|$)`).test(name))\n    || byLength.find((n) => new RegExp(`(^|[\\\\s,])${n}$`).test(addr));\n  return hit ? { city: hit, how: 'text' } : { city: null, how: 'none' };\n}\n\n// הסניפים של שופרסל ווולט: מהקבצים הדחוסים. מזהים את הרשת לפי ChainID שבקובץ\nconst chains = src.chains.map((c) => ({ ...c }));\nlet extracted = [];\ntry { extracted = $('סוכנים: התרחבות, קריאת XML').all(); } catch (e) { extracted = []; }\nfor (const item of extracted) {\n  const xml = String(item.json?.data || '');\n  const code = (xml.match(/<ChainID>(\\d{13})<\\/ChainID>/i) || [])[1];\n  const c = chains.find((x) => x.gz && x.code === code);\n  if (!c) continue;\n  c.stores = [...xml.matchAll(/<Store>([\\s\\S]*?)<\\/Store>/gi)].map((m) => {\n    const g = (t) => ((m[1].match(new RegExp(`<${t}>([^<]*)</${t}>`, 'i')) || [])[1] || '').trim();\n    return { id: String(Number(g('StoreID')) || g('StoreID')), name: g('StoreName'), city: g('City'), address: g('Address') };\n  });\n}\nfor (const c of chains) {\n  if (c.gz && !c.stores.length) { c.ok = false; c.error = c.error || 'הקובץ הדחוס לא נקרא'; }\n  if (c.ok && !c.stores.length) { c.ok = false; c.error = 'קובץ הסניפים ריק'; }\n  // רשת שאינה באתר צריכה גם קובצי מחירים טריים\n  if (c.ok && !c.in_site && c.fresh === false) { c.ok = false; c.error = `אין קובץ מחירים מ-3 הימים האחרונים`; }\n}\n\nconst siteCities = new Set((src.site_cities || []).map(norm));\nconst rejected = new Set((src.rejected || []).map((r) => `${r.kind}:${norm(r.name)}`));\nconst cities = new Map(); // עיר -> { chains: Map(id -> סניפים), branches }\nconst unknown = [];\nconst perChain = new Map(); // רשת -> { region, site, byCity: Map }\nfor (const c of chains.filter((x) => x.ok)) {\n  const active = c.active ? new Set(c.active) : null;\n  const stat = { region: 0, site: 0, byCity: new Map(), total: 0, none: 0, text: 0 };\n  for (const s of c.stores) {\n    if (active && !active.has(s.id)) continue;\n    stat.total++;\n    const { city, how } = cityOf(s);\n    if (how === 'none') stat.none++;\n    if (how === 'text') stat.text++;\n    if (!city) continue;\n    stat.region++;\n    stat.byCity.set(city, (stat.byCity.get(city) || 0) + 1);\n    if (siteCities.has(city)) { stat.site++; continue; }\n    const row = cities.get(city) || { chains: new Map(), branches: 0 };\n    row.chains.set(c.id, (row.chains.get(c.id) || 0) + 1);\n    row.branches++;\n    cities.set(city, row);\n  }\n  perChain.set(c.id, stat);\n  if (stat.none + stat.text > stat.total / 2) unknown.push({ name: c.name, total: stat.total, found: stat.text });\n}\n\nconst chainById = new Map(chains.map((c) => [c.id, c]));\nconst cityRows = [...cities.entries()].map(([name, r]) => {\n  const ids = [...r.chains.keys()];\n  const inSite = ids.filter((id) => chainById.get(id).in_site);\n  return {\n    kind: 'city', name, chains: ids.length, branches: r.branches,\n    site_chains: inSite.length, score: inSite.length * 2 + (ids.length - inSite.length),\n    details: {\n      in_site: inSite.map((id) => `${chainById.get(id).name} (${r.chains.get(id)})`),\n      new: ids.filter((id) => !chainById.get(id).in_site).map((id) => `${chainById.get(id).name} (${r.chains.get(id)})`),\n    },\n  };\n}).filter((r) => r.chains >= MIN_CHAINS && !rejected.has(`city:${r.name}`))\n  .sort((a, b) => b.score - a.score || b.branches - a.branches || a.name.localeCompare(b.name, 'he'));\nconst topCities = cityRows.slice(0, TOP).map((r, i) => ({ ...r, rank: i + 1 }));\nconst topNames = new Set(topCities.map((r) => r.name));\n\nconst chainRows = chains.filter((c) => c.ok && !c.in_site && !rejected.has(`chain:${norm(c.name)}`)).map((c) => {\n  const s = perChain.get(c.id);\n  const inTop = [...s.byCity.keys()].filter((n) => topNames.has(n));\n  return {\n    kind: 'chain', name: c.name, chains: null, branches: s.total,\n    site_branches: s.site, top_cities: inTop.length, region: s.region,\n    details: {\n      in_site_cities: [...s.byCity.entries()].filter(([n]) => siteCities.has(n)).map(([n, k]) => `${n} (${k})`),\n      top_cities: inTop.map((n) => `${n} (${s.byCity.get(n)})`),\n      region: s.region, unknown_city: s.none,\n    },\n  };\n}).filter((r) => r.region > 0)\n  .sort((a, b) => b.site_branches - a.site_branches || b.top_cities - a.top_cities || b.region - a.region);\nconst topChains = chainRows.slice(0, TOP).map((r, i) => ({ ...r, rank: i + 1 }));\n\n// נימוק מתבנית: משמש כש-Gemini לא עונה\nconst list = (a) => (a.length ? a.join(', ') : 'אין');\nconst branches = (n) => (n === 1 ? 'סניף אחד' : `${n} סניפים`);\nconst and = (t) => (/^\\d/.test(t) ? 'ו-' : 'ו') + t;\n// facts: כל המספרים, בשביל Gemini. reason: משפט קצר לדוח (הטבלה כבר מראה את הרשימות)\nconst factsOf = (r) => (r.kind === 'city'\n  ? `${r.chains} רשתות בעיר, ${r.site_chains} מהן כבר באתר (${list(r.details.in_site)}). חדשות: ${list(r.details.new)}. ${branches(r.branches)}.`\n  : `${branches(r.site_branches)} בערים של האתר (${list(r.details.in_site_cities)}), ${branches(r.region)} בגוש דן והשרון`\n    + (r.details.top_cities.length ? `, כולל בערים המומלצות: ${list(r.details.top_cities)}` : '') + '. קובצי מחירים מעודכנים.');\nconst template = (r) => (r.kind === 'city'\n  ? `${r.site_chains} מתוך ${r.chains} הרשתות בעיר כבר באתר, ולכן רוב העבודה היא רק להוסיף סניפים.`\n    + (r.details.new.length ? ` רשתות חדשות: ${list(r.details.new)}.` : '')\n  : `${branches(r.site_branches)} בערים של האתר ${and(branches(r.region))} בגוש דן והשרון, וקובצי המחירים מעודכנים.`);\nconst suggestions = [...topCities, ...topChains].map((r) => ({ ...r, facts: factsOf(r), reason: template(r) }));\n\nconst facts = suggestions.map((r) => ({\n  kind: r.kind === 'city' ? 'עיר' : 'רשת', rank: r.rank, name: r.name, facts: r.facts,\n}));\nconst prompt = [\n  'אתה כותב דוח קצר בעברית למנהל של \"סל חכם\", אתר שמשווה מחירי סל קניות בין רשתות שיווק.',\n  `היום באתר: הערים ${[...siteCities].join(' ו')}, והרשתות ${chains.filter((c) => c.in_site).map((c) => c.name).join(', ')}.`,\n  'הדירוג כבר נקבע לפי כללים. אל תשנה אותו ואל תוסיף ערים או רשתות.',\n  'לכל שורה כתוב משפט נימוק אחד, עד 25 מילים, בעברית פשוטה וחמה, בלי אנגלית ובלי מונחים טכניים: למה כדאי ולמה זה קל להוסיף.',\n  'השתמש רק במספרים שבנתונים. רשת שכבר באתר פירושה שאפשר להוסיף סניף שלה בעיר החדשה כמעט בלי עבודה.',\n  'הנתונים:', JSON.stringify(facts),\n].join('\\n');\n\nreturn [{\n  json: {\n    ran: true,\n    suggestions,\n    summary: {\n      checked: chains.length,\n      ok: chains.filter((c) => c.ok).length,\n      failed: chains.filter((c) => !c.ok).map((c) => ({ name: c.name, error: c.error })),\n      unknown,\n      cities_considered: cities.size,\n      cities_min: cityRows.length,\n    },\n    // אין אף רשת עם קבצים: לא רושמים ריצה, וניסיון חוזר מחר\n    all_failed: !chains.some((c) => c.ok),\n    gemini: suggestions.length ? {\n      contents: [{ role: 'user', parts: [{ text: prompt }] }],\n      generationConfig: {\n        temperature: 0.2,\n        responseMimeType: 'application/json',\n        responseSchema: {\n          type: 'OBJECT',\n          properties: {\n            rows: { type: 'ARRAY', items: { type: 'OBJECT', properties: {\n              kind: { type: 'STRING' }, rank: { type: 'INTEGER' }, reason: { type: 'STRING' },\n            }, required: ['kind', 'rank', 'reason'] } },\n          },\n          required: ['rows'],\n        },\n      },\n    } : null,\n  },\n}];\n"
+      },
+      "id": "f2cfe41a-a706-4713-bab8-fb50dffc3ae3",
+      "name": "סוכנים: התרחבות, ניקוד",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        5400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "needGeminiExpansion",
+              "leftValue": "={{ !!$json.gemini }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "37329e86-eeff-4ba6-9465-b4e91c8a4466",
+      "name": "סוכנים: התרחבות, צריך Gemini?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        5400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "f0653e0c-5401-4917-b85e-e6d607ac5d04",
+      "name": "סוכנים: התרחבות, Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        5240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__GEMINI_ID__",
+          "name": "Gemini n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('סוכנים: התרחבות, ניקוד').first().json.gemini) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "d0873fd6-9f47-433a-bacf-0b228e410d62",
+      "name": "סוכנים: התרחבות, Gemini גיבוי",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3360,
+        5060
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__GEMINI_ID__",
+          "name": "Gemini n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// סוכן ההתרחבות, שלב 3: הנימוק של Gemini, והשמירה.\n// Gemini רק מחליף את משפט הנימוק. הדירוג והמספרים מהכללים. Gemini לא ענה: נשאר הנימוק מהתבנית, והדוח יוצא בכל מקרה.\nconst geminiResult = () => {\n  for (const n of ['סוכנים: התרחבות, Gemini', 'סוכנים: התרחבות, Gemini גיבוי']) {\n    try { const j = $(n).first().json; if (j?.candidates) return j; } catch (e) {}\n  }\n  return null;\n};\nconst agent = $('סוכנים: התרחבות, ניקוד').first().json;\nif (!agent.ran || agent.all_failed) return [{ json: { payload: { ran: false } } }];\n\nlet reasons = null;\nif (agent.gemini) {\n  try {\n    const res = geminiResult();\n    const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n    const rows = JSON.parse(text)?.rows;\n    if (Array.isArray(rows)) {\n      const kind = (k) => (/עיר|city/i.test(String(k)) ? 'city' : 'chain');\n      reasons = new Map(rows.filter((r) => r?.reason).map((r) => [`${kind(r.kind)}:${Number(r.rank)}`, String(r.reason)]));\n    }\n  } catch (e) {\n    reasons = null;\n  }\n}\nconst clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst suggestions = agent.suggestions.map((r) => {\n  const ai = reasons?.get(`${r.kind}:${r.rank}`);\n  return {\n    kind: r.kind, rank: r.rank, name: r.name, chains: r.chains, branches: r.branches,\n    details: { ...r.details, facts: r.facts },\n    reason: clean(ai || r.reason, 400),\n  };\n});\n\nreturn [{\n  json: {\n    payload: {\n      ran: true,\n      gemini_ok: !agent.gemini || Boolean(reasons && reasons.size),\n      suggestions,\n      summary: agent.summary,\n    },\n  },\n}];\n"
+      },
+      "id": "a85a3e49-ff95-4851-8c91-d1dc1331a218",
+      "name": "סוכנים: התרחבות, תשובה",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        5400
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/expansion_save",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p: $json.payload }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "651dc832-e010-4d3b-852d-36d22625d049",
+      "name": "סוכנים: שמירת התרחבות",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        5400
       ],
       "credentials": {
         "supabaseApi": {
@@ -9303,6 +9624,181 @@
       ]
     },
     "סוכנים: שמירת ריקולים": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, הגיע הזמן?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, הגיע הזמן?": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, לרוץ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, לרוץ?": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, סניפים",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סוכנים: נתוני הדוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, סניפים": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, קבצים דחוסים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, קבצים דחוסים": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, הורדה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, הורדה": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, שם קובץ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, שם קובץ": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, פריסה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, פריסה": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, קריאת XML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, קריאת XML": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, ניקוד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, ניקוד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, צריך Gemini?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, צריך Gemini?": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סוכנים: התרחבות, תשובה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, Gemini": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, תשובה",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "סוכנים: התרחבות, Gemini גיבוי",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, Gemini גיבוי": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, תשובה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התרחבות, תשובה": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: שמירת התרחבות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: שמירת התרחבות": {
       "main": [
         [
           {
