@@ -39,8 +39,8 @@
 ## חלק ג: אירוח והתחברות
 | מס' | מה | מי |
 |---:|---|---|
-| 1 | פרויקט Vercel חדש `cartwise-admin`, מחובר לריפו, תיקיית שורש `admin`, בלי Build ובלי משתני סביבה. הכתובת המשוערת: `https://cartwise-admin.vercel.app` | ראו שאלה 1 |
-| 2 | Supabase, Authentication, URL Configuration: להוסיף ל-Redirect URLs את `https://cartwise-admin.vercel.app/**`. Site URL לא משתנה | יוני (אתן הוראות מדויקות) |
+| 1 | פרויקט Vercel חדש `cartwise-admin`, מחובר לריפו, תיקיית שורש `admin`, בלי Build ובלי משתני סביבה. הכתובת בפועל: `https://cartwise-admin-phi.vercel.app` | ראו שאלה 1 |
+| 2 | Supabase, Authentication, URL Configuration: להוסיף ל-Redirect URLs את `https://cartwise-admin-phi.vercel.app/**`. Site URL לא משתנה | יוני (אתן הוראות מדויקות) |
 | 3 | מקומית: `http://localhost:8080/admin/`, שכבר מותרת (`localhost:8080/**`) | אין צורך |
 
 הערה: GitHub Pages יגיש גם את `/CartWise/admin/`, וגם הכתובת הזו כבר מותרת. זה לא מסוכן, כי ההרשאות ב-Supabase.
@@ -72,3 +72,28 @@
 ## שאלות לפני בנייה
 1. **פרויקט ה-Vercel:** ליצור אותו אני דרך החיבור ל-Vercel (שם `cartwise-admin`, תיקיית שורש `admin`), או שאתה יוצר בממשק של Vercel? ההמלצה: אני יוצר, ואתה רק מוסיף את הכתובת ב-Supabase.
 2. **השם בתחתית התפריט:** "יוני · התנתק" כמו במוקאפ. לקחת את השם הפרטי מחשבון Google (ההמלצה), או לכתוב קבוע?
+
+## תשובות (29.11.2026)
+1. Claude יוצר את פרויקט ה-Vercel.
+2. השם בתחתית התפריט נלקח מחשבון Google (השם הפרטי).
+
+## בנייה (29.11.2026)
+- `supabase/admin.sql`: `admins`, `is_admin()` (המייל נלקח מ-`auth.users` לפי `auth.uid()`, רק מייל מאומת), `admin_me()`. יוני הריץ ומילא את המייל.
+- `admin/`: לפי חלק ב. אייקוני קו בתוך `index.html` (sprite). `app.js` מחבר את הכניסה, הבדיקה והניווט.
+- `tools/review-checks.cjs`: בודק גם את `admin/` (סודות, `innerHTML`, מספרי גרסה מול `admin/index.html`).
+- סוקר הקוד: בלי קריטי ובלי חשוב. 3 שיפורים תוקנו לפני הדחיפה: חזרה למסך שביקשו אחרי הכניסה, ניתוק רק כשהשרת דוחה את חידוש הטוקן (ולא בתקלת רשת), וחסימת טעינה בתוך מסגרת (גם ב-GitHub Pages). נשמר ב-`review_save()`. גרסה `683dc48`.
+- Vercel: פרויקט `cartwise-admin`, תיקיית שורש `admin`, בלי משתני סביבה. הכתובת: https://cartwise-admin-phi.vercel.app/ . הכותרות `X-Frame-Options` ו-`X-Robots-Tag` פעילות.
+- Supabase: יוני הוסיף את `https://cartwise-admin-phi.vercel.app/**` ל-Redirect URLs. לפני כן הכניסה החזירה לכתובת הראשית (האפליקציה), כצפוי.
+- סבתא: מסך הכניסה בטלפון ובמחשב בלי ממצאים. נשמר ב-`quality_save()`.
+- `builds/milestone-21.zip`: קבצי `admin/`.
+
+### תוצאות הבדיקות
+| מס' | בדיקה | תוצאה |
+|---:|---|---|
+| 1 | כניסה עם Google מ-Vercel | עבר (יוני). בטלפון: ממתין לאישור |
+| 2 | מייל לא מורשה רואה "אין לך הרשאה" | עבר (יוני, בהוצאה זמנית מ-`admins`) |
+| 3 | `admin_me()` עם טוקן של לא-מנהל נכשלת | עבר: זו בדיוק הקריאה שהציגה "אין הרשאה" (42501) |
+| 4 | `admin_me()` בלי טוקן נכשלת | עבר: 401, permission denied |
+| 5 | מעבר בין 7 המסכים ו"חזרה" | עבר (יוני, מקומית) |
+| 6 | יציאה אחרי 7 ימים | עבר (Claude, מקומית) |
+| 7 | אין סוד בריפו ובפרויקט ה-Vercel | עבר: הבדיקות הקבועות, סוקר הקוד, ובפרויקט אין משתני סביבה |
