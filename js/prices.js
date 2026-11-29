@@ -71,3 +71,19 @@ export async function fetchMatches() {
   if (!res.ok) throw new Error(`Supabase ${res.status}`);
   return res.json();
 }
+
+// ריקולים (מיילסטון 18): הטבלה מחזירה רק ריקולים פעילים, 30 יום מתאריך הכתבה (הרשאות).
+// מחזיר Map ברקוד -> { title, url, source, published_at }, הכתבה האחרונה לכל מוצר
+export async function fetchRecalls() {
+  const params = new URLSearchParams({
+    select: "barcode,title,url,source,published_at",
+    order: "published_at.desc",
+  });
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/product_recalls?${params}`, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+  });
+  if (!res.ok) throw new Error(`Supabase ${res.status}`);
+  const recalls = new Map();
+  for (const r of await res.json()) if (!recalls.has(r.barcode)) recalls.set(r.barcode, r);
+  return recalls;
+}

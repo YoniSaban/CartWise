@@ -1,6 +1,6 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"פלט תוצאות"
 import * as basket from "./basket.js?v=12";
-import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos } from "./prices.js?v=17";
+import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=18";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
 import { findSubstitutes } from "./substitutes.js?v=12";
 import * as auth from "./auth.js?v=1";
@@ -14,6 +14,8 @@ let allChains = [];
 let chains = [];
 let byBarcode = new Map();
 let matchesReady = Promise.resolve();
+// ריקולים פעילים (מיילסטון 18): ברקוד -> { title, url, source, published_at }
+let recalls = new Map();
 let activeCategory = null;
 let autoBarcodes = [];
 
@@ -85,7 +87,23 @@ function productInfo(p, withMeta) {
   info.append(el("span", { class: "item-name" }, label(p)));
   // השורה הקטנה: היצרן, ואם אין, הקטגוריה
   if (withMeta) info.append(el("span", { class: "item-meta" }, p.manufacturer || p.category));
+  const note = recallNote(p);
+  if (note) info.append(note);
   return info;
+}
+
+// הודעת ריקול מתחת לשם המוצר, עם קישור לכתבה. המוצר לא נחסם: ריקול הוא בדרך כלל לאצווה מסוימת
+// short: בכרטיס הקטן בגריד, הודעה קצרה
+function recallNote(p, short = false) {
+  const r = recalls.get(p.barcode);
+  if (!r) return null;
+  const note = el("p", { class: "recall-note" });
+  if (short) note.append(el("strong", {}, "⚠ פורסם ריקול. "));
+  else note.append(el("strong", {}, "⚠ ריקול: "), "פורסם ריקול למוצר הזה. בדקו אם הוא נוגע לאריזה שלכם. ");
+  if (/^https:\/\//.test(r.url)) {
+    note.append(el("a", { href: r.url, target: "_blank", rel: "noopener", "aria-label": `פרטי הריקול של ${p.name} בכתבה (נפתח בחלון חדש)` }, short ? "פרטים" : "לפרטים בכתבה"));
+  }
+  return note;
 }
 
 function renderProducts() {
@@ -100,25 +118,29 @@ function renderProducts() {
   // כרטיס לכל מוצר: תמונה גדולה עם "+" בפינה. כל התמונה היא כפתור אחד שמוסיף לסל
   for (const p of shown) {
     const inBasket = basket.has(p.barcode);
-    const li = el("li", { class: inBasket ? "product-card in-basket" : "product-card" });
+    const recalled = recalls.has(p.barcode);
+    const li = el("li", { class: ["product-card", inBasket && "in-basket", recalled && "recalled"].filter(Boolean).join(" ") });
     const btn = el("button", {
       type: "button",
       class: "product-add",
       "data-action": "add",
       "data-barcode": p.barcode,
       // לחיצה על מוצר שכבר בסל מוציאה אותו מהסל
-      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`,
+      "aria-label": (inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`) + (recalled ? ". שימו לב: פורסם ריקול למוצר" : ""),
       "aria-pressed": String(inBasket),
     });
     btn.append(
       el("img", { src: p.image, alt: p.name, loading: "lazy", width: 200, height: 200 }),
       el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+")
     );
+    if (recalled) btn.append(el("span", { class: "recall-badge", "aria-hidden": "true" }, "ריקול"));
     const info = el("div", { class: "product-info" });
     info.append(
       el("span", { class: "item-name" }, p.name),
       el("span", { class: "item-meta" }, [p.size, p.manufacturer].filter(Boolean).join(" · "))
     );
+    const note = recallNote(p, true);
+    if (note) info.append(note);
     li.append(btn, info);
     list.append(li);
   }
@@ -397,9 +419,26 @@ function updatedByChain(rows) {
   return latest;
 }
 
+// מסך התוצאות: הודעה למעלה אם יש בסל מוצר עם ריקול פעיל
+function renderRecallNotice() {
+  const box = $("recall-notice");
+  if (!box) return;
+  box.replaceChildren();
+  const items = basket.items().map(({ barcode }) => byBarcode.get(barcode)).filter((p) => p && recalls.has(p.barcode));
+  box.hidden = !items.length;
+  if (!items.length) return;
+  box.append(el("h2", {}, items.length === 1 ? "⚠ מוצר בסל שלך בריקול" : "⚠ מוצרים בסל שלך בריקול"));
+  for (const p of items) {
+    const note = recallNote(p);
+    note.prepend(el("strong", {}, `${label(p)}. `));
+    box.append(note);
+  }
+}
+
 function renderResults({ results, notFound }, counted) {
   const list = $("results");
   list.replaceChildren();
+  renderRecallNotice();
   const updated = lastUpdates.size ? lastUpdates : updatedByChain(lastRows);
   // החיסכון: ההפרש בין הזולה ליקרה, רק בין רשתות שהסל מלא בהן
   const complete = results.filter((r) => r.complete);
@@ -1575,6 +1614,14 @@ async function init() {
 
   byBarcode = new Map(products.map((p) => [p.barcode, p]));
   matchesReady = fetchMatches().then(applyMatches).catch(() => {});
+  // ריקולים לא מעכבים את האתר. אם לא נטענו, האתר עובד כרגיל בלי סימון
+  fetchRecalls().then((r) => {
+    recalls = r;
+    if (recalls.size) {
+      render();
+      renderRecallNotice();
+    }
+  }).catch(() => {});
   setupCity();
   // "סל אוטומטי": נבנה ב-Supabase אחרי כל עדכון מחירים. אם לא נטען, קובץ גיבוי. אם גם הוא לא, הכפתור לא מופיע
   await refreshAutoBasket();

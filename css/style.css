@@ -885,3 +885,36 @@ button[aria-disabled="true"] { cursor: default; }
 .breakdown-promo .tag { font-size: 12px; padding: 1px 8px; }
 .breakdown-promo .tag-club { margin-inline-start: 6px; }
 .breakdown-list li:has(.breakdown-promo) { flex-wrap: wrap; row-gap: 2px; }
+
+/* ריקולים (מיילסטון 18): תווית אדומה על התמונה, והודעה מתחת לשם */
+.product-card.recalled { border-color: var(--error); }
+.recall-badge {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--error);
+  border-radius: 999px;
+}
+.recall-note {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--error);
+  background: #FEF3F2;
+  border-radius: 8px;
+}
+.recall-note a { color: var(--error); font-weight: 500; text-decoration: underline; }
+.recall-notice {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  background: #FEF3F2;
+  border: 2px solid var(--error);
+  border-radius: var(--radius);
+}
+.recall-notice h2 { margin: 0 0 4px; font-size: 17px; color: var(--error); }
+.recall-notice .recall-note { padding: 4px 0; background: none; }
