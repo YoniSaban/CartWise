@@ -216,6 +216,13 @@ begin
     'savings', jsonb_build_object(
       'total', (select coalesce(sum(amount), 0) from public.savings),
       'week', (select coalesce(sum(amount), 0) from public.savings where created_at > now() - interval '7 days')),
+    -- חברי קהילה: רק מספרים, בלי שמות ומיילים. "מחוברים עכשיו" לא נשמר, לכן: התחברו ב-7 הימים האחרונים
+    'members', jsonb_build_object(
+      'total', (select count(*) from public.profiles),
+      'new_week', (select count(*) from public.profiles where created_at > now() - interval '7 days'),
+      'active_week', (select count(*) from auth.users u
+                      where u.last_sign_in_at > now() - interval '7 days'
+                        and exists (select 1 from public.profiles p where p.id = u.id))),
     'quality_high', (select count(*) from public.quality_findings where severity = 'high' and status = 'open'),
     'review_high', (select count(*) from public.review_findings where severity = 'high' and status = 'open'),
     -- "מחכה לך היום": עד 8, לפי חשיבות. ריקולים, דיווחים, בקשות (לפי עדיפות הסוכן), התאמות, הצעות קטלוג
@@ -412,3 +419,6 @@ as $$
     )
   );
 $$;
+
+revoke execute on function public.agent_morning_report() from public, anon, authenticated;
+grant execute on function public.agent_morning_report() to service_role;

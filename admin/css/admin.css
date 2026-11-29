@@ -227,7 +227,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 }
 
 @media (min-width: 768px) {
-  .adm-stats { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
+  .adm-stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); }
   .adm-stat__value { font-size: var(--text-style-heading-xl-size); line-height: var(--text-style-heading-xl-line); }
   .adm-columns { grid-template-columns: 3fr 2fr; align-items: start; }
 }

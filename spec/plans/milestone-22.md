@@ -9,9 +9,9 @@
 | מס' | מה | פרטים |
 |---:|---|---|
 | 1 | טבלת `branch_runs` | `id`, `chain_id`, `ok`, `items`, `error` (עד 300 תווים), `run_at`. RLS פעיל, בלי מדיניות, `revoke all` מ-anon ו-authenticated. אינדקס על `chain_id, run_at desc` |
-| 2 | `branch_run_save(p_chain, p_ok, p_items, p_error)` | `security definer`. רק `service_role` מריץ (n8n). סניף לא מוכר נדחה |
+| 2 | `branch_run_save(p_chain, p_ok, p_items, p_error)` | `security definer`. רק `service_role` מריץ (n8n). מזהה סניף בצורה לא תקינה נדחה |
 | 3 | `admin_branches(p_codes jsonb)` | בודקת מנהל בשורה הראשונה. לכל סניף: עדכון אחרון (`max(loaded_at)`), כמה שורות בעדכון האחרון, כמה ממוצרי הקטלוג נמצאו, הריצה האחרונה ב-`branch_runs`. ושינויי המחיר מעל 10% בעדכון האחרון, באותו חישוב כמו במייל (מחיר לק"ג כשיש, אחרת מחיר) |
-| 4 | `admin_home(p_codes jsonb)` | בודקת מנהל. התראות, ארבעת הכרטיסים, "מחכה לך היום" (עד 8), ותוצאות הסוכנים של היום |
+| 4 | `admin_home(p_chains text[])` | בודקת מנהל. התראות, חמשת הכרטיסים (כולל חברי קהילה), "מחכה לך היום" (עד 8), ותוצאות הסוכנים של היום |
 | 5 | `agent_morning_report()` | הגרסה האחרונה מ-`supabase/expansion.sql`, ועוד שדה `pending`: מספר הממתינים לפי סוג וסך הכול. מעכשיו הגרסה האחרונה של הפונקציה נמצאת ב-`admin-status.sql` |
 
 כל `admin_*` חדשה מתחילה ב-`if not public.is_admin() then raise exception 'not_admin' using errcode = '42501'`, ו-`grant execute` רק ל-`authenticated`.

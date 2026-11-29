@@ -20,7 +20,8 @@ function buildAlerts(cat, d) {
     if (b.status === "failed") {
       list.push({ type: "error", label: "עדכון נכשל:", text: `${cat.chainLabel(b.chain_id)}${b.error ? `. ${b.error}` : ""}`, href: "#prices", link: "למחירים וסניפים" });
     } else if (b.status === "late") {
-      list.push({ type: "error", label: "לא עודכן היום:", text: `${cat.chainLabel(b.chain_id)}. עדכון אחרון ${whenIL(b.last_loaded)}`, href: "#prices", link: "למחירים וסניפים" });
+      const last = b.last_loaded ? `עדכון אחרון ${whenIL(b.last_loaded)}` : "עוד לא עודכן";
+      list.push({ type: "warning", label: "לא עודכן היום:", text: `${cat.chainLabel(b.chain_id)}. ${last}`, href: "#prices", link: "למחירים וסניפים" });
     }
   }
   for (const a of d.auto_baskets) {
@@ -86,6 +87,7 @@ function buildCards(cat, d) {
   ].filter(Boolean);
 
   const s = d.savings;
+  const mb = d.members || { total: 0, new_week: 0, active_week: 0 };
   return h(
     "div",
     { class: "adm-stats" },
@@ -99,6 +101,13 @@ function buildCards(cat, d) {
       value: Number(s.total) > 0 ? moneyRound(s.total) : "—",
       note: Number(s.total) > 0 ? `7 ימים אחרונים: ${moneyRound(s.week)}` : "עוד אין חיסכון רשום",
       variant: "savings",
+    }),
+    statCard({
+      href: "#usage",
+      iconName: "users",
+      title: "חברי קהילה",
+      value: num(mb.total),
+      note: `התחברו השבוע: ${num(mb.active_week)} · חדשים: ${num(mb.new_week)}`,
     }),
   );
 }
@@ -163,7 +172,15 @@ function agentLines(d) {
   const lines = [];
 
   const cm = a.community;
-  lines.push({ name: "מנהל קהילה", ...(cm.reports + cm.requests > 0 ? { state: "ok", text: `בדק ${cm.reports} דיווחים ו-${cm.requests} בקשות` } : { state: "ok", text: "אין דיווחים ובקשות חדשים" }) });
+  const waitingCommunity = d.pending.reports + d.pending.requests;
+  lines.push({
+    name: "מנהל קהילה",
+    ...(cm.reports + cm.requests > 0
+      ? { state: "ok", text: `בדק ${cm.reports} דיווחים ו-${cm.requests} בקשות` }
+      : waitingCommunity > 0
+        ? { state: "none", text: "לא נבדקו דיווחים היום" }
+        : { state: "ok", text: "אין דיווחים ובקשות חדשים" }),
+  });
 
   const pr = a.promos;
   lines.push({
