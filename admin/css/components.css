@@ -1,0 +1,113 @@
+/* CartWise / סל חכם components v2. Uses semantic tokens from tokens.css only: no literal colors, sizes or gaps.
+   Class prefix: cw-. Direction: the page sets dir="rtl"; all spacing uses logical properties. */
+
+/* ---------- Base ---------- */
+.cw-page { background: var(--color-surface-page); color: var(--color-text-default); font-family: var(--font-family-sans); }
+.cw-focusable:focus-visible,
+.cw-btn:focus-visible, .cw-link:focus-visible, .cw-search__input:focus-visible, .cw-stepper__btn:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ---------- 1. AppHeader ---------- */
+.cw-header { background: var(--color-surface-header); color: var(--color-text-on-header);
+  padding-block: var(--space-3) ; padding-inline: var(--space-4);
+  display: flex; align-items: center; gap: var(--space-2); }
+.cw-header__title { font: var(--text-style-label-l-weight) var(--text-style-label-l-size)/var(--text-style-label-l-line) var(--font-family-sans); margin: 0; }
+
+/* ---------- 2. Button ---------- */
+.cw-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-block-size: var(--size-control); padding-inline: var(--space-4); border-radius: var(--radius-md);
+  border: var(--border-width-emphasis) solid transparent; cursor: pointer;
+  font: var(--text-style-label-m-weight) var(--text-style-label-m-size)/var(--text-style-label-m-line) var(--font-family-sans);
+  transition: background-color var(--motion-duration-fast) var(--motion-easing-standard); }
+.cw-btn--lg { min-block-size: var(--size-control-lg); inline-size: 100%;
+  font: var(--text-style-label-l-weight) var(--text-style-label-l-size)/var(--text-style-label-l-line) var(--font-family-sans); }
+.cw-btn--sm { min-block-size: auto; padding-block: var(--space-1); padding-inline: var(--space-3); }
+
+.cw-btn--primary { background: var(--color-action-primary-default); color: var(--color-text-on-action); }
+.cw-btn--primary:hover { background: var(--color-action-primary-hover); }
+.cw-btn--primary:active { background: var(--color-action-primary-pressed); }
+
+.cw-btn--secondary { background: var(--color-action-secondary-default); color: var(--color-action-secondary-text); border-color: var(--color-border-emphasis); }
+.cw-btn--secondary:hover { background: var(--color-action-secondary-hover); }
+.cw-btn--secondary:active { background: var(--color-action-secondary-pressed); }
+
+.cw-btn--confirm { background: var(--color-action-confirm-default); color: var(--color-text-on-action); }
+.cw-btn--confirm:hover, .cw-btn--confirm:active { background: var(--color-action-confirm-hover); }
+
+.cw-btn--reject { background: var(--color-action-reject-default); color: var(--color-action-reject-text);
+  border-width: var(--border-width-control); border-color: var(--color-border-control); }
+.cw-btn--reject:hover { background: var(--color-action-reject-hover); }
+.cw-btn--reject:active { background: var(--color-action-reject-pressed); }
+
+.cw-btn:disabled, .cw-btn[aria-disabled="true"] { background: var(--color-action-primary-disabled); color: var(--color-text-disabled);
+  border-color: transparent; cursor: not-allowed; }
+.cw-btn[aria-busy="true"] { cursor: progress; }
+
+/* ---------- 3. TextLink ---------- */
+.cw-link { color: var(--color-text-link); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer;
+  font: var(--text-style-body-s-weight) var(--text-style-body-s-size)/var(--text-style-body-s-line) var(--font-family-sans); }
+.cw-link--muted { color: var(--color-text-muted); font-size: var(--text-style-label-xs-size); line-height: var(--text-style-label-xs-line); }
+
+/* ---------- 4. SearchField ---------- */
+.cw-search { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--size-control);
+  padding-inline: var(--space-3); background: var(--color-surface-card);
+  border: var(--border-width-control) solid var(--color-border-control); border-radius: var(--radius-md); }
+.cw-search:focus-within { border-color: var(--color-focus-ring); }
+.cw-search__icon { inline-size: var(--size-icon-sm); block-size: var(--size-icon-sm); color: var(--color-icon-muted); flex: none; }
+.cw-search__input { flex: 1; min-inline-size: 0; border: 0; background: transparent; color: var(--color-text-default);
+  font: var(--text-style-body-m-weight) var(--text-style-body-m-size)/var(--text-style-body-m-line) var(--font-family-sans); }
+.cw-search__input::placeholder { color: var(--color-text-muted); }
+.cw-search__input:focus-visible { outline: none; } /* the ring is drawn by .cw-search:focus-within */
+
+/* ---------- 5. QuantityStepper ---------- */
+.cw-stepper { display: inline-flex; align-items: center; gap: var(--space-2);
+  font: var(--font-weight-medium) var(--text-style-body-m-size)/var(--text-style-body-m-line) var(--font-family-sans); }
+.cw-stepper__btn { position: relative; inline-size: var(--size-stepper); block-size: var(--size-stepper);
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  background: var(--color-surface-card); color: var(--color-icon-primary);
+  border: var(--border-width-control) solid var(--color-border-control); border-radius: var(--radius-sm); }
+.cw-stepper__btn::before { content: ""; position: absolute; inset: calc((var(--size-stepper) - var(--size-target-min)) / 2); } /* 44px hit area */
+.cw-stepper__btn:hover { background: var(--color-action-secondary-hover); }
+.cw-stepper__btn:disabled { color: var(--color-text-disabled); background: var(--color-action-primary-disabled); cursor: not-allowed; }
+.cw-stepper__value { min-inline-size: var(--space-4); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---------- 6. Badge ---------- */
+.cw-badge { display: inline-flex; align-items: center; gap: var(--space-1); border-radius: var(--radius-full);
+  padding-block: var(--space-1); padding-inline: var(--space-3); white-space: nowrap;
+  font: var(--text-style-label-s-weight) var(--text-style-label-s-size)/var(--text-style-label-s-line) var(--font-family-sans); }
+.cw-badge--cheapest   { background: var(--color-feedback-success-bg); color: var(--color-feedback-success-fg); }
+.cw-badge--substitute { background: var(--color-feedback-info-bg);    color: var(--color-feedback-info-fg); }
+.cw-badge--partial    { background: var(--color-feedback-warning-bg); color: var(--color-feedback-warning-fg); }
+.cw-badge--missing    { background: var(--color-feedback-error-bg);   color: var(--color-feedback-error-fg); }
+
+/* ---------- Card base (shared by 7-10) ---------- */
+.cw-card { background: var(--color-surface-card); border-radius: var(--radius-md); box-shadow: var(--shadow-raised);
+  padding-block: var(--space-3); padding-inline: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); }
+.cw-card__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cw-card__title { font: var(--text-style-body-m-weight) var(--text-style-body-m-size)/var(--text-style-body-m-line) var(--font-family-sans); min-inline-size: 0; }
+.cw-card__meta { color: var(--color-text-muted); font-size: var(--text-style-label-xs-size); line-height: var(--text-style-label-xs-line); }
+.cw-card__chain { font: var(--text-style-heading-m-weight) var(--text-style-heading-m-size)/var(--text-style-heading-m-line) var(--font-family-sans); }
+.cw-card__note { color: var(--color-text-muted); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+
+/* ---------- 7. ProductRow / 8. BasketItem: .cw-card + .cw-card__row ---------- */
+
+/* ---------- 9. SubstituteCard ---------- */
+.cw-sub__proposal { font-weight: var(--font-weight-bold); }
+.cw-sub__actions { display: flex; justify-content: space-between; gap: var(--space-2); margin-block-start: var(--space-1); }
+.cw-sub[data-state="approved"] .cw-sub__decision { color: var(--color-action-confirm-default); font-weight: var(--font-weight-medium); }
+.cw-sub[data-state="rejected"] .cw-sub__decision { color: var(--color-feedback-warning-fg); font-weight: var(--font-weight-medium); }
+
+/* ---------- 10. ChainResultCard ---------- */
+.cw-result--cheapest { background: var(--color-surface-cheapest); border: var(--border-width-emphasis) solid var(--color-border-cheapest); }
+.cw-result__status--partial { color: var(--color-feedback-warning-fg); }
+.cw-result__price { font: var(--text-style-price-m-weight) var(--text-style-price-m-size)/var(--text-style-price-m-line) var(--font-family-sans);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- 11. NoticeBox ---------- */
+.cw-notice { background: var(--color-surface-card); border: var(--border-width-hairline) dashed var(--color-border-notice);
+  border-radius: var(--radius-md); padding-block: var(--space-3); padding-inline: var(--space-3); color: var(--color-text-muted);
+  font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+
+@media (prefers-reduced-motion: reduce) { .cw-btn { transition: none; } }

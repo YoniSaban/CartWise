@@ -33,7 +33,7 @@ function gitOk(a) {
 }
 
 // ---------- אילו קבצים ----------
-const CODE_RE = /^(index\.html|privacy\.html|css\/|js\/|data\/|api\/|supabase\/|n8n\/|tools\/|package\.json$)/;
+const CODE_RE = /^(index\.html|privacy\.html|css\/|js\/|data\/|api\/|supabase\/|n8n\/|tools\/|admin\/|package\.json$)/;
 let files;
 if (ALL) {
   files = git(['ls-files']).split('\n').filter(Boolean);
@@ -202,9 +202,13 @@ for (const f of codeFiles) {
 
 // ---------- 6. מספר גרסה בקאש (?v=) ----------
 if (!ALL) {
-  const REF_FILES = ['index.html', 'privacy.html', ...git(['ls-files', 'js/*.js']).split('\n').filter(Boolean)];
+  const SITE_REFS = ['index.html', 'privacy.html', ...git(['ls-files', 'js/*.js']).split('\n').filter(Boolean)];
+  // הדשבורד (admin/): admin/index.html ו-admin/js/*.js מפנים לקבצים שב-admin/css ו-admin/js
+  const ADMIN_REFS = ['admin/index.html', ...git(['ls-files', 'admin/js/*.js']).split('\n').filter(Boolean)];
   for (const f of codeFiles) {
-    if (!/^(css|js|data)\//.test(f)) continue;
+    const isAdmin = /^admin\/(css|js)\//.test(f);
+    if (!isAdmin && !/^(css|js|data)\//.test(f)) continue;
+    const REF_FILES = isAdmin ? ADMIN_REFS : SITE_REFS;
     const name = path.basename(f).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const re = new RegExp(`${name}\\?v=(\\d+)`, 'g');
     for (const r of REF_FILES) {
@@ -230,7 +234,7 @@ for (const f of codeFiles) {
   if (t == null || !/\.(js|cjs|mjs|html|json)$/.test(f)) continue;
   const added = addedLines(f);
   const lines = t.split('\n');
-  const isSite = /^(js\/|api\/|index\.html|privacy\.html)/.test(f);
+  const isSite = /^(js\/|api\/|index\.html|privacy\.html|admin\/)/.test(f);
   lines.forEach((ln, i) => {
     const no = i + 1;
     if (added && !added.has(no)) return;

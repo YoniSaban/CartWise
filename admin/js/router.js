@@ -1,0 +1,35 @@
+// מעבר בין מסכים לפי #. כל מסך עם כתובת משלו (#home, #prices, #approvals/community וכו'),
+// כך שהקישור בדוח הבוקר וכפתור "חזרה" של הדפדפן עובדים.
+
+export const SCREENS = {
+  home: { title: "מה קורה היום", nav: "בית", milestone: 22 },
+  prices: { title: "מחירים וסניפים", nav: "מחירים וסניפים", milestone: 22 },
+  approvals: { title: "אישורים", nav: "אישורים", milestone: 23 },
+  baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24 },
+  agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25 },
+  usage: { title: "משתמשים וחיסכון", nav: "משתמשים וחיסכון", milestone: 24 },
+  settings: { title: "הגדרות", nav: "הגדרות", milestone: 26 },
+};
+
+export const DEFAULT_SCREEN = "home";
+
+// "#approvals/community" ← { screen: "approvals", sub: "community" }. כתובת לא מוכרת ← המסך הראשי
+export function parseHash(hash = location.hash) {
+  const [screen, ...rest] = hash.replace(/^#\/?/, "").split("/");
+  if (!Object.hasOwn(SCREENS, screen)) return { screen: DEFAULT_SCREEN, sub: "", known: false };
+  return { screen, sub: rest.join("/"), known: true };
+}
+
+// onRoute נקרא בכל שינוי כתובת, ופעם אחת בהתחלה
+export function startRouter(onRoute) {
+  const handle = () => {
+    const route = parseHash();
+    if (!route.known) {
+      // מחליף את הכתובת בלי להוסיף שלב להיסטוריה
+      history.replaceState(null, "", `#${route.screen}`);
+    }
+    onRoute(route);
+  };
+  window.addEventListener("hashchange", handle);
+  handle();
+}

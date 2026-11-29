@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>סל חכם · דשבורד ניהול</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css?v=1">
+  <link rel="stylesheet" href="css/components.css?v=1">
+  <link rel="stylesheet" href="css/admin.css?v=1">
+</head>
+<body class="cw-page">
+  <!-- האייקונים: קו עגול, דו-גווני (כחול או לבן עם ירוק), כמו באתר -->
+  <svg width="0" height="0" class="adm-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path class="acc" d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></symbol>
+    <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 9 5.5 4h13L20 9"/><path d="M4 9h16a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0"/><path class="acc" d="M5.5 12v8h13v-8"/><path d="M10 20v-4h4v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path class="acc" d="m8 12.5 2.8 2.8L16.5 9"/></symbol>
+    <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3.5 9.5h17l-1.8 9a2 2 0 0 1-2 1.5H7.3a2 2 0 0 1-2-1.5z"/><path class="acc" d="m8 9.5 3-5.5M16 9.5 13 4"/><path d="M9.5 13v3.5M14.5 13v3.5"/></symbol>
+    <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3.5"/><path d="M12 8V4.5"/><circle class="acc" cx="12" cy="4" r="1"/><circle class="acc" cx="9.3" cy="13" r="1.2"/><circle class="acc" cx="14.7" cy="13" r="1.2"/><path d="M2.5 12.5v3M21.5 12.5v3"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path class="acc" d="M14.6 9.2c-.5-.8-1.5-1.2-2.6-1.2-1.5 0-2.6.8-2.6 2s1.1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2.1-.4-2.6-1.2M12 6.5V8M12 16v1.5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle class="acc" cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M20.5 12h-2.2M5.7 12H3.5M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/><circle cx="12" cy="12" r="6.3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4.5 7h15M4.5 12h15"/><path class="acc" d="M4.5 17h15"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path class="acc" d="M19.5 4.5v4h-4"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path class="acc" d="m15.5 8.5 3.5 3.5-3.5 3.5M19 12h-9.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path class="acc" d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  </svg>
+
+  <!-- טעינה -->
+  <main id="view-loading" class="adm-center" aria-busy="true">
+    <p class="adm-muted">טוען…</p>
+  </main>
+
+  <!-- כניסה -->
+  <main id="view-login" class="adm-center" hidden>
+    <div class="adm-login">
+      <img src="assets/logo-icon.png" alt="" width="72" height="72">
+      <h1 class="adm-login__title">סל חכם · דשבורד ניהול</h1>
+      <p class="adm-login__text">כניסה למנהל האתר בלבד. מתחברים עם חשבון Google.</p>
+      <p id="login-error" class="adm-error" role="alert" hidden></p>
+      <button id="btn-login" type="button" class="cw-btn cw-btn--primary cw-btn--lg">
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" class="adm-google"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        התחבר עם Google
+      </button>
+    </div>
+  </main>
+
+  <!-- אין הרשאה -->
+  <main id="view-denied" class="adm-center" hidden>
+    <div class="adm-login">
+      <svg class="adm-icon adm-icon--xl" aria-hidden="true"><use href="#i-lock"/></svg>
+      <h1 class="adm-login__title">אין לך הרשאה לדשבורד</h1>
+      <p class="adm-login__text">התחברת עם <span id="denied-email" dir="ltr"></span>. הדשבורד פתוח רק למנהל האתר.</p>
+      <button id="btn-denied-logout" type="button" class="cw-btn cw-btn--secondary cw-btn--lg">התנתק</button>
+    </div>
+  </main>
+
+  <!-- הדשבורד -->
+  <div id="view-app" class="adm-app" hidden>
+    <!-- פס עליון בטלפון -->
+    <header class="adm-topbar">
+      <p class="adm-brand"><img src="assets/logo-icon.png" alt="" width="32" height="32">סל חכם · ניהול</p>
+      <button type="button" class="adm-topbar__btn" data-refresh aria-label="רענן">
+        <svg class="adm-icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+      </button>
+    </header>
+
+    <!-- תפריט צד במחשב -->
+    <nav class="adm-sidenav" aria-label="תפריט ראשי">
+      <div class="adm-sidenav__brand">
+        <img src="assets/logo-icon.png" alt="" width="40" height="40">
+        <div><p class="adm-sidenav__name">סל חכם</p><p class="adm-sidenav__sub">דשבורד ניהול</p></div>
+      </div>
+      <ul class="adm-sidenav__list">
+        <li><a class="adm-navitem" href="#home" data-screen="home"><svg class="adm-icon" aria-hidden="true"><use href="#i-home"/></svg>בית</a></li>
+        <li><a class="adm-navitem" href="#prices" data-screen="prices"><svg class="adm-icon" aria-hidden="true"><use href="#i-store"/></svg>מחירים וסניפים</a></li>
+        <li><a class="adm-navitem" href="#approvals" data-screen="approvals"><svg class="adm-icon" aria-hidden="true"><use href="#i-check"/></svg>אישורים<span class="adm-count" data-count="approvals" hidden></span></a></li>
+        <li><a class="adm-navitem" href="#baskets" data-screen="baskets"><svg class="adm-icon" aria-hidden="true"><use href="#i-basket"/></svg>סלים אוטומטיים</a></li>
+        <li><a class="adm-navitem" href="#agents" data-screen="agents"><svg class="adm-icon" aria-hidden="true"><use href="#i-robot"/></svg>חדר בקרה</a></li>
+        <li><a class="adm-navitem" href="#usage" data-screen="usage"><svg class="adm-icon" aria-hidden="true"><use href="#i-coin"/></svg>משתמשים וחיסכון</a></li>
+        <li><a class="adm-navitem" href="#settings" data-screen="settings"><svg class="adm-icon" aria-hidden="true"><use href="#i-gear"/></svg>הגדרות</a></li>
+      </ul>
+      <div class="adm-sidenav__foot">
+        <span class="adm-username" data-username></span>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="adm-sidenav__logout" data-logout>התנתק</button>
+      </div>
+    </nav>
+
+    <!-- התוכן -->
+    <main id="content" class="adm-content">
+      <div class="adm-head">
+        <div>
+          <h1 id="screen-title" class="adm-head__title" tabindex="-1"></h1>
+          <p id="screen-sub" class="adm-head__sub"></p>
+        </div>
+        <button type="button" class="cw-btn cw-btn--secondary cw-btn--sm adm-head__refresh" data-refresh>
+          <svg class="adm-icon adm-icon--sm" aria-hidden="true"><use href="#i-refresh"/></svg>רענן
+        </button>
+      </div>
+      <div id="screen-body"></div>
+    </main>
+
+    <!-- סרגל תחתון בטלפון -->
+    <nav class="adm-bottomnav" aria-label="תפריט ראשי">
+      <a class="adm-bnitem" href="#home" data-screen="home"><svg class="adm-icon" aria-hidden="true"><use href="#i-home"/></svg>בית</a>
+      <a class="adm-bnitem" href="#approvals" data-screen="approvals"><span class="adm-bnitem__icon"><svg class="adm-icon" aria-hidden="true"><use href="#i-check"/></svg><span class="adm-count adm-count--dot" data-count="approvals" hidden></span></span>אישורים</a>
+      <a class="adm-bnitem" href="#prices" data-screen="prices"><svg class="adm-icon" aria-hidden="true"><use href="#i-store"/></svg>מחירים</a>
+      <a class="adm-bnitem" href="#agents" data-screen="agents"><svg class="adm-icon" aria-hidden="true"><use href="#i-robot"/></svg>סוכנים</a>
+      <button type="button" id="btn-more" class="adm-bnitem" aria-expanded="false" aria-controls="more-menu" data-screen-group="baskets usage settings"><svg class="adm-icon" aria-hidden="true"><use href="#i-more"/></svg>עוד</button>
+    </nav>
+
+    <!-- "עוד" בטלפון -->
+    <div id="more-menu" class="adm-more" hidden>
+      <a class="adm-more__item" href="#baskets" data-screen="baskets"><svg class="adm-icon" aria-hidden="true"><use href="#i-basket"/></svg>סלים אוטומטיים</a>
+      <a class="adm-more__item" href="#usage" data-screen="usage"><svg class="adm-icon" aria-hidden="true"><use href="#i-coin"/></svg>משתמשים וחיסכון</a>
+      <a class="adm-more__item" href="#settings" data-screen="settings"><svg class="adm-icon" aria-hidden="true"><use href="#i-gear"/></svg>הגדרות</a>
+      <button type="button" class="adm-more__item" data-logout><svg class="adm-icon" aria-hidden="true"><use href="#i-logout"/></svg>התנתק<span class="adm-muted">· <span data-username></span></span></button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
