@@ -3081,13 +3081,13 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 5,
+      "maxTries": 2,
       "waitBetweenTries": 5000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// מוסיף את המלצות Gemini על הבקשות. Gemini לא ענה או ענה שגוי: הבקשות נשארות \"לא נבדקו\", ושום דבר לא נדחה\nconst agent = $('סוכנים: מנהל קהילה').first().json;\nconst payload = agent.payload;\nif (agent.gemini) {\n  let answers = [];\n  try {\n    const res = $('סוכנים: Gemini').first().json;\n    const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n    const parsed = JSON.parse(text);\n    if (Array.isArray(parsed)) answers = parsed;\n  } catch (e) {\n    answers = [];\n  }\n  const ADVICE = { approve: 'לאשר', reject: 'לדחות', check: 'לבדוק', merge: 'לאחד' };\n  const byId = new Map(agent.requests.map((q) => [q.id, q]));\n  const asked = new Map(agent.toGemini.map((q) => [q.id, q]));\n  const clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);\n  for (const a of answers) {\n    const id = Number(a?.id);\n    const q = asked.get(id);\n    if (!q) continue;\n    asked.delete(id);\n    const why = clean(a.reason);\n    const target = a.duplicate_of == null ? null : byId.get(Number(a.duplicate_of));\n    const validTarget = target && target.id !== id && (!agent.toGemini.some((n) => n.id === target.id) || target.id < id);\n    const votes = Number(byId.get(id)?.votes || 0);\n    let s;\n    if (a.offensive === true) s = { advice: 'reject', reason: 'טקסט פוגעני' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (a.spam === true) s = { advice: 'reject', reason: 'ספאם' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (a.in_catalog === true) s = { advice: 'reject', reason: 'כבר בקטלוג' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (validTarget && target.status === 'added') s = { advice: 'reject', reason: `כבר נכנס לקטלוג (בקשה ${target.id})`, priority: 5 };\n    else if (validTarget) s = { advice: 'merge', reason: `אותו מוצר כמו בקשה ${target.id}: \"${target.name}\"`, priority: 10, duplicate_of: target.id };\n    else s = { advice: 'approve', reason: why || 'בקשה חדשה ותקינה', priority: Math.min(100, 20 + votes * 10) };\n    payload.requests.push({\n      id, duplicate_of: null, ...s,\n      title: `בקשה ${id}: \"${q.name}\". המלצה: ${ADVICE[s.advice]}`,\n    });\n  }\n}\nreturn [{ json: { payload } }];\n"
+        "jsCode": "// מוסיף את המלצות Gemini על הבקשות. Gemini לא ענה או ענה שגוי: הבקשות נשארות \"לא נבדקו\", ושום דבר לא נדחה\n// Gemini: הראשי (gemini-flash-latest), ואם לא ענה, הגיבוי (gemini-flash-lite-latest)\nconst geminiResult = () => {\n  for (const n of ['סוכנים: Gemini', 'סוכנים: Gemini גיבוי']) {\n    try { const j = $(n).first().json; if (j?.candidates) return j; } catch (e) {}\n  }\n  return null;\n};\nconst agent = $('סוכנים: מנהל קהילה').first().json;\nconst payload = agent.payload;\nif (agent.gemini) {\n  let answers = [];\n  try {\n    const res = geminiResult();\n    const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n    const parsed = JSON.parse(text);\n    if (Array.isArray(parsed)) answers = parsed;\n  } catch (e) {\n    answers = [];\n  }\n  const ADVICE = { approve: 'לאשר', reject: 'לדחות', check: 'לבדוק', merge: 'לאחד' };\n  const byId = new Map(agent.requests.map((q) => [q.id, q]));\n  const asked = new Map(agent.toGemini.map((q) => [q.id, q]));\n  const clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);\n  for (const a of answers) {\n    const id = Number(a?.id);\n    const q = asked.get(id);\n    if (!q) continue;\n    asked.delete(id);\n    const why = clean(a.reason);\n    const target = a.duplicate_of == null ? null : byId.get(Number(a.duplicate_of));\n    const validTarget = target && target.id !== id && (!agent.toGemini.some((n) => n.id === target.id) || target.id < id);\n    const votes = Number(byId.get(id)?.votes || 0);\n    let s;\n    if (a.offensive === true) s = { advice: 'reject', reason: 'טקסט פוגעני' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (a.spam === true) s = { advice: 'reject', reason: 'ספאם' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (a.in_catalog === true) s = { advice: 'reject', reason: 'כבר בקטלוג' + (why ? `: ${why}` : ''), priority: 5 };\n    else if (validTarget && target.status === 'added') s = { advice: 'reject', reason: `כבר נכנס לקטלוג (בקשה ${target.id})`, priority: 5 };\n    else if (validTarget) s = { advice: 'merge', reason: `אותו מוצר כמו בקשה ${target.id}: \"${target.name}\"`, priority: 10, duplicate_of: target.id };\n    else s = { advice: 'approve', reason: why || 'בקשה חדשה ותקינה', priority: Math.min(100, 20 + votes * 10) };\n    payload.requests.push({\n      id, duplicate_of: null, ...s,\n      title: `בקשה ${id}: \"${q.name}\". המלצה: ${ADVICE[s.advice]}`,\n    });\n  }\n}\nreturn [{ json: { payload } }];\n"
       },
       "id": "agents07",
       "name": "סוכנים: תשובת Gemini",
@@ -5067,7 +5067,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.gemini) }}",
         "options": {
-          "timeout": 90000
+          "timeout": 60000
         }
       },
       "id": "agents25",
@@ -5085,13 +5085,13 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 5,
+      "maxTries": 2,
       "waitBetweenTries": 5000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// התשובה של Gemini על ההתאמות. Gemini לא ענה או ענה שגוי: אין התאמה אוטומטית ושום דבר לא נדחה. המועמדים ייבדקו מחר\nconst agent = $('סוכנים: התאמת מוצרים').first().json;\nconst cat = $('סוכנים: התאמה, קטלוג').first().json;\nconst product = new Map(cat.products.map((p) => [p.barcode, p]));\nconst chainName = new Map(cat.chains.map((c) => [c.chain_id, c.name]));\nif (agent.failed) return [{ json: { payload: { rows: [], gemini_ok: null, summary: { failed: agent.failed } } } }];\n\nlet answers = null;\nif (agent.gemini) {\n  try {\n    const res = $('סוכנים: התאמה, Gemini').first().json;\n    const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n    const parsed = JSON.parse(text);\n    if (Array.isArray(parsed)) answers = parsed;\n  } catch (e) {\n    answers = null;\n  }\n}\nconst byK = new Map((answers || []).map((a) => [Number(a?.k), a]));\nconst clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);\nconst rows = [];\nfor (const a of agent.ask) {\n  const ans = byK.get(a.k);\n  if (!ans || !['same', 'different', 'unsure'].includes(ans.verdict)) continue; // לא נבדק: ייבדק מחר\n  const status = ans.verdict === 'different' ? 'rejected' : ans.verdict === 'same' && a.exact ? 'auto' : 'pending';\n  const name = product.get(a.barcode)?.name || a.barcode;\n  rows.push({\n    chain_id: a.chain_id, barcode: a.barcode, item_code: a.item_code, item_name: a.item_name,\n    manufacturer: a.manufacturer, quantity: a.quantity, unit: a.unit,\n    ref_name: a.ref_name, ref_manufacturer: a.ref_manufacturer,\n    status, verdict: ans.verdict, reason: clean(ans.reason),\n    title: `${chainName.get(a.chain_id) || a.chain_id}: \"${name}\" = \"${a.item_name}\" (${a.item_code})`,\n  });\n}\n\n// סיכום לכל סניף: כמה חסרים, כמה הותאמו, כמה ממתינים, כמה בלי מועמד\nconst summary = {};\nconst row = (id) => (summary[id] ||= { missing: 0, active: 0, pending: 0, no_candidate: 0 });\nfor (const [id, n] of Object.entries(agent.active || {})) row(id).active += Number(n);\nfor (const pair of agent.pairs) {\n  const s = row(pair.chain_id);\n  s.missing += 1;\n  s.pending += Number(pair.pending || 0);\n  if (!(pair.candidates || []).length && !Number(pair.pending || 0)) s.no_candidate += 1;\n}\nconst autoPairs = new Set();\nfor (const r of rows) {\n  if (r.status === 'auto' && !autoPairs.has(r.chain_id + '|' + r.barcode)) {\n    autoPairs.add(r.chain_id + '|' + r.barcode);\n    row(r.chain_id).active += 1;\n    row(r.chain_id).missing -= 1;\n  } else if (r.status !== 'rejected') row(r.chain_id).pending += 1;\n}\n\nconst geminiOk = agent.gemini ? answers !== null : null;\nreturn [{\n  json: {\n    payload: {\n      rows,\n      gemini_ok: geminiOk,\n      summary: {\n        chains: summary,\n        asked: agent.ask.length,\n        unchecked: agent.ask.length - rows.length,\n        rejected: rows.filter((r) => r.status === 'rejected').length,\n      },\n    },\n  },\n}];"
+        "jsCode": "// התשובה של Gemini על ההתאמות. Gemini לא ענה או ענה שגוי: אין התאמה אוטומטית ושום דבר לא נדחה. המועמדים ייבדקו מחר\n// Gemini: הראשי (gemini-flash-latest), ואם לא ענה, הגיבוי (gemini-flash-lite-latest)\nconst geminiResult = () => {\n  for (const n of ['סוכנים: התאמה, Gemini', 'סוכנים: התאמה, Gemini גיבוי']) {\n    try { const j = $(n).first().json; if (j?.candidates) return j; } catch (e) {}\n  }\n  return null;\n};\nconst agent = $('סוכנים: התאמת מוצרים').first().json;\nconst cat = $('סוכנים: התאמה, קטלוג').first().json;\nconst product = new Map(cat.products.map((p) => [p.barcode, p]));\nconst chainName = new Map(cat.chains.map((c) => [c.chain_id, c.name]));\nif (agent.failed) return [{ json: { payload: { rows: [], gemini_ok: null, summary: { failed: agent.failed } } } }];\n\nlet answers = null;\nif (agent.gemini) {\n  try {\n    const res = geminiResult();\n    const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n    const parsed = JSON.parse(text);\n    if (Array.isArray(parsed)) answers = parsed;\n  } catch (e) {\n    answers = null;\n  }\n}\nconst byK = new Map((answers || []).map((a) => [Number(a?.k), a]));\nconst clean = (s) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, 120);\nconst rows = [];\nfor (const a of agent.ask) {\n  const ans = byK.get(a.k);\n  if (!ans || !['same', 'different', 'unsure'].includes(ans.verdict)) continue; // לא נבדק: ייבדק מחר\n  const status = ans.verdict === 'different' ? 'rejected' : ans.verdict === 'same' && a.exact ? 'auto' : 'pending';\n  const name = product.get(a.barcode)?.name || a.barcode;\n  rows.push({\n    chain_id: a.chain_id, barcode: a.barcode, item_code: a.item_code, item_name: a.item_name,\n    manufacturer: a.manufacturer, quantity: a.quantity, unit: a.unit,\n    ref_name: a.ref_name, ref_manufacturer: a.ref_manufacturer,\n    status, verdict: ans.verdict, reason: clean(ans.reason),\n    title: `${chainName.get(a.chain_id) || a.chain_id}: \"${name}\" = \"${a.item_name}\" (${a.item_code})`,\n  });\n}\n\n// סיכום לכל סניף: כמה חסרים, כמה הותאמו, כמה ממתינים, כמה בלי מועמד\nconst summary = {};\nconst row = (id) => (summary[id] ||= { missing: 0, active: 0, pending: 0, no_candidate: 0 });\nfor (const [id, n] of Object.entries(agent.active || {})) row(id).active += Number(n);\nfor (const pair of agent.pairs) {\n  const s = row(pair.chain_id);\n  s.missing += 1;\n  s.pending += Number(pair.pending || 0);\n  if (!(pair.candidates || []).length && !Number(pair.pending || 0)) s.no_candidate += 1;\n}\nconst autoPairs = new Set();\nfor (const r of rows) {\n  if (r.status === 'auto' && !autoPairs.has(r.chain_id + '|' + r.barcode)) {\n    autoPairs.add(r.chain_id + '|' + r.barcode);\n    row(r.chain_id).active += 1;\n    row(r.chain_id).missing -= 1;\n  } else if (r.status !== 'rejected') row(r.chain_id).pending += 1;\n}\n\nconst geminiOk = agent.gemini ? answers !== null : null;\nreturn [{\n  json: {\n    payload: {\n      rows,\n      gemini_ok: geminiOk,\n      summary: {\n        chains: summary,\n        asked: agent.ask.length,\n        unchecked: agent.ask.length - rows.length,\n        rejected: rows.filter((r) => r.status === 'rejected').length,\n      },\n    },\n  },\n}];"
       },
       "id": "agents26",
       "name": "סוכנים: התאמה, תשובת Gemini",
@@ -5222,7 +5222,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.gemini) }}",
         "options": {
-          "timeout": 90000
+          "timeout": 60000
         }
       },
       "id": "agents34",
@@ -5240,13 +5240,13 @@
         }
       },
       "retryOnFail": true,
-      "maxTries": 5,
+      "maxTries": 2,
       "waitBetweenTries": 5000,
-      "onError": "continueRegularOutput"
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
-        "jsCode": "// ההצעות של Gemini לקטלוג. כל ברקוד חייב להיות מהמועמדים ששלחנו, והקטגוריה מהרשימה. Gemini לא ענה: אין הצעות, וניסיון חוזר מחר\nconst agent = $('סוכנים: הרחבת קטלוג').first().json;\nconst cat = $('סוכנים: התאמה, קטלוג').first().json;\nif (!agent.ran) return [{ json: { payload: { ran: false } } }];\nif (agent.failed) return [{ json: { payload: { ran: true, ok: false, rows: [], not_found: [], summary: { failed: agent.failed } } } }];\nif (!agent.gemini) return [{ json: { payload: { ran: true, ok: true, rows: [], not_found: [], summary: { slots: agent.slots, suggested: 0 } } } }];\n\nlet answer = null;\ntry {\n  const res = $('סוכנים: קטלוג, Gemini').first().json;\n  const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n  const parsed = JSON.parse(text);\n  if (parsed && typeof parsed === 'object') answer = parsed;\n} catch (e) {\n  answer = null;\n}\nif (!answer) return [{ json: { payload: { ran: true, ok: false, rows: [], not_found: [], summary: { gemini: 'לא ענה' } } } }];\n\nconst clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst categories = new Set(cat.categories);\nconst catalogCodes = new Set(cat.all_codes);\nconst rows = [];\nconst used = new Set();\nconst make = (src, item, a, extra) => {\n  if (!item || used.has(item.barcode) || catalogCodes.has(item.barcode) || rows.length >= agent.slots) return false;\n  const category = categories.has(a.category) ? a.category : null;\n  const name = clean(a.name, 60) || clean(item.item_name, 60);\n  used.add(item.barcode);\n  rows.push({\n    barcode: item.barcode, name, size: clean(a.size, 30), manufacturer: clean(a.manufacturer, 60) || clean(item.manufacturer, 60),\n    category, keywords: (Array.isArray(a.keywords) ? a.keywords : []).map((k) => clean(k, 20)).filter(Boolean).slice(0, 4),\n    source: src, branches: item.branches, price_min: item.price_min, price_max: item.price_max,\n    reason: clean(a.reason, 120), ...extra,\n    title: `הצעה לקטלוג: ${name}${a.size ? ' ' + clean(a.size, 30) : ''}`,\n  });\n  return true;\n};\n\n// בקשות: הברקוד חייב להיות אחד המועמדים של אותה בקשה\nconst not_found = [];\nconst answered = new Map((Array.isArray(answer.requests) ? answer.requests : []).map((a) => [Number(a?.request_id), a]));\nfor (const r of agent.requests) {\n  const a = answered.get(Number(r.request_id));\n  const item = a?.barcode ? (r.candidates || []).find((c) => c.barcode === String(a.barcode)) : null;\n  if (item) make('request', item, a, { request_id: r.request_id });\n  else if (a || !(r.candidates || []).length) not_found.push({ request_id: r.request_id, title: `בקשה ${r.request_id}: \"${r.name}\" לא נמצאה ברשתות` });\n}\n// פופולריים: הברקוד חייב להיות מהרשימה\nconst popular = new Map(agent.popular.map((p) => [p.barcode, p]));\nfor (const a of Array.isArray(answer.popular) ? answer.popular : []) make('popular', popular.get(String(a?.barcode)), a, {});\n\nreturn [{\n  json: {\n    payload: {\n      ran: true, ok: true, rows, not_found,\n      summary: { slots: agent.slots, suggested: rows.length, from_requests: rows.filter((r) => r.source === 'request').length },\n    },\n  },\n}];"
+        "jsCode": "// ההצעות של Gemini לקטלוג. כל ברקוד חייב להיות מהמועמדים ששלחנו, והקטגוריה מהרשימה. Gemini לא ענה: אין הצעות, וניסיון חוזר מחר\n// Gemini: הראשי (gemini-flash-latest), ואם לא ענה, הגיבוי (gemini-flash-lite-latest)\nconst geminiResult = () => {\n  for (const n of ['סוכנים: קטלוג, Gemini', 'סוכנים: קטלוג, Gemini גיבוי']) {\n    try { const j = $(n).first().json; if (j?.candidates) return j; } catch (e) {}\n  }\n  return null;\n};\nconst agent = $('סוכנים: הרחבת קטלוג').first().json;\nconst cat = $('סוכנים: התאמה, קטלוג').first().json;\nif (!agent.ran) return [{ json: { payload: { ran: false } } }];\nif (agent.failed) return [{ json: { payload: { ran: true, ok: false, rows: [], not_found: [], summary: { failed: agent.failed } } } }];\nif (!agent.gemini) return [{ json: { payload: { ran: true, ok: true, rows: [], not_found: [], summary: { slots: agent.slots, suggested: 0 } } } }];\n\nlet answer = null;\ntry {\n  const res = geminiResult();\n  const text = res?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';\n  const parsed = JSON.parse(text);\n  if (parsed && typeof parsed === 'object') answer = parsed;\n} catch (e) {\n  answer = null;\n}\nif (!answer) return [{ json: { payload: { ran: true, ok: false, rows: [], not_found: [], summary: { gemini: 'לא ענה' } } } }];\n\nconst clean = (s, n) => String(s || '').replace(/\\s+/g, ' ').trim().slice(0, n);\nconst categories = new Set(cat.categories);\nconst catalogCodes = new Set(cat.all_codes);\nconst rows = [];\nconst used = new Set();\nconst make = (src, item, a, extra) => {\n  if (!item || used.has(item.barcode) || catalogCodes.has(item.barcode) || rows.length >= agent.slots) return false;\n  const category = categories.has(a.category) ? a.category : null;\n  const name = clean(a.name, 60) || clean(item.item_name, 60);\n  used.add(item.barcode);\n  rows.push({\n    barcode: item.barcode, name, size: clean(a.size, 30), manufacturer: clean(a.manufacturer, 60) || clean(item.manufacturer, 60),\n    category, keywords: (Array.isArray(a.keywords) ? a.keywords : []).map((k) => clean(k, 20)).filter(Boolean).slice(0, 4),\n    source: src, branches: item.branches, price_min: item.price_min, price_max: item.price_max,\n    reason: clean(a.reason, 120), ...extra,\n    title: `הצעה לקטלוג: ${name}${a.size ? ' ' + clean(a.size, 30) : ''}`,\n  });\n  return true;\n};\n\n// בקשות: הברקוד חייב להיות אחד המועמדים של אותה בקשה\nconst not_found = [];\nconst answered = new Map((Array.isArray(answer.requests) ? answer.requests : []).map((a) => [Number(a?.request_id), a]));\nfor (const r of agent.requests) {\n  const a = answered.get(Number(r.request_id));\n  const item = a?.barcode ? (r.candidates || []).find((c) => c.barcode === String(a.barcode)) : null;\n  if (item) make('request', item, a, { request_id: r.request_id });\n  else if (a || !(r.candidates || []).length) not_found.push({ request_id: r.request_id, title: `בקשה ${r.request_id}: \"${r.name}\" לא נמצאה ברשתות` });\n}\n// פופולריים: הברקוד חייב להיות מהרשימה\nconst popular = new Map(agent.popular.map((p) => [p.barcode, p]));\nfor (const a of Array.isArray(answer.popular) ? answer.popular : []) make('popular', popular.get(String(a?.barcode)), a, {});\n\nreturn [{\n  json: {\n    payload: {\n      ran: true, ok: true, rows, not_found,\n      summary: { slots: agent.slots, suggested: rows.length, from_requests: rows.filter((r) => r.source === 'request').length },\n    },\n  },\n}];"
       },
       "id": "agents35",
       "name": "סוכנים: קטלוג, תשובת Gemini",
@@ -5287,6 +5287,102 @@
       "executeOnce": true,
       "retryOnFail": true,
       "maxTries": 2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('סוכנים: מנהל קהילה').first().json.gemini) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "agents09b",
+      "name": "סוכנים: Gemini גיבוי",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        3760
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__GEMINI_ID__",
+          "name": "Gemini n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('סוכנים: התאמת מוצרים').first().json.gemini) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "agents25b",
+      "name": "סוכנים: התאמה, Gemini גיבוי",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        4060
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__GEMINI_ID__",
+          "name": "Gemini n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('סוכנים: הרחבת קטלוג').first().json.gemini) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "agents34b",
+      "name": "סוכנים: קטלוג, Gemini גיבוי",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        4360
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "__GEMINI_ID__",
+          "name": "Gemini n8n"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
       "onError": "continueRegularOutput"
     }
   ],
@@ -7436,6 +7532,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "סוכנים: Gemini גיבוי",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -8760,6 +8863,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "סוכנים: התאמה, Gemini גיבוי",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -8833,6 +8943,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "סוכנים: קטלוג, Gemini גיבוי",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -8852,6 +8969,39 @@
         [
           {
             "node": "סוכנים: נתוני הדוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: Gemini גיבוי": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: תשובת Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: התאמה, Gemini גיבוי": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התאמה, תשובת Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סוכנים: קטלוג, Gemini גיבוי": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: קטלוג, תשובת Gemini",
             "type": "main",
             "index": 0
           }
