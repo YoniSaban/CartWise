@@ -49,7 +49,8 @@ function matches(p, query) {
 function rank(p, query) {
   const keys = (p.keywords || []).map(normalize);
   const words = normalize(p.name).split(/\s+/);
-  if (normalize(p.name) === query || words[0] === query) return -1;
+  if (normalize(p.name) === query) return -2;
+  if (words[0] === query) return -1;
   if (words[0].startsWith(query) || keys.includes(query)) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
   if (words.includes(query)) return 2;
