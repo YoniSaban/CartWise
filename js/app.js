@@ -1,4 +1,4 @@
-// מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"פלט תוצאות"
+// מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=18";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
@@ -850,6 +850,10 @@ async function compare() {
   renderSubs(subsPairs);
   $("btn-to-results").disabled = false;
   const offered = [...suggestions.values()].filter((s) => s.item).length;
+  // אין אף חלופה: לא מבקשים לאשר או לדחות
+  $("subs-subtitle").textContent = offered
+    ? "חלק מהמוצרים חסרים ברשת. אשרו או דחו כל חלופה"
+    : "חלק מהמוצרים חסרים ברשת, ולא נמצאה להם חלופה. אפשר להמשיך לתוצאות עם סל חלקי";
   announce(offered ? `נמצאו ${offered === 1 ? "חלופה אחת" : `${offered} חלופות`}. אשרו או דחו כל חלופה` : "לא נמצאו חלופות");
 }
 
