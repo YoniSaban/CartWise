@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>דשבורד סל חכם: מוקאפים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens: copy of Design system 2/tokens.css (values only used here) */
+:root{
+  --cream-50:#FDF8F0;--cream-100:#FDEDD4;--white:#FFFFFF;--n200:#E3E8EF;--n300:#CCD5E2;--n400:#848FA0;--n600:#5B6475;--n900:#1F2A44;
+  --blue-50:#EEF3FA;--blue-100:#CBDCEE;--blue-600:#1A4B8A;--blue-700:#24466A;--green-600:#1E7A45;--green-300:#90B880;
+  --gold-50:#FFF3D6;--gold-300:#FDC951;--peach:#F9987D;--orange-50:#FFF4E5;--orange-700:#B54708;--red-50:#FEECEB;--red-700:#B42318;
+  --shadow:0 2px 8px rgba(31,42,68,.06);--r-md:12px;--r-lg:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E4DA;font-family:Rubik,"Segoe UI",Arial,sans-serif;color:var(--n900);padding:40px;width:2560px}
+h1.board{font-size:40px;margin:0 0 8px}
+p.board{margin:0 0 32px;color:var(--n600);font-size:20px}
+.row{display:flex;gap:40px;align-items:flex-start;margin-bottom:56px}
+.cap{font-size:20px;font-weight:700;margin:0 0 12px}
+.frame{background:var(--cream-50);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(31,42,68,.15);position:relative}
+.desk{width:1200px;height:820px;display:grid;grid-template-columns:220px 1fr}
+.mob{width:375px;height:780px;display:flex;flex-direction:column}
+/* sidebar (right side in RTL) */
+.side{background:var(--blue-700);color:#fff;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;margin-bottom:6px}
+.brand img{width:34px;height:34px;background:#fff;border-radius:10px;padding:3px}
+.brand small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;font-size:15px;color:#E6ECF5}
+.nav.on{background:#fff;color:var(--blue-700);font-weight:700}
+.nav .ic{width:22px;text-align:center}
+.nav .cnt{margin-inline-start:auto;background:var(--gold-300);color:var(--n900);font-size:12px;font-weight:700;border-radius:99px;padding:1px 8px}
+.side .foot{margin-top:auto;font-size:13px;opacity:.85;border-top:1px solid #ffffff33;padding-top:12px}
+/* main */
+.main{padding:24px 28px;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.top h2{font-size:26px;margin:0}
+.top .sub{color:var(--n600);font-size:14px}
+.top .sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:var(--r-md);font:500 14px Rubik,sans-serif;border:2px solid transparent;white-space:nowrap}
+.btn.pri{background:var(--blue-600);color:#fff}
+.btn.sec{background:#fff;color:var(--blue-600);border-color:var(--blue-600)}
+.btn.ok{background:var(--green-600);color:#fff}
+.btn.no{background:#fff;color:var(--n600);border:1.5px solid var(--n400)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+.alert{display:flex;align-items:center;gap:10px;background:var(--red-50);border:1.5px solid var(--red-700);color:var(--red-700);border-radius:var(--r-md);padding:10px 14px;margin-bottom:8px;font-size:14px}
+.alert b{font-weight:700}.alert .go{margin-inline-start:auto;text-decoration:underline;font-weight:500}
+.alert.warn{background:var(--orange-50);border-color:var(--orange-700);color:var(--orange-700)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:14px 0 18px}
+.card{background:#fff;border-radius:var(--r-md);box-shadow:var(--shadow);padding:14px 16px}
+.stat .lbl{font-size:13px;color:var(--n600);display:flex;align-items:center;gap:6px}
+.stat .num{font-size:30px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.stat .note{font-size:12px;color:var(--n600)}
+.stat.bad{outline:2px solid var(--red-700)} .stat.bad .num{color:var(--red-700)}
+.stat.save{background:var(--gold-50)} .stat.save .num{color:var(--green-600)}
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+.panel{background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow);padding:16px}
+.panel h3{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.panel h3 .more{margin-inline-start:auto;font-size:13px;font-weight:500;color:var(--blue-600);text-decoration:underline}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--n200)}
+.item:last-child{border-bottom:0}
+.item .txt{flex:1;min-width:0}
+.item .t{font-size:14px;font-weight:500}
+.item .m{font-size:12px;color:var(--n600);margin-top:2px}
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.b-info{background:var(--blue-50);color:var(--blue-600)}.b-ok{background:var(--green-600);color:#fff}
+.b-warn{background:var(--orange-50);color:var(--orange-700)}.b-err{background:var(--red-50);color:var(--red-700)}
+.b-gray{background:var(--n200);color:var(--n600)}
+.rep{display:flex;align-items:center;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--n200)}
+.rep:last-child{border-bottom:0}.rep .who{font-weight:500;width:110px}.rep .what{flex:1;color:var(--n600)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.d-ok{background:var(--green-600)}.d-err{background:var(--red-700)}.d-wait{background:var(--n400)}.d-run{background:var(--gold-300)}
+/* tabs */
+.tabs{display:flex;gap:6px;border-bottom:2px solid var(--n200);margin-bottom:14px}
+.tab{padding:10px 16px;font-size:15px;color:var(--n600);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tab.on{color:var(--blue-600);border-color:var(--blue-600);font-weight:700}
+.tab .badge{margin-inline-start:6px}
+.chips{display:flex;gap:8px;margin-bottom:12px}
+.chip{border:1.5px solid var(--n300);background:#fff;border-radius:99px;padding:5px 14px;font-size:13px}
+.chip.on{background:var(--blue-600);color:#fff;border-color:var(--blue-600)}
+.acard{background:#fff;border-radius:var(--r-md);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center}
+.thumb{width:64px;height:64px;border-radius:10px;background:var(--cream-100);display:grid;place-items:center;font-size:28px}
+.acard .t{font-size:16px;font-weight:700}
+.acard .m{font-size:13px;color:var(--n600);margin-top:3px}
+.price{display:flex;gap:16px;align-items:baseline;margin-top:6px;font-size:13px}
+.price b{font-size:20px;font-variant-numeric:tabular-nums}
+.price s{color:var(--n600)}
+.advice{margin-top:8px;background:var(--blue-50);border-radius:8px;padding:6px 10px;font-size:13px;color:var(--blue-700)}
+.acts{display:flex;flex-direction:column;gap:8px;min-width:120px}
+.toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:var(--n900);color:#fff;border-radius:12px;padding:12px 18px;font-size:14px;display:flex;gap:16px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast u{color:var(--gold-300);font-weight:700}
+/* control room */
+.stage{background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow);padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 10px;position:relative}
+.ag{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.ring{position:relative;width:104px;height:104px}
+.ring svg{position:absolute;inset:0}
+.av{position:absolute;inset:10px;border-radius:50%;display:grid;place-items:center;font-size:38px;background:var(--cream-100)}
+.ag .n{font-weight:700;font-size:15px}
+.ag .s{font-size:12px;color:var(--n600)}
+.ag.sel .av{outline:3px solid var(--blue-600);outline-offset:3px}
+.drawer{position:absolute;top:0;left:0;bottom:0;width:340px;background:#fff;box-shadow:8px 0 24px rgba(31,42,68,.15);padding:20px;font-size:13px}
+.drawer h3{margin:0 0 4px;font-size:18px}
+.runs .r{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--n200)}
+.runs .r span:last-child{margin-inline-start:auto;color:var(--n600)}
+/* mobile */
+.mhead{background:var(--blue-700);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:8px;font-weight:700}
+.mhead img{width:28px;height:28px;background:#fff;border-radius:8px;padding:2px}
+.mhead .sp{flex:1}
+.mbody{flex:1;padding:14px 16px;overflow:hidden}
+.mbody .cards{grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.mbody .stat .num{font-size:24px}
+.mnav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--n200);padding:6px 0 10px}
+.mnav div{text-align:center;font-size:11px;color:var(--n600);position:relative}
+.mnav div i{display:block;font-style:normal;font-size:20px}
+.mnav .on{color:var(--blue-600);font-weight:700}
+.mnav .cnt{position:absolute;top:-4px;right:18px;background:var(--gold-300);color:var(--n900);font-size:10px;font-weight:700;border-radius:99px;padding:0 6px}
+.mcard{background:#fff;border-radius:var(--r-md);box-shadow:var(--shadow);padding:12px;margin-bottom:10px}
+.mcard .t{font-weight:700;font-size:15px}
+.mcard .m{font-size:12px;color:var(--n600);margin-top:2px}
+.mcard .acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mcard .acts2 .btn{min-height:48px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--blue-50);color:var(--blue-700);text-align:right;padding:9px 10px;font-weight:700}
+td{padding:9px 10px;border-bottom:1px solid var(--n200)}
+td.num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<h1 class="board">דשבורד הניהול של סל חכם: מוקאפים</h1>
+<p class="board">מבוסס על Design system 2 ועל ה-Style Guide של האתר. הנתונים בתמונות הם דוגמה. 29.11.2026</p>
+
+<div class="row">
+<div>
+<p class="cap">1. מסך הבית, במחשב</p>
+<div class="frame desk">
+  <aside class="side">
+    <div class="brand"><img src="../../assets/logo-icon.png" alt=""><div>סל חכם<small>דשבורד ניהול</small></div></div>
+    <div class="nav on"><span class="ic">🏠</span>בית</div>
+    <div class="nav"><span class="ic">🏪</span>מחירים וסניפים</div>
+    <div class="nav"><span class="ic">✓</span>אישורים<span class="cnt">9</span></div>
+    <div class="nav"><span class="ic">🧺</span>סלים אוטומטיים</div>
+    <div class="nav"><span class="ic">🤖</span>חדר בקרה</div>
+    <div class="nav"><span class="ic">💰</span>משתמשים וחיסכון</div>
+    <div class="nav"><span class="ic">⚙</span>הגדרות</div>
+    <div class="foot">יוני · התנתק</div>
+  </aside>
+  <main class="main">
+    <div class="top"><h2>מה קורה היום</h2><span class="sub">יום ראשון, 30.11 · נטען ב-10:12</span><span class="sp"></span><span class="btn sec sm">↻ רענן</span></div>
+    <div class="alert"><span>⚠</span><b>עדכון נכשל:</b> קרפור תל אביב, 09:40<span class="go">למחירים וסניפים</span></div>
+    <div class="alert warn"><span>⚠</span><b>ריקול חדש:</b> טחינה גולמית, מותג א' · ממתין לאישור<span class="go">לאישור</span></div>
+    <div class="cards">
+      <div class="card stat bad"><div class="lbl">🏪 סניפים שעודכנו היום</div><div class="num">7 / 9</div><div class="note">1 נכשל · 1 ממתין</div></div>
+      <div class="card stat"><div class="lbl">🧺 סלים אוטומטיים</div><div class="num">34 · 28</div><div class="note">תל אביב · הרצליה</div></div>
+      <div class="card stat"><div class="lbl">✓ ממתינים לאישור</div><div class="num">9</div><div class="note">4 דיווחים · 2 בקשות · 2 קטלוג · ריקול</div></div>
+      <div class="card stat save"><div class="lbl">💰 חיסכון כולל של המשתמשים</div><div class="num">₪12,480</div><div class="note">₪1,320 ב-7 הימים האחרונים</div></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <h3>מחכה לך היום <span class="badge b-gray">9</span><span class="more">הצג הכול</span></h3>
+        <div class="item"><span class="badge b-err">ריקול</span><div class="txt"><div class="t">טחינה גולמית 500 גרם</div><div class="m">ynet · התאמה לפי ברקוד · הסוכן: לאשר</div></div><span class="btn ok sm">✓ אשר</span><span class="btn no sm">דחה</span></div>
+        <div class="item"><span class="badge b-info">דיווח</span><div class="txt"><div class="t">חלב 3% תנובה, 1 ליטר · רמי לוי</div><div class="m">₪5.90 במקום ₪6.90 · עם תמונה · הסוכן: לאשר</div></div><span class="btn ok sm">✓ אשר</span><span class="btn no sm">דחה</span></div>
+        <div class="item"><span class="badge b-info">בקשה</span><div class="txt"><div class="t">חלב שקדים</div><div class="m">14 קולות · הסוכן: לאשר</div></div><span class="btn ok sm">✓ אשר</span><span class="btn no sm">דחה</span></div>
+        <div class="item"><span class="badge b-warn">התאמה</span><div class="txt"><div class="t">במבה 80 גרם ← במבה 80 גרם (ברקוד אחר)</div><div class="m">שופרסל הרצליה · יצרן וגודל זהים</div></div><span class="btn ok sm">✓ אשר</span><span class="btn no sm">דחה</span></div>
+        <div class="item"><span class="badge b-warn">קטלוג</span><div class="txt"><div class="t">כוסמת, שקית 500 גרם</div><div class="m">פופולרי · ב-9 סניפים · ₪8.90 עד ₪12.90</div></div><span class="btn ok sm">✓ אשר</span><span class="btn no sm">דחה</span></div>
+      </div>
+      <div class="panel">
+        <h3>דוח הבוקר, 09:30<span class="more">לחדר הבקרה</span></h3>
+        <div class="rep"><span class="dot d-ok"></span><span class="who">קהילה</span><span class="what">4 דיווחים, 2 בקשות</span></div>
+        <div class="rep"><span class="dot d-ok"></span><span class="who">מבצעים</span><span class="what">212 מבצעים ב-8 סניפים</span></div>
+        <div class="rep"><span class="dot d-err"></span><span class="who">מבצעים</span><span class="what">קרפור: הקובץ לא נמצא</span></div>
+        <div class="rep"><span class="dot d-ok"></span><span class="who">התאמת מוצרים</span><span class="what">3 התאמות, 1 לאישור</span></div>
+        <div class="rep"><span class="dot d-ok"></span><span class="who">קטלוג</span><span class="what">2 הצעות חדשות</span></div>
+        <div class="rep"><span class="dot d-ok"></span><span class="who">ריקולים</span><span class="what">ריקול אחד תואם</span></div>
+        <div class="rep"><span class="dot d-wait"></span><span class="who">סבתא</span><span class="what">אין ממצאים פתוחים</span></div>
+        <div class="rep"><span class="dot d-wait"></span><span class="who">סוקר הקוד</span><span class="what">0 קריטי, 4 חשוב</span></div>
+        <div class="rep"><span class="dot d-wait"></span><span class="who">התרחבות</span><span class="what">הריצה הבאה: 1.12</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div>
+<p class="cap">2. אישורים, לשונית קהילה, במחשב</p>
+<div class="frame desk">
+  <aside class="side">
+    <div class="brand"><img src="../../assets/logo-icon.png" alt=""><div>סל חכם<small>דשבורד ניהול</small></div></div>
+    <div class="nav"><span class="ic">🏠</span>בית</div>
+    <div class="nav"><span class="ic">🏪</span>מחירים וסניפים</div>
+    <div class="nav on"><span class="ic">✓</span>אישורים<span class="cnt">8</span></div>
+    <div class="nav"><span class="ic">🧺</span>סלים אוטומטיים</div>
+    <div class="nav"><span class="ic">🤖</span>חדר בקרה</div>
+    <div class="nav"><span class="ic">💰</span>משתמשים וחיסכון</div>
+    <div class="nav"><span class="ic">⚙</span>הגדרות</div>
+    <div class="foot">יוני · התנתק</div>
+  </aside>
+  <main class="main">
+    <div class="top"><h2>אישורים</h2><span class="sp"></span><span class="btn sec sm">↻ רענן</span></div>
+    <div class="tabs"><div class="tab on">קהילה<span class="badge b-gray">5</span></div><div class="tab">קטלוג<span class="badge b-gray">2</span></div><div class="tab">ריקולים<span class="badge b-gray">1</span></div></div>
+    <div class="chips"><span class="chip on">דיווחים (3)</span><span class="chip">בקשות מוצרים (2)</span></div>
+    <div class="acard"><div class="thumb">🥛</div><div>
+      <div class="t">חלב 3% תנובה, קרטון 1 ליטר</div><div class="m">רמי לוי, תל אביב · דווח היום 08:14 · 3 דיווחים קודמים אושרו למדווח הזה</div>
+      <div class="price"><span>מדווח: <b>₪5.90</b></span><span>רשמי: <s>₪6.90</s></span><span class="badge b-ok">−14%</span><span class="badge b-info">📷 עם תמונה</span></div>
+      <div class="advice">סוכן הקהילה: <b>לאשר</b> · המחיר תואם מבצע שמופיע בקובץ המבצעים. עדיפות גבוהה.</div>
+    </div><div class="acts"><span class="btn ok">✓ אשר</span><span class="btn no">דחה</span></div></div>
+    <div class="acard"><div class="thumb">🍝</div><div>
+      <div class="t">ספגטי ברילה 500 גרם</div><div class="m">שופרסל, הרצליה · דווח היום 07:52 · מדווח חדש</div>
+      <div class="price"><span>מדווח: <b>₪4.50</b></span><span>רשמי: <s>₪7.90</s></span><span class="badge b-warn">−43% חשוד</span></div>
+      <div class="advice">סוכן הקהילה: <b>לבדוק</b> · ירידה חריגה, בלי תמונה. ייתכן שמדובר בגודל אחר.</div>
+    </div><div class="acts"><span class="btn ok">✓ אשר</span><span class="btn no">דחה</span></div></div>
+    <div class="acard"><div class="thumb">☕</div><div>
+      <div class="t">קפה טורקי עלית 200 גרם</div><div class="m">טיב טעם, תל אביב · דווח אתמול 19:30 · כפול של דיווח אחר</div>
+      <div class="price"><span>מדווח: <b>₪13.90</b></span><span>רשמי: <s>₪15.50</s></span><span class="badge b-ok">−10%</span></div>
+      <div class="advice">סוכן הקהילה: <b>לאחד</b> · אותו מחיר דווח פעמיים. נשמר הדיווח עם התמונה.</div>
+    </div><div class="acts"><span class="btn ok">✓ אשר</span><span class="btn no">דחה</span></div></div>
+    <div class="toast">אושר. הדיווח מוצג באתר עד 3.12 <u>בטל</u></div>
+  </main>
+</div>
+</div>
+</div>
+
+<div class="row">
+<div>
+<p class="cap">3. חדר בקרה, במחשב (לחיצה על סוכן פותחת פרטים)</p>
+<div class="frame desk">
+  <aside class="side">
+    <div class="brand"><img src="../../assets/logo-icon.png" alt=""><div>סל חכם<small>דשבורד ניהול</small></div></div>
+    <div class="nav"><span class="ic">🏠</span>בית</div>
+    <div class="nav"><span class="ic">🏪</span>מחירים וסניפים</div>
+    <div class="nav"><span class="ic">✓</span>אישורים<span class="cnt">9</span></div>
+    <div class="nav"><span class="ic">🧺</span>סלים אוטומטיים</div>
+    <div class="nav on"><span class="ic">🤖</span>חדר בקרה</div>
+    <div class="nav"><span class="ic">💰</span>משתמשים וחיסכון</div>
+    <div class="nav"><span class="ic">⚙</span>הגדרות</div>
+    <div class="foot">יוני · התנתק</div>
+  </aside>
+  <main class="main" style="position:relative">
+    <div class="top"><h2>חדר בקרה</h2><span class="sub">8 סוכנים · 1 עובד עכשיו · 1 נכשל</span><span class="sp"></span><span class="btn sec sm">↻ רענן</span></div>
+    <div class="stage" style="margin-left:350px">
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/><circle cx="52" cy="52" r="48" stroke="#1E7A45" stroke-width="6" fill="none"/></svg><div class="av">👥</div></div><div class="n">קהילה</div><span class="badge b-ok">✓ סיים 09:31</span><div class="s">הבא: מחר 09:30</div></div>
+      <div class="ag sel"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/><circle cx="52" cy="52" r="48" stroke="#B42318" stroke-width="6" fill="none" stroke-dasharray="301" stroke-dashoffset="40" transform="rotate(-90 52 52)"/></svg><div class="av">🏷</div></div><div class="n">מבצעים</div><span class="badge b-err">✕ נכשל בקרפור</span><div class="s">הבא: אחרי העדכון הבא</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/><circle cx="52" cy="52" r="48" stroke="#FDC951" stroke-width="6" fill="none" stroke-dasharray="301" stroke-dashoffset="150" transform="rotate(-90 52 52)"/></svg><div class="av">🔗</div></div><div class="n">התאמת מוצרים</div><span class="badge b-warn">● עובד: הרצליה</span><div class="s">5 מתוך 9 סניפים</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/><circle cx="52" cy="52" r="48" stroke="#1E7A45" stroke-width="6" fill="none"/></svg><div class="av">📦</div></div><div class="n">קטלוג</div><span class="badge b-ok">✓ סיים 09:33</span><div class="s">הבא: ראשון 7.12</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/></svg><div class="av">👵</div></div><div class="n">סבתא</div><span class="badge b-gray">ממתינה</span><div class="s">הבא: אחרי דחיפה לאתר</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/><circle cx="52" cy="52" r="48" stroke="#1E7A45" stroke-width="6" fill="none"/></svg><div class="av">🚨</div></div><div class="n">ריקולים</div><span class="badge b-ok">✓ סיים 09:34</span><div class="s">הבא: מחר 09:30</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/></svg><div class="av">🔍</div></div><div class="n">סוקר הקוד</div><span class="badge b-gray">ממתין</span><div class="s">הבא: לפני דחיפת קוד</div></div>
+      <div class="ag"><div class="ring"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48" stroke="#E3E8EF" stroke-width="6" fill="none"/></svg><div class="av">🗺</div></div><div class="n">התרחבות</div><span class="badge b-gray">ממתין</span><div class="s">הבא: 1.12, 09:30</div></div>
+    </div>
+    <div class="drawer">
+      <h3>🏷 סוכן המבצעים</h3>
+      <div style="color:var(--n600);margin-bottom:12px">רץ ב-n8n אחרי עדכון המחירים של כל סניף</div>
+      <span class="badge b-err">✕ נכשל בריצה האחרונה</span>
+      <div class="advice" style="background:var(--red-50);color:var(--red-700)">קרפור תל אביב: קובץ PromoFull לא נמצא באתר הרשת (09:42)</div>
+      <h4 style="margin:16px 0 6px">5 הריצות האחרונות</h4>
+      <div class="runs">
+        <div class="r"><span class="dot d-err"></span><span>קרפור · נכשל</span><span>היום 09:42</span></div>
+        <div class="r"><span class="dot d-ok"></span><span>שופרסל ת"א · 41 מבצעים</span><span>היום 09:12</span></div>
+        <div class="r"><span class="dot d-ok"></span><span>רמי לוי · 37 מבצעים</span><span>היום 09:08</span></div>
+        <div class="r"><span class="dot d-ok"></span><span>טיב טעם · 29 מבצעים</span><span>היום 09:05</span></div>
+        <div class="r"><span class="dot d-ok"></span><span>קרפור · 33 מבצעים</span><span>אתמול 09:40</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px"><span class="btn pri sm">מבצעים: בדיקה ידנית</span><span class="btn sec sm">סגור</span></div>
+    </div>
+  </main>
+</div>
+</div>
+
+<div>
+<p class="cap">4. בטלפון: מסך הבית</p>
+<div class="frame mob">
+  <div class="mhead"><img src="../../assets/logo-icon.png" alt="">סל חכם · ניהול<span class="sp"></span>↻</div>
+  <div class="mbody">
+    <div style="font-size:20px;font-weight:700">מה קורה היום</div>
+    <div class="alert" style="margin-top:10px"><span>⚠</span><b>עדכון נכשל:</b> קרפור</div>
+    <div class="cards">
+      <div class="card stat bad"><div class="lbl">🏪 סניפים</div><div class="num">7 / 9</div></div>
+      <div class="card stat"><div class="lbl">✓ ממתינים</div><div class="num">9</div></div>
+      <div class="card stat"><div class="lbl">🧺 סלים</div><div class="num">34 · 28</div></div>
+      <div class="card stat save"><div class="lbl">💰 חיסכון</div><div class="num">₪12,480</div></div>
+    </div>
+    <div style="font-weight:700;margin:6px 0 8px">מחכה לך היום</div>
+    <div class="mcard"><span class="badge b-err">ריקול</span><div class="t" style="margin-top:6px">טחינה גולמית 500 גרם</div><div class="m">הסוכן: לאשר</div>
+      <div class="acts2"><span class="btn ok">✓ אשר</span><span class="btn no">דחה</span></div></div>
+    <div class="mcard"><span class="badge b-info">דיווח</span><div class="t" style="margin-top:6px">חלב 3% · רמי לוי</div><div class="m">₪5.90 במקום ₪6.90</div>
+      <div class="acts2"><span class="btn ok">✓ אשר</span><span class="btn no">דחה</span></div></div>
+  </div>
+  <nav class="mnav"><div class="on"><i>🏠</i>בית</div><div><i>✓</i>אישורים<span class="cnt">9</span></div><div><i>🏪</i>מחירים</div><div><i>🤖</i>סוכנים</div><div><i>☰</i>עוד</div></nav>
+</div>
+</div>
+
+<div>
+<p class="cap">5. בטלפון: ממתינים להוספה</p>
+<div class="frame mob">
+  <div class="mhead"><img src="../../assets/logo-icon.png" alt="">סל חכם · ניהול<span class="sp"></span>↻</div>
+  <div class="mbody">
+    <div style="font-size:20px;font-weight:700">אישורים · קטלוג</div>
+    <div class="chips" style="margin-top:10px;flex-wrap:wrap"><span class="chip">הצעות (1)</span><span class="chip">התאמות (1)</span><span class="chip on">להוספה (2)</span></div>
+    <div class="mcard"><div style="display:flex;gap:8px;align-items:center"><div class="thumb" style="width:48px;height:48px;font-size:22px">📷</div><div><div class="t">כוסמת סוגת, 500 גרם</div><div class="m">7290100700594 · אושר היום</div></div></div>
+      <span class="badge b-warn" style="margin-top:8px">מחכה לתמונה</span>
+      <div style="background:var(--cream-50);border:1px dashed var(--n300);border-radius:8px;padding:8px;font-size:11px;direction:ltr;text-align:left;margin-top:8px;color:var(--n600)">Product: כוסמת סוגת, שקית 500 גרם<br>File name: 7290100700594.jpg<br>Create a clean e-commerce product photo…</div>
+      <div class="acts2"><span class="btn sec">העתק פרומפט</span><span class="btn pri">העלה תמונה</span></div></div>
+    <div class="mcard"><div style="display:flex;gap:8px;align-items:center"><div class="thumb" style="width:48px;height:48px;font-size:22px">🥤</div><div><div class="t">משקה סויה אלפרו, 1 ליטר</div><div class="m">5411188080213 · אושר אתמול</div></div></div>
+      <span class="badge b-ok" style="margin-top:8px">✓ מוכן. בקש מ-Claude להוסיף</span></div>
+    <div class="btn sec" style="width:100%;margin-top:4px">העתק את כל הפרומפטים</div>
+  </div>
+  <nav class="mnav"><div><i>🏠</i>בית</div><div class="on"><i>✓</i>אישורים<span class="cnt">9</span></div><div><i>🏪</i>מחירים</div><div><i>🤖</i>סוכנים</div><div><i>☰</i>עוד</div></nav>
+</div>
+</div>
+</div>
+</body>
+</html>

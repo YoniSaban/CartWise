@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>דשבורד סל חכם: שרטוטים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F4F4F4;font-family:Rubik,"Segoe UI",Arial,sans-serif;color:#333;padding:40px;width:2560px}
+h1{font-size:40px;margin:0 0 6px}
+p.lead{margin:0 0 30px;color:#777;font-size:20px}
+.grid{display:grid;grid-template-columns:repeat(3,800px);gap:40px 40px}
+.cap{font-size:19px;font-weight:700;margin:0 0 10px}
+.f{width:800px;height:520px;background:#fff;border:2px solid #555;border-radius:14px;display:grid;grid-template-columns:150px 1fr;overflow:hidden}
+.sd{background:#DDD;border-left:2px solid #555;padding:14px 10px;display:flex;flex-direction:column;gap:7px;font-size:13px}
+.sd .lg{height:28px;background:#999;border-radius:6px;margin-bottom:8px;color:#fff;font-size:12px;display:grid;place-items:center}
+.sd div.n{padding:6px 8px;border-radius:6px}
+.sd div.on{background:#fff;border:2px solid #555;font-weight:700}
+.mn{padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.h{display:flex;align-items:center;gap:10px}
+.h b{font-size:20px}
+.h .sp{flex:1}
+.bx{border:2px dashed #888;border-radius:8px;padding:8px;color:#555;background:#FAFAFA}
+.bx.red{border-style:solid;border-color:#333;background:#E8E8E8;font-weight:700}
+.btn{border:2px solid #555;border-radius:8px;padding:4px 10px;font-size:12px;background:#fff;white-space:nowrap}
+.btn.fill{background:#555;color:#fff}
+.r4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.r2{display:grid;grid-template-columns:1.5fr 1fr;gap:10px;flex:1}
+.st{border:2px solid #555;border-radius:8px;padding:8px;height:72px}
+.st .k{font-size:22px;font-weight:700}
+.ln{height:10px;background:#CCC;border-radius:4px;margin:6px 0}
+.ln.s{width:60%}
+.row{display:flex;gap:6px;align-items:center;border-bottom:1px solid #CCC;padding:6px 0}
+.row .ln{flex:1;margin:0}
+.tabs{display:flex;gap:4px;border-bottom:2px solid #555}
+.tabs span{padding:6px 12px}.tabs span.on{border:2px solid #555;border-bottom:0;border-radius:6px 6px 0 0;font-weight:700;background:#fff;margin-bottom:-2px}
+.cd{border:2px solid #555;border-radius:8px;padding:8px;display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center}
+.im{width:44px;height:44px;border:2px solid #555;border-radius:6px;background:repeating-linear-gradient(45deg,#ddd 0 4px,#fff 4px 8px)}
+.av{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px}
+.av i{width:64px;height:64px;border:4px solid #555;border-radius:50%;display:block;background:#EEE}
+.av i.half{border-color:#555 #555 #CCC #CCC}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #999;padding:5px 6px;text-align:right}
+th{background:#E0E0E0}
+.mob{width:260px;height:520px;border:2px solid #555;border-radius:22px;background:#fff;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+.mob .top{background:#DDD;padding:10px;font-weight:700;border-bottom:2px solid #555}
+.mob .bd{flex:1;padding:10px;display:flex;flex-direction:column;gap:8px}
+.mob .nav{display:grid;grid-template-columns:repeat(5,1fr);border-top:2px solid #555;text-align:center;padding:6px 0;font-size:10px}
+.note{font-size:12px;color:#666;margin-top:6px;line-height:1.5}
+.login{grid-column:1/-1;display:grid;place-items:center}
+</style>
+</head>
+<body>
+<h1>דשבורד הניהול של סל חכם: שרטוטים (Wireframes)</h1>
+<p class="lead">מבנה ותוכן של כל מסך, בלי צבע. התפריט מימין, כי המסך מימין לשמאל. 29.11.2026</p>
+<div class="grid">
+
+<div><p class="cap">0. כניסה</p>
+<div class="f" style="grid-template-columns:1fr"><div class="login"><div style="width:340px;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center">
+  <div class="im" style="width:80px;height:80px;border-radius:16px"></div>
+  <b style="font-size:24px">סל חכם · דשבורד ניהול</b>
+  <div class="ln" style="width:80%"></div>
+  <div class="btn fill" style="padding:12px 20px;font-size:15px">G  התחבר עם Google</div>
+  <div class="bx" style="width:100%">מייל לא מורשה: "אין לך הרשאה לדשבורד" + "התנתק"</div>
+</div></div></div>
+<p class="note">רק המייל של המנהל נכנס. ההרשאה נבדקת גם ב-Supabase.</p></div>
+
+<div><p class="cap">1. בית: מה קורה היום</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n on">בית</div><div class="n">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn"><div class="h"><b>מה קורה היום</b><span>תאריך · נטען ב-</span><span class="sp"></span><span class="btn">רענן</span></div>
+<div class="bx red">⚠ פס התראות (רק כשיש בעיה) · לחיצה למסך הבעיה</div>
+<div class="r4"><div class="st">סניפים היום<div class="k">7/9</div></div><div class="st">סלים אוטומטיים<div class="k">34 · 28</div></div><div class="st">ממתינים<div class="k">9</div></div><div class="st">חיסכון כולל<div class="k">₪</div></div></div>
+<div class="r2"><div class="bx"><b>מחכה לך היום</b><div class="row"><span class="btn">סוג</span><div class="ln"></div><span class="btn fill">אשר</span><span class="btn">דחה</span></div><div class="row"><span class="btn">סוג</span><div class="ln"></div><span class="btn fill">אשר</span><span class="btn">דחה</span></div><div class="row"><span class="btn">סוג</span><div class="ln"></div><span class="btn fill">אשר</span><span class="btn">דחה</span></div><div class="row"><span class="btn">סוג</span><div class="ln"></div><span class="btn fill">אשר</span><span class="btn">דחה</span></div></div>
+<div class="bx"><b>דוח הבוקר 09:30</b><div class="row">● סוכן<div class="ln"></div></div><div class="row">● סוכן<div class="ln"></div></div><div class="row">● סוכן<div class="ln"></div></div><div class="row">● סוכן<div class="ln"></div></div><div class="row">● סוכן<div class="ln"></div></div></div></div>
+</div></div></div>
+
+<div><p class="cap">2. מחירים וסניפים</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n on">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn"><div class="h"><b>מחירים וסניפים</b><span class="sp"></span><span class="btn fill">מבצעים: בדיקה ידנית</span></div>
+<div class="bx">סטטוס הבקשה: נשלחה / רצה / הסתיימה / נכשלה / בוטלה</div>
+<table><tr><th>מס'</th><th>עיר</th><th>רשת</th><th>עדכון אחרון</th><th>סטטוס</th><th>מוצרים</th></tr>
+<tr><td>1</td><td>תל אביב</td><td>שופרסל</td><td>היום 09:12</td><td>✓ עודכן</td><td>98</td></tr>
+<tr><td>2</td><td>תל אביב</td><td>קרפור</td><td>אתמול 09:40</td><td>✕ נכשל</td><td>91</td></tr>
+<tr><td>3</td><td>הרצליה</td><td>סטופ מרקט</td><td>-</td><td>ממתין</td><td>-</td></tr></table>
+<b>שינויי מחיר מעל הסף</b>
+<table><tr><th>מס'</th><th>מוצר</th><th>סניף</th><th>קודם</th><th>חדש</th><th>שינוי</th></tr>
+<tr><td>1</td><td>—</td><td>—</td><td>₪</td><td>₪</td><td>+12%</td></tr></table>
+</div></div></div>
+
+<div><p class="cap">3. אישורים (לשוניות)</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n">מחירים וסניפים</div><div class="n on">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn"><div class="h"><b>אישורים</b></div>
+<div class="tabs"><span class="on">קהילה (5)</span><span>קטלוג (2)</span><span>ריקולים (1)</span></div>
+<div class="h"><span class="btn fill">דיווחים</span><span class="btn">בקשות</span></div>
+<div class="cd"><div class="im"></div><div><b>שם מוצר · רשת וסניף</b><div class="ln s"></div><div class="bx" style="padding:4px">המלצת הסוכן + נימוק</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn fill">אשר</span><span class="btn">דחה</span></div></div>
+<div class="cd"><div class="im"></div><div><b>שם מוצר · רשת וסניף</b><div class="ln s"></div><div class="bx" style="padding:4px">המלצת הסוכן + נימוק</div></div><div style="display:flex;flex-direction:column;gap:6px"><span class="btn fill">אשר</span><span class="btn">דחה</span></div></div>
+<div class="bx" style="text-align:center">הודעה: "אושר" + בטל (10 שניות)</div>
+</div></div>
+<p class="note">קטלוג: הצעות · התאמות · ממתינים להוספה (פרומפט + העלאת תמונה). ריקולים: כתבה, מקור, התאמה.</p></div>
+
+<div><p class="cap">4. סלים אוטומטיים</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n on">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn"><div class="h"><b>סלים אוטומטיים</b></div>
+<div class="r4" style="grid-template-columns:1fr 1fr"><div class="st">תל אביב<div class="k">34 מוצרים</div>עודכן היום 09:45</div><div class="st">הרצליה<div class="k">28 מוצרים</div>עודכן היום 10:02</div></div>
+<b>המוצרים בסל: תל אביב</b>
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">
+<div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div>
+<div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div><div class="im" style="width:auto;height:60px"></div></div>
+<div class="bx">מתחת למינימום מההגדרות: מסומן באדום</div>
+</div></div></div>
+
+<div><p class="cap">5. חדר בקרה</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n on">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn" style="position:relative"><div class="h"><b>חדר בקרה</b><span>8 סוכנים · עובד · נכשל</span></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-left:220px">
+<div class="av"><i></i>קהילה<span>סיים</span></div><div class="av"><i class="half"></i>מבצעים<span>נכשל</span></div><div class="av"><i class="half"></i>התאמות<span>עובד</span></div><div class="av"><i></i>קטלוג<span>סיים</span></div>
+<div class="av"><i style="border-color:#CCC"></i>סבתא<span>ממתינה</span></div><div class="av"><i></i>ריקולים<span>סיים</span></div><div class="av"><i style="border-color:#CCC"></i>סוקר הקוד<span>ממתין</span></div><div class="av"><i style="border-color:#CCC"></i>התרחבות<span>ממתין</span></div></div>
+<div class="bx" style="position:absolute;left:12px;top:50px;bottom:12px;width:200px;border-style:solid"><b>פאנל פרטים</b><div class="ln"></div><div class="ln s"></div><br>5 ריצות אחרונות<div class="ln"></div><div class="ln"></div><div class="ln"></div><br>ממצאים פתוחים<div class="ln s"></div><br><span class="btn">לאישורים</span></div>
+</div></div>
+<p class="note">טבעת = התקדמות הריצה. סטטוס במילה ובצבע. "הבא:" מתחת לכל סוכן.</p></div>
+
+<div><p class="cap">6. משתמשים וחיסכון</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n on">משתמשים וחיסכון</div><div class="n">הגדרות</div></div>
+<div class="mn"><div class="h"><b>משתמשים וחיסכון</b></div>
+<div class="r4"><div class="st">חיסכון כולל<div class="k">₪</div></div><div class="st">משתמשים רשומים<div class="k">#</div></div><div class="st">חדשים השבוע<div class="k">#</div></div><div class="st">דיווחים · בקשות · קולות<div class="k"># · # · #</div></div></div>
+<div class="bx" style="height:150px;display:flex;align-items:flex-end;gap:10px;padding:10px"><b style="align-self:flex-start;white-space:nowrap">חיסכון לפי שבוע (12 שבועות)</b>
+<div style="flex:1;height:40%;background:#BBB"></div><div style="flex:1;height:55%;background:#BBB"></div><div style="flex:1;height:50%;background:#BBB"></div><div style="flex:1;height:70%;background:#BBB"></div><div style="flex:1;height:85%;background:#888"></div></div>
+<b>פופולריים השבוע</b><div class="h"><span class="btn fill">תל אביב</span><span class="btn">הרצליה</span></div>
+<div class="row">1<div class="ln"></div>#</div><div class="row">2<div class="ln"></div>#</div>
+</div></div>
+<p class="note">רק מספרים מצטברים. בלי שמות ובלי מיילים.</p></div>
+
+<div><p class="cap">7. הגדרות ויומן פעולות</p>
+<div class="f"><div class="sd"><div class="lg">לוגו</div><div class="n">בית</div><div class="n">מחירים וסניפים</div><div class="n">אישורים (9)</div><div class="n">סלים אוטומטיים</div><div class="n">חדר בקרה</div><div class="n">משתמשים וחיסכון</div><div class="n on">הגדרות</div></div>
+<div class="mn"><div class="h"><b>הגדרות</b></div>
+<table><tr><th>מס'</th><th>סף</th><th>ערך</th><th>ברירת מחדל</th><th></th></tr>
+<tr><td>1</td><td>מינימום מוצרים בסל אוטומטי</td><td>[ 20 ]</td><td>20</td><td><span class="btn">איפוס</span></td></tr>
+<tr><td>2</td><td>שינוי מחיר שמקפיץ התראה</td><td>[ 10% ]</td><td>10%</td><td><span class="btn">איפוס</span></td></tr>
+<tr><td>3</td><td>שעת תקלה לסניף שלא עודכן</td><td>[ 18:00 ]</td><td>18:00</td><td><span class="btn">איפוס</span></td></tr>
+<tr><td>4</td><td>תוקף מחיר מדווח</td><td>[ 3 ימים ]</td><td>3</td><td><span class="btn">איפוס</span></td></tr>
+<tr><td>5</td><td>מקסימום הצעות קטלוג</td><td>[ 10 ]</td><td>10</td><td><span class="btn">איפוס</span></td></tr></table>
+<div class="h"><span class="sp"></span><span class="btn fill">שמור</span></div>
+<b>יומן פעולות</b>
+<div class="row">מתי<div class="ln"></div>מה ועל איזה פריט<span class="btn">בטל</span></div><div class="row">מתי<div class="ln"></div>מה ועל איזה פריט<span class="btn">בטל</span></div>
+</div></div></div>
+
+<div><p class="cap">8. בטלפון</p>
+<div style="display:flex;gap:24px">
+<div class="mob"><div class="top">סל חכם · ניהול</div><div class="bd"><b>מה קורה היום</b><div class="bx red">⚠ התראה</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div class="st" style="height:56px">סניפים</div><div class="st" style="height:56px">ממתינים</div><div class="st" style="height:56px">סלים</div><div class="st" style="height:56px">חיסכון</div></div>
+<b>מחכה לך היום</b><div class="bx">פריט<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><span class="btn fill" style="text-align:center;padding:8px">אשר</span><span class="btn" style="text-align:center;padding:8px">דחה</span></div></div></div>
+<div class="nav"><span>בית</span><span>אישורים</span><span>מחירים</span><span>סוכנים</span><span>עוד</span></div></div>
+<div class="mob"><div class="top">סל חכם · ניהול</div><div class="bd"><b>אישורים</b><div class="tabs" style="font-size:11px"><span class="on">קהילה</span><span>קטלוג</span><span>ריקולים</span></div>
+<div class="bx"><div class="im"></div>שם מוצר<div class="ln"></div>המלצת הסוכן<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><span class="btn fill" style="text-align:center;padding:8px">אשר</span><span class="btn" style="text-align:center;padding:8px">דחה</span></div></div>
+<div class="bx"><div class="im"></div>שם מוצר<div class="ln"></div></div></div>
+<div class="nav"><span>בית</span><span>אישורים</span><span>מחירים</span><span>סוכנים</span><span>עוד</span></div></div>
+</div>
+<p class="note">סרגל תחתון: 4 מסכים ו"עוד" (סלים, משתמשים, הגדרות). כפתורי אישור ודחייה גדולים (48).</p></div>
+
+</div>
+</body>
+</html>
