@@ -1,7 +1,8 @@
 // מחבר את הדשבורד: כניסה, בדיקת מנהל ב-Supabase (admin_me), המבנה הקבוע והניווט.
 import * as auth from "./auth.js?v=1";
 import { rpc } from "./api.js?v=1";
-import { SCREENS, startRouter } from "./router.js?v=1";
+import { SCREENS, startRouter } from "./router.js?v=2";
+import { errorBox, loadingBox } from "./ui.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 const VIEWS = ["view-loading", "view-login", "view-denied", "view-app"];
@@ -26,22 +27,47 @@ function dateToday() {
   return new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" });
 }
 
-// ---------- המסכים (ריקים עד המיילסטון שלהם) ----------
+// ---------- המסכים ----------
 let current = null;
+let renderId = 0;
 
 function renderScreen(route, { focus = true } = {}) {
   const screen = SCREENS[route.screen];
   current = route;
+  const id = ++renderId;
   document.title = `${screen.nav} · סל חכם ניהול`;
   $("screen-title").textContent = screen.title;
-  $("screen-sub").textContent = `${dateToday()} · נטען ב-${timeNow()}`;
+  const setSub = (text) => {
+    if (id === renderId) $("screen-sub").textContent = text;
+  };
+  setSub(`${dateToday()} · נטען ב-${timeNow()}`);
 
   const body = $("screen-body");
-  body.replaceChildren();
-  const box = document.createElement("p");
-  box.className = "cw-notice adm-empty";
-  box.textContent = `המסך ייבנה במיילסטון ${screen.milestone}.`;
-  body.append(box);
+  if (screen.load) {
+    body.replaceChildren(loadingBox());
+    body.setAttribute("aria-busy", "true");
+    // מסך שעבר ממנו בזמן הטעינה לא מצייר מעל המסך החדש
+    const target = document.createElement("div");
+    screen
+      .load()
+      .then((m) => m.render(target, { setSub }))
+      .then(() => {
+        if (id === renderId) body.replaceChildren(...target.childNodes);
+      })
+      .catch((e) => {
+        if (id !== renderId) return;
+        if (e?.code === "42501") body.replaceChildren(errorBox("אין לך הרשאה לנתונים האלה."));
+        else body.replaceChildren(errorBox());
+      })
+      .finally(() => {
+        if (id === renderId) body.removeAttribute("aria-busy");
+      });
+  } else {
+    const box = document.createElement("p");
+    box.className = "cw-notice adm-empty";
+    box.textContent = `המסך ייבנה במיילסטון ${screen.milestone}.`;
+    body.replaceChildren(box);
+  }
 
   // הפריט הפעיל בתפריט הצד, בסרגל התחתון וב"עוד"
   document.querySelectorAll("[data-screen]").forEach((el) => {

@@ -118,3 +118,116 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) { .adm-navitem { transition: none; } }
+
+/* ======================================================================
+   מיילסטון 22: מסך הבית ומחירים וסניפים
+   AlertBar, StatCard, DataTable (וכרטיסים בטלפון), תגיות סטטוס, דוח הבוקר
+   ====================================================================== */
+.adm-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.adm-section { margin-block-end: var(--space-6); }
+.adm-section__title { margin: 0 0 var(--space-2); display: flex; align-items: center; gap: var(--space-2);
+  font-size: var(--text-style-label-l-size); line-height: var(--text-style-label-l-line); font-weight: var(--font-weight-bold); }
+.adm-section__sub { margin: 0 0 var(--space-3); font-size: var(--text-style-body-s-size); }
+.adm-panel { background: var(--color-surface-card); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised);
+  border: var(--border-width-hairline) solid var(--color-border-default); }
+
+/* תגיות סטטוס: מילה וסימן, לא רק צבע */
+.adm-tag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-2); border-radius: var(--radius-full);
+  white-space: nowrap; font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); font-weight: var(--font-weight-bold); }
+.adm-tag--ok { background: var(--color-feedback-success-bg); color: var(--color-feedback-success-fg); }
+.adm-tag--error { background: var(--color-feedback-error-bg); color: var(--color-feedback-error-fg); }
+.adm-tag--warning { background: var(--color-feedback-warning-bg); color: var(--color-feedback-warning-fg); }
+.adm-tag--info { background: var(--color-feedback-info-bg); color: var(--color-feedback-info-fg); }
+.adm-tag--muted { background: var(--color-surface-secondary); color: var(--color-text-muted); }
+
+/* פס התראות */
+.adm-alerts { display: flex; flex-direction: column; gap: var(--space-2); margin-block-end: var(--space-4); }
+.adm-alert { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  border: var(--border-width-control) solid; }
+.adm-alert--error { background: var(--color-feedback-error-bg); border-color: var(--color-feedback-error-fg); color: var(--color-feedback-error-fg); }
+.adm-alert--warning { background: var(--color-feedback-warning-bg); border-color: var(--color-feedback-warning-fg); color: var(--color-feedback-warning-fg); }
+.adm-alert__icon { flex: none; font-size: var(--text-style-label-l-size); }
+.adm-alert__text { margin: 0; flex: 1; color: var(--color-text-default); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-alert--error .adm-alert__text b { color: var(--color-feedback-error-fg); }
+.adm-alert--warning .adm-alert__text b { color: var(--color-feedback-warning-fg); }
+.adm-alert__link { flex: none; color: var(--color-text-link); font-weight: var(--font-weight-bold); font-size: var(--text-style-body-s-size);
+  min-block-size: var(--size-target-min); display: inline-flex; align-items: center; }
+
+/* כרטיסי מצב */
+.adm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-block-end: var(--space-4); }
+.adm-stat { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); text-decoration: none; color: var(--color-text-default);
+  background: var(--color-surface-card); border-radius: var(--radius-md); box-shadow: var(--shadow-raised);
+  border: var(--border-width-control) solid var(--color-border-default); }
+.adm-stat:hover { border-color: var(--color-action-primary-default); }
+.adm-stat__title { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted);
+  font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); font-weight: var(--font-weight-medium); }
+.adm-stat__title .adm-icon { color: var(--color-icon-primary); }
+.adm-stat__value { font-size: var(--text-style-price-m-size); line-height: var(--text-style-price-m-line); font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums; }
+.adm-stat__note { color: var(--color-text-muted); font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); }
+.adm-stat--problem { border-color: var(--color-feedback-error-fg); }
+.adm-stat--problem .adm-stat__value { color: var(--color-feedback-error-fg); }
+.adm-stat--savings { background: var(--color-surface-cheapest); border-color: var(--color-border-cheapest); }
+.adm-stat--savings .adm-stat__value { color: var(--color-action-confirm-default); }
+
+/* שתי עמודות: מחכה לך היום, דוח הבוקר */
+.adm-columns { display: grid; gap: var(--space-4); }
+.adm-block { padding: var(--space-4); }
+.adm-block__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-2); }
+.adm-block__head .adm-section__title { margin: 0; }
+.adm-block__head .cw-link { min-block-size: var(--size-target-min); display: inline-flex; align-items: center; }
+.adm-block__foot { margin: var(--space-3) 0 0; font-size: var(--text-style-label-s-size); }
+.adm-count--inline { margin: 0; }
+
+.adm-queue, .adm-report { list-style: none; margin: 0; padding: 0; }
+.adm-queue__item { display: flex; align-items: flex-start; gap: var(--space-3); padding-block: var(--space-3);
+  border-block-end: var(--border-width-hairline) solid var(--color-border-default); }
+.adm-queue__item:last-child { border-block-end: 0; }
+.adm-queue__body { min-inline-size: 0; }
+.adm-queue__name { margin: 0; font-weight: var(--font-weight-bold); font-size: var(--text-style-body-m-size); }
+.adm-queue__detail { margin: var(--space-1) 0 0; color: var(--color-text-muted); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+
+.adm-report__item { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2);
+  border-block-end: var(--border-width-hairline) solid var(--color-border-default); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-report__item:last-child { border-block-end: 0; }
+.adm-report__text { color: var(--color-text-muted); }
+.adm-dot { flex: none; inline-size: var(--space-2); block-size: var(--space-2); border-radius: var(--radius-full); background: var(--color-icon-muted); }
+.adm-dot--ok { background: var(--color-action-confirm-default); }
+.adm-dot--fail { background: var(--color-feedback-error-fg); }
+
+/* טבלאות (DataTable). בטלפון: כל שורה כרטיס */
+.adm-table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-table th { background: var(--color-feedback-info-bg); color: var(--color-feedback-info-fg); text-align: start; font-weight: var(--font-weight-bold);
+  padding: var(--space-2) var(--space-3); white-space: nowrap; }
+.adm-table th:first-child { border-start-start-radius: var(--radius-lg); }
+.adm-table th:last-child { border-start-end-radius: var(--radius-lg); }
+.adm-table td { padding: var(--space-3); border-block-start: var(--border-width-hairline) solid var(--color-border-default); vertical-align: middle; }
+.adm-table td:first-child { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.adm-table tr.is-problem td { background: var(--color-feedback-error-bg); }
+.adm-table td[data-label="עיר"], .adm-table td[data-label="עדכון אחרון"], .adm-table td[data-label="מוצרים שנמצאו"] { white-space: nowrap; }
+.adm-chain { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-medium); }
+.adm-chain img { border-radius: var(--radius-sm); object-fit: contain; background: var(--color-surface-card); }
+.adm-cell-note { display: block; margin-block-start: var(--space-1); color: var(--color-feedback-error-fg); font-size: var(--text-style-label-s-size); }
+.adm-up { color: var(--color-feedback-error-fg); font-weight: var(--font-weight-bold); }
+.adm-down { color: var(--color-action-confirm-default); font-weight: var(--font-weight-bold); }
+
+@media (max-width: 767px) {
+  .adm-table, .adm-table tbody, .adm-table tr, .adm-table td { display: block; inline-size: 100%; }
+  .adm-table thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .adm-table tr { padding: var(--space-3) var(--space-4); border-block-end: var(--border-width-hairline) solid var(--color-border-default); }
+  .adm-table tr:last-child { border-block-end: 0; }
+  .adm-table tr.is-problem { background: var(--color-feedback-error-bg); }
+  .adm-table td { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-2);
+    padding: var(--space-1) 0; border: 0; text-align: end; }
+  .adm-table td::before { content: attr(data-label); color: var(--color-text-muted); font-weight: var(--font-weight-medium); text-align: start; }
+  .adm-cell-note { inline-size: 100%; }
+  .adm-table td[data-label="מס'"] { display: none; }
+  .adm-alert { flex-wrap: wrap; }
+}
+
+@media (min-width: 768px) {
+  .adm-stats { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); }
+  .adm-stat__value { font-size: var(--text-style-heading-xl-size); line-height: var(--text-style-heading-xl-line); }
+  .adm-columns { grid-template-columns: 3fr 2fr; align-items: start; }
+}

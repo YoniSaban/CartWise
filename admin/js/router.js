@@ -1,9 +1,9 @@
-// מעבר בין מסכים לפי #. כל מסך עם כתובת משלו (#home, #prices, #approvals/community וכו'),
+// מעבר בין מסכים לפי #. מסך שנבנה טוען את הקובץ שלו (load), והשאר ריקים עד המיילסטון שלהם. כל מסך עם כתובת משלו (#home, #prices, #approvals/community וכו'),
 // כך שהקישור בדוח הבוקר וכפתור "חזרה" של הדפדפן עובדים.
 
 export const SCREENS = {
-  home: { title: "מה קורה היום", nav: "בית", milestone: 22 },
-  prices: { title: "מחירים וסניפים", nav: "מחירים וסניפים", milestone: 22 },
+  home: { title: "מה קורה היום", nav: "בית", milestone: 22, load: () => import("./home.js?v=1") },
+  prices: { title: "מחירים וסניפים", nav: "מחירים וסניפים", milestone: 22, load: () => import("./prices.js?v=1") },
   approvals: { title: "אישורים", nav: "אישורים", milestone: 23 },
   baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24 },
   agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25 },
