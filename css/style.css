@@ -323,9 +323,10 @@ button:disabled { cursor: default; }
 .qty-kg { min-width: 52px; }
 
 .btn-link {
-  padding: 8px 4px;
-  font-size: 13px;
-  color: var(--text-muted);
+  padding: 8px 6px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
   background: none;
   border: 0;
   text-decoration: underline;

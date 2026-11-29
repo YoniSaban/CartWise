@@ -161,10 +161,15 @@ export function compareBasket(items, products, chains, rows, approved = new Map(
 // שנמצאו ברשת כלשהי. מחזיר null אם אין זוג כזה, או אם הפיצול לא זול מרשת אחת עם סל מלא.
 // אחרת { total, saving, base, parts: [{ chain, total, lines: [{ barcode, qty, amount }] }] }
 // base: הרשת הזולה עם סל מלא (או null), saving: ההפרש מולה באגורות
-export function splitBasket(items, products, chains, rows, promos = new Map()) {
+// סל מפוצל מוצג רק אם הוא חוסך לפחות ₪ 3 מול הסל הזול ברשת אחת. פחות מזה לא שווה שתי חנויות
+export const MIN_SPLIT_SAVING = 300;
+
+// approved: החלופות שאושרו. הסל הזול ברשת אחת נקבע כמו בתוצאות, כולל חלופות מאושרות,
+// כדי שהסל המפוצל לא יסומן "הכי זול" כשרשת אחת עם חלופה זולה ממנו
+export function splitBasket(items, products, chains, rows, promos = new Map(), approved = new Map()) {
   const { results } = compareBasket(items, products, chains, rows, new Map(), promos);
-  const complete = results.filter((r) => r.complete);
-  const base = complete.length ? complete.reduce((a, b) => (b.total < a.total ? b : a)) : null;
+  const shown = compareBasket(items, products, chains, rows, approved, promos).results.filter((r) => r.complete);
+  const base = shown.length ? shown.reduce((a, b) => (b.total < a.total ? b : a)) : null;
 
   let best = null;
   for (let i = 0; i < results.length; i++) {
@@ -187,7 +192,7 @@ export function splitBasket(items, products, chains, rows, promos = new Map()) {
       if (!best || total < best.total) best = { total, parts };
     }
   }
-  if (!best || (base && best.total >= base.total)) return null;
+  if (!best || (base && base.total - best.total < MIN_SPLIT_SAVING)) return null;
   best.parts.sort((x, y) => y.lines.length - x.lines.length);
   return { ...best, base: base?.chain ?? null, saving: base ? base.total - best.total : 0 };
 }

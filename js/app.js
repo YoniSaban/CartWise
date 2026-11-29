@@ -1,7 +1,7 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"פלט תוצאות"
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos } from "./prices.js?v=17";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=17";
+import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
 import { findSubstitutes } from "./substitutes.js?v=12";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=3";
@@ -41,6 +41,16 @@ function normalize(text) {
 function matches(p, query) {
   return [p.name, p.manufacturer, ...(p.keywords || [])]
     .some((text) => text && normalize(text).includes(query));
+}
+
+// סדר תוצאות החיפוש: קודם מוצר שהשם שלו מתחיל במילה או שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב)
+function rank(p, query) {
+  const keys = (p.keywords || []).map(normalize);
+  const words = normalize(p.name).split(/\s+/);
+  if (words[0].startsWith(query) || keys.includes(query)) return 0;
+  if (keys.some((k) => k.startsWith(query))) return 1;
+  if (words.includes(query)) return 2;
+  return 3;
 }
 
 function label(p) {
@@ -83,6 +93,7 @@ function renderProducts() {
   const shown = products.filter(
     (p) => (!activeCategory || p.category === activeCategory) && (!query || matches(p, query))
   );
+  if (query) shown.sort((a, b) => rank(a, query) - rank(b, query));
   const list = $("products");
   list.replaceChildren();
 
@@ -433,7 +444,7 @@ function renderResults({ results, notFound }, counted) {
     }
     if (r.weighted.length) li.append(el("p", { class: "result-note" }, "מוצרים במשקל: מחיר משוער לפי ק\"ג"));
     for (const { barcode, item } of r.substituted) {
-      li.append(el("p", { class: "result-missing" }, `⇄ חלופה: ${item.item_name} במקום ${byBarcode.get(barcode).name}`));
+      li.append(el("p", { class: "result-missing" }, `⇄ חלופה: ${subLabel(item)} במקום ${label(byBarcode.get(barcode))}`));
     }
     const gone = r.missing.filter((b) => isUnavailable(r.chain, b));
     const absent = r.missing.filter((b) => !isUnavailable(r.chain, b));
@@ -479,7 +490,7 @@ function renderSplit(split, maxComplete = 0) {
   const vsExpensive = maxComplete - split.total;
   if (vsExpensive > 0) {
     box.append(
-      el("p", { class: "bought-note" }, `ייספר במונה: חיסכון של ${formatPrice(vsExpensive)} לעומת הרשת היקרה`),
+      el("p", { class: "bought-note" }, `קניתם כאן? לחצו, ו-${formatPrice(vsExpensive)} (לעומת הרשת היקרה) יתווספו ל"החיסכון שלי"`),
       boughtButton("קניתי בסל המפוצל ✓", { amount: vsExpensive, kind: "split", chainId: null })
     );
   }
@@ -496,7 +507,7 @@ function renderSplit(split, maxComplete = 0) {
     for (const { barcode, qty, amount, promo } of part.lines) {
       const li = el("li");
       li.append(
-        el("span", { class: "breakdown-name" }, `${byBarcode.get(barcode).name} × ${qtyText(barcode, qty)}`),
+        el("span", { class: "breakdown-name" }, `\u2068${byBarcode.get(barcode).name}\u2069 × ${qtyText(barcode, qty)}`),
         el("span", { class: "breakdown-price" }, formatPrice(amount))
       );
       const tags = promoTags(promo, null, null);
@@ -563,7 +574,7 @@ function breakdown(r) {
       // מחיר המדף מחוק, ולידו המחיר אחרי המבצע
       price.append(el("s", { class: "breakdown-regular" }, formatPrice(regular)), " ", formatPrice(amount));
     } else price.append(formatPrice(amount));
-    li.append(el("span", { class: "breakdown-name" }, `${name} × ${qtyText(barcode, qty)}`), price);
+    li.append(el("span", { class: "breakdown-name" }, `\u2068${name}\u2069 × ${qtyText(barcode, qty)}`), price);
     const tags = promoTags(promo, hint, club);
     if (tags) li.append(tags);
     const reported = !sub && amount != null && reportedPrice(r.chain, barcode);
@@ -596,7 +607,7 @@ function showResults(nav = "push") {
   const comparison = compareBasket(lastItems, byBarcode, chains, lastRows, approvedSubstitutes(), lastPromos ?? new Map());
   const { results, notFound } = comparison;
   renderResults(comparison, lastItems.length - notFound.length);
-  const split = splitBasket(lastItems, byBarcode, chains, lastRows, lastPromos ?? new Map());
+  const split = splitBasket(lastItems, byBarcode, chains, lastRows, lastPromos ?? new Map(), approvedSubstitutes());
   $("price-note").textContent = lastPromos
     ? "כולל מבצעים לכל הלקוחות. מבצעי מועדון מסומנים ולא נכללים במחיר"
     : "מחירי מדף, לא כולל מבצעים";
@@ -650,7 +661,7 @@ function renderSubs(pairs) {
     }
 
     const value = basket.decision(chain.chain_id, barcode);
-    li.append(el("p", { class: "sub-offer" }, `חלופה מוצעת: ${s.item.item_name}`));
+    li.append(el("p", { class: "sub-offer" }, `חלופה מוצעת: ${subLabel(s.item)}`));
     for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
     if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason));
     const buttons = el("div", { class: "sub-actions" });
@@ -686,6 +697,14 @@ function decideAll(value) {
 }
 
 // גודל להצגה: { amount: 1500, base: "ml" } -> "1.5 ליטר"
+// שם החלופה כפי שמופיע ברשת, עם הגודל והיצרן, כדי שיהיה ברור במה היא שונה מהמוצר שביקשת
+function subLabel(item) {
+  const size = parseChainSize(item.quantity, item.unit);
+  const extra = [size && sizeText(size), item.manufacturer && !/^(לא ידוע|-+|,)$/.test(item.manufacturer.trim()) && item.manufacturer]
+    .filter(Boolean).join(", ");
+  return extra ? `${item.item_name} (${extra})` : item.item_name;
+}
+
 function sizeText({ amount, base }) {
   if (amount >= 1000) return `${+(amount / 1000).toFixed(2)} ${base === "g" ? 'ק"ג' : "ליטר"}`;
   return `${+amount.toFixed(1)} ${base === "g" ? "גרם" : 'מ"ל'}`;
@@ -704,7 +723,7 @@ function subPriceLines(item, product) {
   parts.push(`מחיר ${per}: ${formatPrice(unitPrice(item.price, size))}`);
   const codes = new Set(allCodes(product));
   const prices = lastRows.filter((r) => codes.has(r.item_code) && r.price != null).map((r) => Number(r.price));
-  if (prices.length) parts.push(`המקורי ברשת אחרת, ${per}: ${formatPrice(unitPrice(Math.min(...prices), original))}`);
+  if (prices.length) parts.push(`המוצר שביקשת, ברשת הזולה שיש בה אותו, ${per}: ${formatPrice(unitPrice(Math.min(...prices), original))}`);
   return parts;
 }
 
@@ -1546,7 +1565,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=61"),
+      loadJson("data/products.json?v=62"),
       loadJson("data/chains.json?v=15"),
     ]);
   } catch {
@@ -1612,7 +1631,11 @@ async function init() {
         btn.textContent = "בטוח? לחץ שוב";
         btn.classList.add("confirming");
         announce("לחץ שוב על הכפתור כדי לנקות את הסל");
-        clearTimer = setTimeout(resetClear, 4000);
+        // 10 שניות ללחיצה השנייה. כשהזמן נגמר, אומרים שהסל לא נוקה
+        clearTimer = setTimeout(() => {
+          resetClear();
+          announce("הסל לא נוקה. כדי לנקות, לחצו שוב פעמיים");
+        }, 10000);
         return;
       }
       resetClear();
