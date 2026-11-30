@@ -2,7 +2,7 @@
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl } from "./api.js?v=2";
-import { toast, errorText } from "./actions.js?v=2";
+import { toast, errorText } from "./actions.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
 
 const MAX_BYTES = 2 * 1024 * 1024;

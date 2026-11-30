@@ -1,9 +1,9 @@
 // מסך ההגדרות. במיילסטון 23: יומן הפעולות בתחתית, עם "בטל" למה שאפשר (עד 7 ימים).
 // טבלת הספים נוספת במיילסטון 26. הנתונים מ-admin_log_list().
-import { rpc } from "./api.js?v=1";
+import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, money, num, timeNow } from "./ui.js?v=1";
-import { undoAction, KIND_WORD } from "./actions.js?v=2";
+import { undoAction, KIND_WORD } from "./actions.js?v=3";
 
 const TABLE_KIND = {
   price_reports: "report",

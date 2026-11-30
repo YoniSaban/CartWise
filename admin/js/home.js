@@ -1,8 +1,8 @@
 // מסך הבית: פס התראות, ארבעה כרטיסי מצב, "מחכה לך היום" ודוח הבוקר.
 // הנתונים מ-admin_home(). אישור ודחייה ב"מחכה לך היום" דרך actions.js (מיילסטון 23).
-import { rpc } from "./api.js?v=1";
+import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
-import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=2";
+import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=3";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };

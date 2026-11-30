@@ -2,10 +2,10 @@
 // הנתונים מ-admin_queue(kind). הפעולות ב-actions.js. אחרי פעולה הכרטיס נעלם, והמספרים מתעדכנים.
 // כתובות: #approvals/community/reports, #approvals/community/requests, #approvals/catalog/suggestions,
 //          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
-import { rpc } from "./api.js?v=1";
+import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, icon, whenIL, money, num, timeNow } from "./ui.js?v=1";
-import { decisionButtons, setPendingBadge } from "./actions.js?v=2";
+import { decisionButtons, setPendingBadge } from "./actions.js?v=3";
 import { buildToAdd } from "./toadd.js?v=1";
 
 const GROUPS = {

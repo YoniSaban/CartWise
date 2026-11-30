@@ -1,6 +1,6 @@
 // מסך מחירים וסניפים: טבלת 9 הסניפים, ושינויי המחיר מעל 10% בעדכון האחרון של כל סניף.
 // הנתונים מ-admin_branches(), עם הברקודים של הקטלוג לכל סניף (catalog.js).
-import { rpc } from "./api.js?v=1";
+import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, money, num, statusTag, timeNow } from "./ui.js?v=1";
 

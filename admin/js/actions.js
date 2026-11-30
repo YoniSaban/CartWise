@@ -1,6 +1,6 @@
 // פעולות האישור, משותפות למסך הבית ולמסך האישורים: אשר, דחה (עם סיבה), איחוד בקשות,
 // וההודעה הכהה בתחתית המסך עם "בטל" ל-10 שניות. כל פעולה עוברת דרך admin_decide / admin_merge / admin_undo.
-import { rpc } from "./api.js?v=1";
+import { rpc } from "./api.js?v=2";
 import { h } from "./ui.js?v=1";
 
 // סוג הפריט בדשבורד ← הטבלה ב-Supabase
