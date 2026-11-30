@@ -4,10 +4,10 @@
 export const SCREENS = {
   home: { title: "מה קורה היום", nav: "בית", milestone: 22, load: () => import("./home.js?v=3") },
   prices: { title: "מחירים וסניפים", nav: "מחירים וסניפים", milestone: 22, load: () => import("./prices.js?v=2") },
-  approvals: { title: "אישורים", nav: "אישורים", milestone: 23, load: () => import("./approvals.js?v=2") },
-  baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24 },
+  approvals: { title: "אישורים", nav: "אישורים", milestone: 23, load: () => import("./approvals.js?v=3") },
+  baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24, load: () => import("./baskets.js?v=1") },
   agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25 },
-  usage: { title: "משתמשים וחיסכון", nav: "משתמשים וחיסכון", milestone: 24 },
+  usage: { title: "משתמשים וחיסכון", nav: "משתמשים וחיסכון", milestone: 24, load: () => import("./usage.js?v=1") },
   settings: { title: "הגדרות", nav: "הגדרות", milestone: 26, load: () => import("./settings.js?v=2") },
 };
 

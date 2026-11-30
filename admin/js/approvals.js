@@ -1,15 +1,16 @@
 // מסך האישורים: לשוניות קהילה, קטלוג וריקולים, צ'יפים בתוך לשונית, וכרטיס אישור לכל פריט.
 // הנתונים מ-admin_queue(kind). הפעולות ב-actions.js. אחרי פעולה הכרטיס נעלם, והמספרים מתעדכנים.
 // כתובות: #approvals/community/reports, #approvals/community/requests, #approvals/catalog/suggestions,
-//          #approvals/catalog/matches, #approvals/recalls
+//          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
 import { rpc } from "./api.js?v=1";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, icon, whenIL, money, num, timeNow } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge } from "./actions.js?v=2";
+import { buildToAdd } from "./toadd.js?v=1";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },
-  catalog: { title: "קטלוג", kinds: [["suggestions", "הצעות"], ["matches", "התאמות"]] },
+  catalog: { title: "קטלוג", kinds: [["suggestions", "הצעות"], ["matches", "התאמות"], ["to_add", "להוספה"]] },
   recalls: { title: "ריקולים", kinds: [["recalls", "ריקולים"]] },
 };
 
@@ -26,8 +27,9 @@ function shortDate(d) {
   return new Date(d).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "2-digit" });
 }
 
+// "להוספה" לא נספר בתג של הלשונית: זה לא אישור שמחכה, אלא עבודה אחרי האישור
 function groupCount(p, group) {
-  return GROUPS[group].kinds.reduce((s, [k]) => s + Number(p[k] || 0), 0);
+  return GROUPS[group].kinds.reduce((s, [k]) => s + (k === "to_add" ? 0 : Number(p[k] || 0)), 0);
 }
 
 // ---------- כרטיס אישור ----------
@@ -150,10 +152,16 @@ export async function render(target, { setSub, sub = "" }) {
     if (kind !== "recalls") data = await rpc("admin_queue", { p_kind: kind });
   } else {
     if (!GROUPS[group].kinds.some(([k]) => k === kind)) kind = GROUPS[group].kinds[0][0];
-    data = await rpc("admin_queue", { p_kind: kind });
+    data = await rpc("admin_queue", { p_kind: kind === "to_add" ? "suggestions" : kind });
   }
 
   const pending = { ...data.pending };
+  // בלשונית קטלוג: גם מספר הממתינים להוספה, לצ'יפ
+  let toAdd = null;
+  if (group === "catalog") {
+    toAdd = await rpc("admin_to_add");
+    pending.to_add = toAdd.items.length;
+  }
   const root = h("div", { class: "adm-approvals" });
 
   // לשוניות
@@ -218,7 +226,7 @@ export async function render(target, { setSub, sub = "" }) {
     list.append(li);
   };
 
-  for (const item of data.items) {
+  for (const item of kind === "to_add" ? [] : data.items) {
     if (kind === "reports") add((onDone) => reportCard(cat, item, onDone));
     else if (kind === "requests") add((onDone) => requestCard(item, data.targets || [], onDone));
     else if (kind === "suggestions") add((onDone) => suggestionCard(cat, item, onDone));
@@ -226,9 +234,10 @@ export async function render(target, { setSub, sub = "" }) {
     else if (kind === "recalls") add((onDone) => recallCard(cat, item, onDone));
   }
 
-  const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "הצעה שאושרה עוברת ל\"ממתינים להוספה\" (המסך שלה במיילסטון 24). את ההוספה לאתר עושים בשיחה עם Claude.") : null;
+  const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "הצעה שאושרה עוברת ל\"להוספה\": שם מכינים לה תמונה. את ההוספה לאתר עושים בשיחה עם Claude.") : null;
 
-  root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), data.items.length ? list : empty());
+  const body = kind === "to_add" ? buildToAdd(toAdd.items) : data.items.length ? list : empty();
+  root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
   target.append(root);
   updateCounts();
   return { pending: pending.total, kind: ITEM_KIND[kind] };

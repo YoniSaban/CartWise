@@ -344,3 +344,60 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-toast { inset-inline-start: calc(220px + var(--space-8)); inset-inline-end: var(--space-8); inset-block-end: var(--space-6);
     max-inline-size: 640px; }
 }
+
+/* ======================================================================
+   מיילסטון 24: להוספה (PromptBox), סלים אוטומטיים, משתמשים וחיסכון
+   ====================================================================== */
+
+/* להוספה */
+.adm-prompt { margin: var(--space-2) 0 0; padding: var(--space-3); max-block-size: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  text-align: left; background: var(--color-surface-card); border: var(--border-width-control) dashed var(--color-border-notice); border-radius: var(--radius-md);
+  font-family: ui-monospace, Consolas, monospace; font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); color: var(--color-text-default); }
+.adm-prompt:focus-visible { outline: 2px solid var(--color-action-primary-default); outline-offset: 2px; }
+.adm-toadd__actions { display: flex; gap: var(--space-2); }
+.adm-toadd__actions .cw-btn { flex: 1; min-block-size: var(--size-control); }
+.adm-toadd__msg { margin: 0; font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); }
+.adm-toadd__msg:empty { display: none; }
+.adm-toadd__all { margin-block-start: var(--space-4); min-block-size: var(--size-control); }
+
+/* כרטיס מצב בלי קישור, וכרטיס עיר שנבחרה */
+.adm-stat--static:hover { border-color: var(--color-border-default); }
+.adm-stat--savings.adm-stat--static:hover { border-color: var(--color-border-cheapest); }
+.adm-baskets .adm-stat[aria-current="true"] { border-color: var(--color-action-primary-default); box-shadow: inset 0 0 0 1px var(--color-action-primary-default), var(--shadow-raised); }
+.adm-baskets .adm-tag { align-self: flex-start; }
+
+/* רשת המוצרים בסל */
+.adm-pgrid { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-3); }
+.adm-pgrid__item { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-3); text-align: center;
+  background: var(--color-surface-card); border-radius: var(--radius-md); border: var(--border-width-hairline) solid var(--color-border-default); }
+.adm-pgrid__img { inline-size: 96px; block-size: 96px; display: flex; align-items: center; justify-content: center; color: var(--color-icon-primary); }
+.adm-pgrid__img img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.adm-pgrid__name { margin: 0; font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); font-weight: var(--font-weight-medium); }
+.adm-pgrid__note { margin: 0; font-size: var(--text-style-label-xs-size); line-height: var(--text-style-label-xs-line); color: var(--color-text-muted); }
+
+/* גרף עמודות */
+.adm-chart { margin: 0; }
+.adm-chart__bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: var(--space-1); align-items: end; }
+.adm-chart__col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); min-inline-size: 0; }
+.adm-chart__value { font-size: var(--text-style-label-xs-size); line-height: var(--text-style-label-xs-line); color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); }
+.adm-chart__track { inline-size: 100%; block-size: 160px; display: flex; align-items: flex-end; justify-content: center; }
+.adm-chart__bar { inline-size: 70%; max-inline-size: 40px; background: var(--color-decor-green); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.adm-chart__bar.is-current { background: var(--color-action-confirm-default); }
+.adm-chart__label { font-size: var(--text-style-label-xs-size); line-height: var(--text-style-label-xs-line); color: var(--color-text-muted); white-space: nowrap; }
+
+/* פופולריים */
+.adm-poplist { list-style: none; margin: var(--space-2) 0 0; padding: 0; counter-reset: pop; }
+.adm-poplist__item { counter-increment: pop; display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2);
+  border-block-end: var(--border-width-hairline) solid var(--color-border-default); }
+.adm-poplist__item:last-child { border-block-end: 0; }
+.adm-poplist__item::before { content: counter(pop); flex: none; min-inline-size: var(--space-6); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.adm-poplist__img { flex: none; inline-size: 40px; block-size: 40px; display: flex; align-items: center; justify-content: center; color: var(--color-icon-primary); }
+.adm-poplist__img img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.adm-poplist__name { flex: 1; min-inline-size: 0; }
+.adm-poplist__adds { flex: none; color: var(--color-text-muted); font-size: var(--text-style-label-s-size); }
+
+@media (min-width: 768px) {
+  .adm-chart__value { writing-mode: horizontal-tb; transform: none; }
+  .adm-acard--toadd .adm-acard__actions.adm-toadd__actions { display: flex; flex-direction: column; grid-column: 3; grid-row: 1; }
+}

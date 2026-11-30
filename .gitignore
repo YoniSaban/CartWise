@@ -26,3 +26,6 @@ campaign/*.docx
 
 # חדר הבקרה של הסוכנים (מקומי)
 .agency/
+
+# תמונות שירדו מהדלי catalog-images לפני ההוספה לקטלוג (מיילסטון 24)
+tmp-catalog-images/
