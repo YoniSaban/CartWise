@@ -1,7 +1,8 @@
 // מחבר את הדשבורד: כניסה, בדיקת מנהל ב-Supabase (admin_me), המבנה הקבוע והניווט.
 import * as auth from "./auth.js?v=1";
 import { rpc } from "./api.js?v=1";
-import { SCREENS, startRouter } from "./router.js?v=2";
+import { SCREENS, startRouter } from "./router.js?v=4";
+import { hideToast } from "./actions.js?v=2";
 import { errorBox, loadingBox } from "./ui.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -31,7 +32,8 @@ function dateToday() {
 let current = null;
 let renderId = 0;
 
-function renderScreen(route, { focus = true } = {}) {
+// quiet: טעינה מחדש בלי "טוען…" (אחרי אישור או ביטול), התוכן הישן נשאר עד שהחדש מוכן
+function renderScreen(route, { focus = true, quiet = false } = {}) {
   const screen = SCREENS[route.screen];
   current = route;
   const id = ++renderId;
@@ -44,15 +46,20 @@ function renderScreen(route, { focus = true } = {}) {
 
   const body = $("screen-body");
   if (screen.load) {
-    body.replaceChildren(loadingBox());
+    if (!quiet) body.replaceChildren(loadingBox());
     body.setAttribute("aria-busy", "true");
     // מסך שעבר ממנו בזמן הטעינה לא מצייר מעל המסך החדש
     const target = document.createElement("div");
     screen
       .load()
-      .then((m) => m.render(target, { setSub }))
+      .then((m) => m.render(target, { setSub, sub: route.sub }))
       .then(() => {
-        if (id === renderId) body.replaceChildren(...target.childNodes);
+        if (id !== renderId) return;
+        body.replaceChildren(...target.childNodes);
+        // טעינה בשקט החליפה את הכפתור שהיה בפוקוס: הפוקוס עובר לכותרת, כדי שמשתמש מקלדת לא יאבד את המקום
+        if (quiet && (!document.activeElement || document.activeElement === document.body)) {
+          $("screen-title").focus({ preventScroll: true });
+        }
       })
       .catch((e) => {
         if (id !== renderId) return;
@@ -79,6 +86,7 @@ function renderScreen(route, { focus = true } = {}) {
   closeMore();
 
   auth.touch();
+  if (quiet) return;
   if (focus) $("screen-title").focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -110,6 +118,10 @@ function bind() {
     b.addEventListener("click", () => current && renderScreen(current, { focus: false })),
   );
   $("btn-more").addEventListener("click", toggleMore);
+  // אחרי אישור, דחייה או ביטול: המסך נטען מחדש בשקט, וההודעה בתחתית נשארת
+  window.addEventListener("adm:reload", () => current && renderScreen(current, { focus: false, quiet: true }));
+  // מעבר למסך אחר בניווט מסתיר את ההודעה הקודמת
+  window.addEventListener("hashchange", hideToast);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("more-menu").hidden) {
       closeMore();

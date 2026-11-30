@@ -43,6 +43,8 @@ export async function loadCatalog({ fresh = false } = {}) {
       const c = chainById.get(id);
       return c ? `${c.name}, ${c.city}` : id;
     },
+    // תמונת מוצר מהאתר החי, או null
+    image: (product) => (product?.image ? `${BASE}${product.image}` : null),
     logo: (id) => {
       const file = chainById.get(id)?.logo?.split("/").pop();
       return file ? `assets/chains/${file}` : null;

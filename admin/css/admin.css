@@ -231,3 +231,116 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-stat__value { font-size: var(--text-style-heading-xl-size); line-height: var(--text-style-heading-xl-line); }
   .adm-columns { grid-template-columns: 3fr 2fr; align-items: start; }
 }
+
+/* ======================================================================
+   מיילסטון 23: אישורים ויומן
+   Tabs, Chips, ApprovalCard, כפתורי החלטה ורשימת סיבות, Toast, יומן הפעולות
+   ====================================================================== */
+.adm-warn { color: var(--color-feedback-warning-fg); font-weight: var(--font-weight-medium); }
+
+/* לשוניות */
+.adm-tabs { display: flex; gap: var(--space-1); border-block-end: var(--border-width-hairline) solid var(--color-border-default);
+  margin-block-end: var(--space-4); overflow-x: auto; }
+.adm-tabs__item { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--size-target-min);
+  padding-inline: var(--space-4); color: var(--color-text-muted); text-decoration: none; white-space: nowrap;
+  font-size: var(--text-style-label-l-size); line-height: var(--text-style-label-l-line); font-weight: var(--font-weight-medium);
+  border-block-end: 3px solid transparent; }
+.adm-tabs__item:hover { color: var(--color-action-primary-default); }
+.adm-tabs__item[aria-current="page"] { color: var(--color-action-primary-default); font-weight: var(--font-weight-bold);
+  border-block-end-color: var(--color-action-primary-default); }
+.adm-tabs__count { min-inline-size: var(--space-6); padding-inline: var(--space-2); border-radius: var(--radius-full);
+  background: var(--color-decor-gold); color: var(--color-text-default); text-align: center;
+  font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); font-weight: var(--font-weight-bold); }
+
+/* צ'יפים */
+.adm-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-4); }
+.adm-chips__item { display: inline-flex; align-items: center; gap: var(--space-1); min-block-size: var(--size-target-min); padding-inline: var(--space-4);
+  border-radius: var(--radius-full); border: var(--border-width-control) solid var(--color-border-control);
+  background: var(--color-surface-card); color: var(--color-text-default); text-decoration: none;
+  font-size: var(--text-style-label-m-size); line-height: var(--text-style-label-m-line); font-weight: var(--font-weight-medium); }
+.adm-chips__item:hover { border-color: var(--color-action-primary-default); }
+.adm-chips__item[aria-current="page"] { background: var(--color-action-primary-default); border-color: var(--color-action-primary-default);
+  color: var(--color-text-on-action); }
+
+/* כרטיס אישור */
+.adm-acards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.adm-acard { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-3); padding: var(--space-4);
+  background: var(--color-surface-card); border-radius: var(--radius-md); box-shadow: var(--shadow-raised);
+  border: var(--border-width-hairline) solid var(--color-border-default); }
+.adm-acard__img { inline-size: 64px; block-size: 64px; border-radius: var(--radius-md); background: var(--color-surface-page);
+  display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--color-icon-primary); }
+.adm-acard__img img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.adm-acard__body { min-inline-size: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.adm-acard__title { margin: 0; font-weight: var(--font-weight-bold); font-size: var(--text-style-body-m-size); line-height: var(--text-style-body-m-line); }
+.adm-acard__line { margin: 0; color: var(--color-text-muted); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line);
+  overflow-wrap: anywhere; }
+.adm-acard__line b { color: var(--color-text-default); }
+.adm-acard__advice { margin: var(--space-1) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+  background: var(--color-feedback-info-bg); color: var(--color-text-default);
+  font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-acard__advice b { color: var(--color-feedback-info-fg); }
+.adm-acard__actions { grid-column: 1 / -1; }
+
+/* שורת מחיר בדיווח: המדווח גדול, הרשמי מחוק */
+.adm-price { margin: var(--space-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.adm-price__new { font-size: var(--text-style-price-m-size); line-height: var(--text-style-price-m-line); font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums; }
+.adm-price__old { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+
+/* כפתורי החלטה */
+.adm-decide { display: flex; flex-direction: column; gap: var(--space-2); }
+.adm-decide__row { display: flex; gap: var(--space-2); }
+.adm-decide__row .cw-btn { flex: 1; min-block-size: var(--size-control); }
+.adm-queue .adm-decide { flex: none; margin-inline-start: auto; }
+.adm-queue .adm-decide__row .cw-btn { flex: none; min-block-size: var(--size-target-min); }
+
+/* רשימת הסיבות לדחייה, ובחירת בקשה לאיחוד */
+.adm-reasons { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3);
+  border-radius: var(--radius-md); background: var(--color-surface-page); border: var(--border-width-hairline) solid var(--color-border-default); }
+.adm-reasons__title { margin: 0; font-weight: var(--font-weight-bold); font-size: var(--text-style-body-s-size); }
+.adm-reasons__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.adm-reasons__chip { min-block-size: var(--size-target-min); padding-inline: var(--space-4); border-radius: var(--radius-full); cursor: pointer;
+  border: var(--border-width-control) solid var(--color-border-control); background: var(--color-surface-card); color: var(--color-text-default);
+  font-size: var(--text-style-label-m-size); }
+.adm-reasons__chip:hover { border-color: var(--color-action-primary-default); }
+.adm-reasons__other { display: flex; flex-wrap: wrap; gap: var(--space-2); inline-size: 100%; }
+.adm-reasons__input, .adm-reasons__select { flex: 1; min-inline-size: 0; min-block-size: var(--size-target-min); padding-inline: var(--space-3);
+  border: var(--border-width-control) solid var(--color-border-control); border-radius: var(--radius-md); background: var(--color-surface-card);
+  color: var(--color-text-default); font: inherit; }
+.adm-reasons__input:focus-visible, .adm-reasons__select:focus-visible, .adm-reasons__chip:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring); outline-offset: var(--focus-ring-offset); }
+.adm-reasons__cancel { min-block-size: var(--size-target-min); }
+
+/* ההודעה בתחתית, עם "בטל" */
+.adm-toast { position: fixed; z-index: 20; inset-inline: var(--space-3); inset-block-end: calc(var(--size-control) + var(--space-6));
+  display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md);
+  background: var(--color-text-default); color: var(--color-text-on-header); box-shadow: var(--shadow-raised); }
+.adm-toast--error { background: var(--color-feedback-error-fg); }
+.adm-toast.is-empty { opacity: 0; pointer-events: none; padding: 0; box-shadow: none; }
+.adm-toast__text { margin: 0; flex: 1; font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-toast__undo, .adm-toast__close { flex: none; min-block-size: var(--size-target-min); min-inline-size: var(--size-target-min);
+  background: transparent; border: 0; cursor: pointer; font: inherit; font-weight: var(--font-weight-bold); }
+.adm-toast__undo { color: var(--color-decor-gold); text-decoration: underline; font-size: var(--text-style-label-l-size); }
+.adm-toast__close { color: var(--color-text-on-header); }
+.adm-toast button:focus-visible { outline-color: var(--color-text-on-header); }
+
+/* יומן הפעולות */
+.adm-table--log tr.is-undone td { color: var(--color-text-muted); }
+.adm-table--log td[data-label="מתי"] { white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .adm-queue__item { flex-wrap: wrap; }
+  .adm-queue .adm-decide { inline-size: 100%; margin: 0; }
+  .adm-queue .adm-decide__row .cw-btn { flex: 1; min-block-size: var(--size-control); }
+  .adm-table--log td[data-label="ביטול"]:empty { display: none; }
+}
+
+@media (min-width: 768px) {
+  .adm-acard { grid-template-columns: 64px 1fr 200px; align-items: start; }
+  /* הכפתורים בעמודה משמאל, ורשימת הסיבות ברוחב כל הכרטיס */
+  .adm-acard__actions, .adm-acard__actions > .adm-decide { display: contents; }
+  .adm-acard__actions .adm-decide__row { grid-column: 3; grid-row: 1; flex-direction: column; }
+  .adm-acard__actions .adm-reasons { grid-column: 1 / -1; }
+  .adm-toast { inset-inline-start: calc(220px + var(--space-8)); inset-inline-end: var(--space-8); inset-block-end: var(--space-6);
+    max-inline-size: 640px; }
+}

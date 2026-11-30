@@ -1,7 +1,8 @@
 // מסך הבית: פס התראות, ארבעה כרטיסי מצב, "מחכה לך היום" ודוח הבוקר.
-// הנתונים מ-admin_home(). כפתורי האישור והדחייה ב"מחכה לך היום" נוספים במיילסטון 23.
+// הנתונים מ-admin_home(). אישור ודחייה ב"מחכה לך היום" דרך actions.js (מיילסטון 23).
 import { rpc } from "./api.js?v=1";
-import { loadCatalog } from "./catalog.js?v=1";
+import { loadCatalog } from "./catalog.js?v=2";
+import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=2";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
@@ -142,6 +143,8 @@ function queueItem(cat, q) {
       h("p", { class: "adm-queue__name" }, name),
       h("p", { class: "adm-queue__detail" }, [detail, advice, q.reason].filter(Boolean).join(" · ")),
     ),
+    // אחרי פעולה המסך נטען מחדש בשקט, כדי שהרשימה תתמלא שוב עד 8 והמספרים יתעדכנו
+    decisionButtons({ kind: q.kind, id: q.id, label: name, onDone: reloadScreen }),
   );
 }
 
@@ -159,7 +162,6 @@ function buildQueue(cat, d) {
     items.length
       ? h("ul", { class: "adm-queue" }, items.map((q) => queueItem(cat, q)))
       : h("p", { class: "cw-notice" }, "אין משהו שמחכה לך. הכול מטופל."),
-    items.length ? h("p", { class: "adm-muted adm-block__foot" }, "אישור ודחייה מכאן יתווספו במיילסטון 23.") : null,
   );
 }
 
@@ -240,5 +242,6 @@ export async function render(body, { setSub }) {
   body.replaceChildren(
     ...[buildAlerts(cat, d), buildCards(cat, d), h("div", { class: "adm-columns" }, buildQueue(cat, d), buildReport(d))].filter(Boolean),
   );
+  setPendingBadge(d.pending.total);
   return { pending: d.pending.total };
 }
