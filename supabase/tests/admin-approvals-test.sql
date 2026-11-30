@@ -58,9 +58,9 @@ begin
   select count(*) into v_n from public.request_votes where request_id = v_req_b;
   if v_status = 'merged' and v_n = cardinality(v_users)
      and (select handled_at is not null from public.agent_events where id = v_ev) then
-    v_pass := v_pass + 1; v_res := v_res || format('עבר: איחוד. הבקשה אוחדה, %s קולות עברו, האירוע נסגר', v_n);
+    v_pass := v_pass + 1; v_res := array_append(v_res, format('עבר: איחוד. הבקשה אוחדה, %s קולות עברו, האירוע נסגר', v_n)::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || format('נכשל: איחוד (סטטוס %s, קולות בבקשה ב %s)', v_status, v_n);
+    v_fail := v_fail + 1; v_res := array_append(v_res, format('נכשל: איחוד (סטטוס %s, קולות בבקשה ב %s)', v_status, v_n)::text);
   end if;
 
   r := public.admin_undo(v_log);
@@ -70,9 +70,9 @@ begin
      and (select count(*) from public.request_votes where request_id = v_req_b) = 0
      and (select handled_at is null from public.agent_events where id = v_ev)
      and (select duplicate_of is null from public.product_requests where id = v_req_a) then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: ביטול איחוד. הקולות חזרו, והאירוע נפתח שוב';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: ביטול איחוד. הקולות חזרו, והאירוע נפתח שוב'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || format('נכשל: ביטול איחוד (סטטוס %s)', v_status);
+    v_fail := v_fail + 1; v_res := array_append(v_res, format('נכשל: ביטול איחוד (סטטוס %s)', v_status)::text);
   end if;
 
   -- ---------- 2. ריקול: אישור, אירוע, ביטול ----------
@@ -86,16 +86,16 @@ begin
   if (select status from public.product_recalls where id = v_rec) = 'approved'
      and (select handled_at is not null from public.agent_events where id = v_ev)
      and (select decided_at is not null from public.product_recalls where id = v_rec) then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: אישור ריקול. הסטטוס approved, והאירוע בדוח נסגר';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: אישור ריקול. הסטטוס approved, והאירוע בדוח נסגר'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: אישור ריקול';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: אישור ריקול'::text);
   end if;
   r := public.admin_undo(v_log);
   if (select status from public.product_recalls where id = v_rec) = 'pending'
      and (select handled_at is null from public.agent_events where id = v_ev) then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: ביטול ריקול. חזר לממתין, והאירוע נפתח שוב';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: ביטול ריקול. חזר לממתין, והאירוע נפתח שוב'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: ביטול ריקול';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: ביטול ריקול'::text);
   end if;
 
   -- ---------- 3. הצעת קטלוג: אישור, ואז "נוסף" חוסם ביטול ----------
@@ -104,20 +104,20 @@ begin
   r := public.admin_decide('catalog_suggestions', v_sug, 'approved', null);
   v_log := (r ->> 'log_id')::bigint;
   if (select status from public.catalog_suggestions where id = v_sug) = 'approved' then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: אישור הצעת קטלוג';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: אישור הצעת קטלוג'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: אישור הצעת קטלוג';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: אישור הצעת קטלוג'::text);
   end if;
   update public.catalog_suggestions set status = 'added' where id = v_sug;
   begin
     r := public.admin_undo(v_log);
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: ביטול אחרי "נוסף" לא נחסם';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: ביטול אחרי "נוסף" לא נחסם'::text);
   exception when others then
     v_err := sqlerrm;
     if v_err = 'changed_since' then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: מוצר שנוסף לקטלוג לא מתבטל';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: מוצר שנוסף לקטלוג לא מתבטל'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || ('נכשל: ביטול אחרי "נוסף", שגיאה אחרת: ' || v_err);
+      v_fail := v_fail + 1; v_res := array_append(v_res, ('נכשל: ביטול אחרי "נוסף", שגיאה אחרת: ' || v_err)::text);
     end if;
   end;
 
@@ -129,34 +129,34 @@ begin
     r := public.admin_decide('price_reports', v_rep, 'rejected', 'כפול');
     v_log := (r ->> 'log_id')::bigint;
     if (select status = 'rejected' and reject_reason = 'כפול' from public.price_reports where id = v_rep) then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: דחיית דיווח עם סיבה';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: דחיית דיווח עם סיבה'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || 'נכשל: דחיית דיווח';
+      v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: דחיית דיווח'::text);
     end if;
     begin
       r := public.admin_decide('price_reports', v_rep, 'approved', null);
-      v_fail := v_fail + 1; v_res := v_res || 'נכשל: החלטה שנייה על אותו דיווח לא נחסמה';
+      v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: החלטה שנייה על אותו דיווח לא נחסמה'::text);
     exception when others then
       if sqlerrm = 'already_handled' then
-        v_pass := v_pass + 1; v_res := v_res || 'עבר: "הפריט כבר טופל"';
+        v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: "הפריט כבר טופל"'::text);
       else
-        v_fail := v_fail + 1; v_res := v_res || ('נכשל: "כבר טופל", שגיאה אחרת: ' || sqlerrm);
+        v_fail := v_fail + 1; v_res := array_append(v_res, ('נכשל: "כבר טופל", שגיאה אחרת: ' || sqlerrm)::text);
       end if;
     end;
     r := public.admin_undo(v_log);
     if (select status = 'pending' and reject_reason is null from public.price_reports where id = v_rep) then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: ביטול דחייה. חזר לממתין, בלי הסיבה';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: ביטול דחייה. חזר לממתין, בלי הסיבה'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || 'נכשל: ביטול דחייה';
+      v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: ביטול דחייה'::text);
     end if;
     r := public.admin_decide('price_reports', v_rep, 'approved', null);
     if (select status = 'approved' and decided_at > now() - interval '3 days' from public.price_reports where id = v_rep) then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: אישור דיווח. עומד בתנאי התצוגה באתר (3 ימים)';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: אישור דיווח. עומד בתנאי התצוגה באתר (3 ימים)'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || 'נכשל: אישור דיווח';
+      v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: אישור דיווח'::text);
     end if;
   else
-    v_res := v_res || 'דילוג: אין משתמש לבדיקת דיווח';
+    v_res := array_append(v_res, 'דילוג: אין משתמש לבדיקת דיווח'::text);
   end if;
 
   -- ---------- 5. התאמות: אישור דוחה את המתחרה, וביטול מחזיר אותה ----------
@@ -167,16 +167,16 @@ begin
   r := public.admin_decide('product_matches', v_m1, 'approved', null);
   v_log := (r ->> 'log_id')::bigint;
   if (select status from public.product_matches where id = v_m2) = 'rejected' and (r ->> 'siblings')::int = 1 then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: אישור התאמה דחה את ההצעה המתחרה';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: אישור התאמה דחה את ההצעה המתחרה'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: אישור התאמה';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: אישור התאמה'::text);
   end if;
   r := public.admin_undo(v_log);
   if (select status from public.product_matches where id = v_m1) = 'pending'
      and (select status = 'pending' and reason = 'נימוק 2' from public.product_matches where id = v_m2) then
-    v_pass := v_pass + 1; v_res := v_res || 'עבר: ביטול התאמה. שתיהן חזרו לממתין, עם הנימוק המקורי';
+    v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: ביטול התאמה. שתיהן חזרו לממתין, עם הנימוק המקורי'::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: ביטול התאמה';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: ביטול התאמה'::text);
   end if;
 
   -- ---------- 6. פעולה בת יותר מ-7 ימים ----------
@@ -185,12 +185,12 @@ begin
   update public.admin_log set at = now() - interval '8 days' where id = v_log;
   begin
     r := public.admin_undo(v_log);
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: ביטול של פעולה בת 8 ימים לא נחסם';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: ביטול של פעולה בת 8 ימים לא נחסם'::text);
   exception when others then
     if sqlerrm = 'too_old' then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: ביטול אחרי 7 ימים נחסם';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: ביטול אחרי 7 ימים נחסם'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || ('נכשל: 7 ימים, שגיאה אחרת: ' || sqlerrm);
+      v_fail := v_fail + 1; v_res := array_append(v_res, ('נכשל: 7 ימים, שגיאה אחרת: ' || sqlerrm)::text);
     end if;
   end;
 
@@ -198,26 +198,28 @@ begin
   -- בתוך הבדיקה כל הפעולות באותו רגע (now() קבוע בטרנזקציה), חוץ מזו שהוזזה 8 ימים אחורה
   select count(*) into v_n from public.admin_log where at = now() or id = v_log;
   r := public.admin_log_list();
-  if v_n >= case when cardinality(v_users) > 0 then 11 else 7 end and jsonb_array_length(r) >= 7 then
-    v_pass := v_pass + 1; v_res := v_res || format('עבר: כל פעולה נרשמה ביומן (%s שורות)', v_n);
+  -- 11 פעולות עם משתמש לבדיקת הדיווח, 8 בלי (ה-then של case בתוך if מבלבל את plpgsql, לכן בנפרד)
+  v_err := case when cardinality(v_users) > 0 then '11' else '8' end;
+  if v_n >= v_err::int and jsonb_array_length(r) >= 7 then
+    v_pass := v_pass + 1; v_res := array_append(v_res, format('עבר: כל פעולה נרשמה ביומן (%s שורות)', v_n)::text);
   else
-    v_fail := v_fail + 1; v_res := v_res || format('נכשל: יומן (%s שורות)', v_n);
+    v_fail := v_fail + 1; v_res := array_append(v_res, format('נכשל: יומן (%s שורות)', v_n)::text);
   end if;
 
   -- ---------- 8. מי שאינו מנהל ----------
   perform set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid(), 'role', 'authenticated')::text, true);
   begin
     r := public.admin_queue('matches');
-    v_fail := v_fail + 1; v_res := v_res || 'נכשל: משתמש שאינו מנהל קיבל נתונים';
+    v_fail := v_fail + 1; v_res := array_append(v_res, 'נכשל: משתמש שאינו מנהל קיבל נתונים'::text);
   exception when others then
     if sqlstate = '42501' then
-      v_pass := v_pass + 1; v_res := v_res || 'עבר: משתמש שאינו מנהל נחסם';
+      v_pass := v_pass + 1; v_res := array_append(v_res, 'עבר: משתמש שאינו מנהל נחסם'::text);
     else
-      v_fail := v_fail + 1; v_res := v_res || ('נכשל: שאינו מנהל, שגיאה אחרת: ' || sqlerrm);
+      v_fail := v_fail + 1; v_res := array_append(v_res, ('נכשל: שאינו מנהל, שגיאה אחרת: ' || sqlerrm)::text);
     end if;
   end;
 
-  v_res := v_res || format('סה"כ: %s עברו, %s נכשלו. שום דבר לא נשמר.', v_pass, v_fail);
+  v_res := array_append(v_res, format('סה"כ: %s עברו, %s נכשלו. שום דבר לא נשמר.', v_pass, v_fail)::text);
   raise exception E'תוצאות הבדיקה (הכול בוטל):\n%', array_to_string(v_res, E'\n');
 end;
 $$;
