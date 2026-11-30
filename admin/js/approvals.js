@@ -4,7 +4,7 @@
 //          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
-import { h, icon, whenIL, money, num, timeNow } from "./ui.js?v=1";
+import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge } from "./actions.js?v=3";
 import { buildToAdd } from "./toadd.js?v=1";
 
@@ -159,7 +159,12 @@ export async function render(target, { setSub, sub = "" }) {
   // בלשונית קטלוג: גם מספר הממתינים להוספה, לצ'יפ
   let toAdd = null;
   if (group === "catalog") {
-    toAdd = await rpc("admin_to_add");
+    // כשל כאן לא שובר את "הצעות" ו"התאמות": רק "להוספה" מציג שגיאה
+    try {
+      toAdd = await rpc("admin_to_add");
+    } catch {
+      toAdd = { items: [], failed: true };
+    }
     pending.to_add = toAdd.items.length;
   }
   const root = h("div", { class: "adm-approvals" });
@@ -236,7 +241,7 @@ export async function render(target, { setSub, sub = "" }) {
 
   const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "הצעה שאושרה עוברת ל\"להוספה\": שם מכינים לה תמונה. את ההוספה לאתר עושים בשיחה עם Claude.") : null;
 
-  const body = kind === "to_add" ? buildToAdd(toAdd.items) : data.items.length ? list : empty();
+  const body = kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? list : empty();
   root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
   target.append(root);
   updateCounts();
