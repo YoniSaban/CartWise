@@ -6466,6 +6466,1227 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
+    },
+    {
+      "id": "as-cm-w",
+      "name": "סטטוס: קהילה עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        3960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'community', p_state: 'working', p_task: 'בודק דיווחים ובקשות', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-cm-d",
+      "name": "סטטוס: קהילה סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        3960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'community', p_state: $json.error ? 'failed' : 'done', p_progress: 1, p_message: $json.error ? String($json.error.message || $json.error.description || $json.error).slice(0, 300) : null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pm-w",
+      "name": "סטטוס: התאמה עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        3960
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'product_match', p_state: 'working', p_task: 'מחפש את אותו מוצר בברקוד אחר', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pm-d",
+      "name": "סטטוס: התאמה סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        4260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'product_match', p_state: $json.error ? 'failed' : 'done', p_progress: 1, p_message: $json.error ? String($json.error.message || $json.error.description || $json.error).slice(0, 300) : null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-ct-w",
+      "name": "סטטוס: קטלוג עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        4260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'catalog', p_state: 'working', p_task: 'מחפש מוצרים חדשים לקטלוג', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-ct-d",
+      "name": "סטטוס: קטלוג סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        4560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'catalog', p_state: $json.error ? 'failed' : 'done', p_progress: 1, p_message: $json.error ? String($json.error.message || $json.error.description || $json.error).slice(0, 300) : null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-rc-w",
+      "name": "סטטוס: ריקולים עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        4560
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'recalls', p_state: 'working', p_task: 'קורא כתבות ריקול', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-rc-d",
+      "name": "סטטוס: ריקולים סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        4860
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'recalls', p_state: $json.error ? 'failed' : 'done', p_progress: 1, p_message: $json.error ? String($json.error.message || $json.error.description || $json.error).slice(0, 300) : null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-ex-w",
+      "name": "סטטוס: התרחבות עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        5260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'expansion', p_state: 'working', p_task: 'מוריד את קובצי הסניפים של כל הרשתות', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-ex-d",
+      "name": "סטטוס: התרחבות סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3000,
+        5260
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'expansion', p_state: $json.error ? 'failed' : 'done', p_progress: 1, p_message: $json.error ? String($json.error.message || $json.error.description || $json.error).slice(0, 300) : null }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr0-w",
+      "name": "שופרסל: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2970,
+        -200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'שופרסל', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr0-d",
+      "name": "שופרסל: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4640,
+        40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'שופרסל', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr0-f",
+      "name": "שופרסל: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3980,
+        320
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'שופרסל', p_message: 'נכשל בשופרסל' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr1-w",
+      "name": "וולט: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3410,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'וולט', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr1-d",
+      "name": "וולט: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5080,
+        340
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'וולט', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr1-f",
+      "name": "וולט: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4420,
+        620
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'וולט', p_message: 'נכשל בוולט' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr2-w",
+      "name": "טיב טעם: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4290,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'טיב טעם', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr2-d",
+      "name": "טיב טעם: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6180,
+        640
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'טיב טעם', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr2-f",
+      "name": "טיב טעם: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5300,
+        920
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'טיב טעם', p_message: 'נכשל בטיב טעם' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr3-w",
+      "name": "רמי לוי: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4290,
+        900
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'רמי לוי', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr3-d",
+      "name": "רמי לוי: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6180,
+        1140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'רמי לוי', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr3-f",
+      "name": "רמי לוי: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5300,
+        1420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'רמי לוי', p_message: 'נכשל ברמי לוי' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr4-w",
+      "name": "AM:PM: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4290,
+        1300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'AM:PM', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr4-d",
+      "name": "AM:PM: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6180,
+        1540
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'AM:PM', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr4-f",
+      "name": "AM:PM: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5300,
+        1820
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'AM:PM', p_message: 'נכשל בAM:PM' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr5-w",
+      "name": "קרפור: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2970,
+        1700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'קרפור', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr5-d",
+      "name": "קרפור: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4640,
+        1940
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'קרפור', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr5-f",
+      "name": "קרפור: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3980,
+        2220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'קרפור', p_message: 'נכשל בקרפור' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr6-w",
+      "name": "שופרסל הרצליה: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2970,
+        2180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'שופרסל הרצליה', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr6-d",
+      "name": "שופרסל הרצליה: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4640,
+        2420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'שופרסל הרצליה', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr6-f",
+      "name": "שופרסל הרצליה: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3980,
+        2700
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'שופרסל הרצליה', p_message: 'נכשל בשופרסל הרצליה' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr7-w",
+      "name": "טיב טעם הרצליה: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4290,
+        2660
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'טיב טעם הרצליה', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr7-d",
+      "name": "טיב טעם הרצליה: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6180,
+        2900
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'טיב טעם הרצליה', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr7-f",
+      "name": "טיב טעם הרצליה: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5300,
+        3180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'טיב טעם הרצליה', p_message: 'נכשל בטיב טעם הרצליה' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr8-w",
+      "name": "סטופ מרקט: מבצעים, סטטוס עובד",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4290,
+        3140
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'working', p_task: 'סטופ מרקט', p_progress: 0 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr8-d",
+      "name": "סטופ מרקט: מבצעים, סטטוס סיים",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        6180,
+        3380
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'done', p_task: 'סטופ מרקט', p_progress: 1 }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "as-pr8-f",
+      "name": "סטופ מרקט: מבצעים, סטטוס נכשל",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5300,
+        3660
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/agent_status_set",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_agent: 'promos', p_state: 'failed', p_task: 'סטופ מרקט', p_message: 'נכשל בסטופ מרקט' }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "0pIGhmS5OQVO0Avr",
+          "name": "Supabase account"
+        }
+      },
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000
     }
   ],
   "connections": {
@@ -7031,7 +8252,7 @@
       "main": [
         [
           {
-            "node": "שופרסל: קובץ מבצעים",
+            "node": "שופרסל: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -7054,7 +8275,7 @@
       "main": [
         [
           {
-            "node": "וולט: קובץ מבצעים",
+            "node": "וולט: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -7077,7 +8298,7 @@
       "main": [
         [
           {
-            "node": "טיב טעם: חיפוש מבצעים",
+            "node": "טיב טעם: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -7457,7 +8678,7 @@
       "main": [
         [
           {
-            "node": "רמי לוי: חיפוש מבצעים",
+            "node": "רמי לוי: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -7714,7 +8935,7 @@
       "main": [
         [
           {
-            "node": "AM:PM: חיפוש מבצעים",
+            "node": "AM:PM: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -7863,7 +9084,7 @@
       "main": [
         [
           {
-            "node": "קרפור: קובץ מבצעים",
+            "node": "קרפור: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -8012,7 +9233,7 @@
       "main": [
         [
           {
-            "node": "שופרסל הרצליה: קובץ מבצעים",
+            "node": "שופרסל הרצליה: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -8269,7 +9490,7 @@
       "main": [
         [
           {
-            "node": "טיב טעם הרצליה: חיפוש מבצעים",
+            "node": "טיב טעם הרצליה: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -8526,7 +9747,7 @@
       "main": [
         [
           {
-            "node": "סטופ מרקט: חיפוש מבצעים",
+            "node": "סטופ מרקט: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
@@ -8604,7 +9825,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: קלט קהילה",
+            "node": "סטטוס: קהילה עובד",
             "type": "main",
             "index": 0
           }
@@ -8684,7 +9905,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: התאמה, קטלוג",
+            "node": "סטטוס: קהילה סיים",
             "type": "main",
             "index": 0
           }
@@ -8845,7 +10066,13 @@
     },
     "שופרסל: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "שופרסל: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "שופרסל: מבצעים נכשלו",
@@ -8965,7 +10192,13 @@
     },
     "וולט: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "וולט: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "וולט: מבצעים נכשלו",
@@ -9103,7 +10336,13 @@
     },
     "טיב טעם: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "טיב טעם: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "טיב טעם: מבצעים נכשלו",
@@ -9241,7 +10480,13 @@
     },
     "רמי לוי: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "רמי לוי: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "רמי לוי: מבצעים נכשלו",
@@ -9379,7 +10624,13 @@
     },
     "AM:PM: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "AM:PM: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "AM:PM: מבצעים נכשלו",
@@ -9499,7 +10750,13 @@
     },
     "קרפור: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "קרפור: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "קרפור: מבצעים נכשלו",
@@ -9619,7 +10876,13 @@
     },
     "שופרסל הרצליה: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "שופרסל הרצליה: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "שופרסל הרצליה: מבצעים נכשלו",
@@ -9757,7 +11020,13 @@
     },
     "טיב טעם הרצליה: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "טיב טעם הרצליה: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "טיב טעם הרצליה: מבצעים נכשלו",
@@ -9895,7 +11164,13 @@
     },
     "סטופ מרקט: שמירת מבצעים": {
       "main": [
-        [],
+        [
+          {
+            "node": "סטופ מרקט: מבצעים, סטטוס סיים",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "סטופ מרקט: מבצעים נכשלו",
@@ -9909,22 +11184,22 @@
       "main": [
         [
           {
-            "node": "שופרסל: קובץ מבצעים",
+            "node": "שופרסל: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
           {
-            "node": "וולט: קובץ מבצעים",
+            "node": "וולט: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
           {
-            "node": "קרפור: קובץ מבצעים",
+            "node": "קרפור: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           },
           {
-            "node": "שופרסל הרצליה: קובץ מבצעים",
+            "node": "שופרסל הרצליה: מבצעים, סטטוס עובד",
             "type": "main",
             "index": 0
           }
@@ -10015,7 +11290,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: קטלוג, מועמדים",
+            "node": "סטטוס: התאמה סיים",
             "type": "main",
             "index": 0
           }
@@ -10095,7 +11370,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: ריקול, כתבות",
+            "node": "סטטוס: קטלוג סיים",
             "type": "main",
             "index": 0
           }
@@ -10230,7 +11505,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: התרחבות, הגיע הזמן?",
+            "node": "סטטוס: ריקולים סיים",
             "type": "main",
             "index": 0
           }
@@ -10252,7 +11527,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: התרחבות, סניפים",
+            "node": "סטטוס: התרחבות עובד",
             "type": "main",
             "index": 0
           }
@@ -10405,7 +11680,7 @@
       "main": [
         [
           {
-            "node": "סוכנים: נתוני הדוח",
+            "node": "סטטוס: התרחבות סיים",
             "type": "main",
             "index": 0
           }
@@ -10505,6 +11780,314 @@
         [
           {
             "node": "סטופ מרקט: כשל נשמר",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: קהילה עובד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: קלט קהילה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: קהילה סיים": {
+      "main": [
+        [
+          {
+            "node": "סטטוס: התאמה עובד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: התאמה עובד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התאמה, קטלוג",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: התאמה סיים": {
+      "main": [
+        [
+          {
+            "node": "סטטוס: קטלוג עובד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: קטלוג עובד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: קטלוג, מועמדים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: קטלוג סיים": {
+      "main": [
+        [
+          {
+            "node": "סטטוס: ריקולים עובד",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: ריקולים עובד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: ריקול, כתבות",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: ריקולים סיים": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, הגיע הזמן?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: התרחבות עובד": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: התרחבות, סניפים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטטוס: התרחבות סיים": {
+      "main": [
+        [
+          {
+            "node": "סוכנים: נתוני הדוח",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שופרסל: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "שופרסל: קובץ מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שופרסל: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "שופרסל: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "וולט: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "וולט: קובץ מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "וולט: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "וולט: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טיב טעם: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "טיב טעם: חיפוש מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טיב טעם: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "טיב טעם: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רמי לוי: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "רמי לוי: חיפוש מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "רמי לוי: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "רמי לוי: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AM:PM: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "AM:PM: חיפוש מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AM:PM: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "AM:PM: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קרפור: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "קרפור: קובץ מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "קרפור: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "קרפור: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שופרסל הרצליה: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "שופרסל הרצליה: קובץ מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "שופרסל הרצליה: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "שופרסל הרצליה: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טיב טעם הרצליה: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "טיב טעם הרצליה: חיפוש מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "טיב טעם הרצליה: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "טיב טעם הרצליה: מבצעים, סטטוס נכשל",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטופ מרקט: מבצעים, סטטוס עובד": {
+      "main": [
+        [
+          {
+            "node": "סטופ מרקט: חיפוש מבצעים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "סטופ מרקט: מבצעים נכשלו": {
+      "main": [
+        [
+          {
+            "node": "סטופ מרקט: מבצעים, סטטוס נכשל",
             "type": "main",
             "index": 0
           }

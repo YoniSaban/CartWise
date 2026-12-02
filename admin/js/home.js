@@ -4,6 +4,7 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=3";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
+import { agentViews } from "./control-room.js?v=1";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
 const KIND = {
@@ -15,7 +16,7 @@ const KIND = {
 };
 
 // ---------- פס התראות ----------
-function buildAlerts(cat, d) {
+function buildAlerts(cat, d, agents) {
   const list = [];
   for (const b of d.branches) {
     if (b.status === "failed") {
@@ -35,6 +36,13 @@ function buildAlerts(cat, d) {
   }
   if (d.review_high > 0) {
     list.push({ type: "error", label: "סוקר הקוד:", text: `${d.review_high} ממצאים חמורים פתוחים`, href: "#agents", link: "לחדר הבקרה" });
+  }
+  // סוכן שנכשל, מחדר הבקרה (מיילסטון 25). אם admin_agents לא ענה, הבית ממשיך בלי השורה הזו
+  if (agents) {
+    for (const v of agentViews(agents, cat)) {
+      if (v.state !== "failed") continue;
+      list.push({ type: "error", label: "סוכן נכשל:", text: `${v.agent.name}${v.message ? `. ${v.message}` : ""}`, href: `#agents/${v.agent.id}`, link: "לחדר הבקרה" });
+    }
   }
   if (d.pending.recalls > 0) {
     list.push({ type: "warning", label: "ריקול חדש:", text: `${d.pending.recalls} ממתינים לאישור`, href: "#approvals/recalls", link: "לאישורים" });
@@ -237,10 +245,13 @@ function buildReport(d) {
 
 export async function render(body, { setSub }) {
   const cat = await loadCatalog();
-  const d = await rpc("admin_home", { p_chains: cat.chainIds });
+  const [d, agents] = await Promise.all([
+    rpc("admin_home", { p_chains: cat.chainIds }),
+    rpc("admin_agents").catch(() => null),
+  ]);
   setSub(`${new Date().toLocaleDateString("he-IL", { weekday: "long", day: "numeric", month: "numeric" })} · נטען ב-${timeNow()}`);
   body.replaceChildren(
-    ...[buildAlerts(cat, d), buildCards(cat, d), h("div", { class: "adm-columns" }, buildQueue(cat, d), buildReport(d))].filter(Boolean),
+    ...[buildAlerts(cat, d, agents), buildCards(cat, d), h("div", { class: "adm-columns" }, buildQueue(cat, d), buildReport(d))].filter(Boolean),
   );
   setPendingBadge(d.pending.total);
   return { pending: d.pending.total };

@@ -1,4 +1,4 @@
--- מיילסטון 22: מצב הסניפים ומסך הבית של הדשבורד
+-- מיילסטונים 22 ו-25: מצב הסניפים, מסך הבית וחדר הבקרה של הדשבורד (agent_status ו-admin_agents בסוף הקובץ)
 -- branch_runs: כל ריצה של ענף סניף ב-n8n נרשמת כאן, בהצלחה ובכשל, כדי שהדשבורד ידע שסניף נכשל ולמה.
 -- admin_home() ו-admin_branches(): קריאה מרוכזת למסך הבית ולמסך המחירים. בודקות מנהל בשורה הראשונה.
 -- agent_morning_report(): הגרסה האחרונה (קודם ב-expansion.sql), ועוד מספר הממתינים בשדה pending.
@@ -422,3 +422,172 @@ $$;
 
 revoke execute on function public.agent_morning_report() from public, anon, authenticated;
 grant execute on function public.agent_morning_report() to service_role;
+
+-- =====================================================================
+-- מיילסטון 25: חדר הבקרה
+-- agent_status: שורה אחת לכל סוכן, המצב הנוכחי. n8n ו-.agency/cloud.py כותבים דרך agent_status_set() עם המפתח הסודי.
+-- admin_agents(): המצב, 5 הריצות האחרונות והממצאים הפתוחים של כל סוכן, למסך חדר הבקרה ולפס ההתראות בבית.
+-- =====================================================================
+
+-- ---------- agent_status ----------
+create table if not exists public.agent_status (
+  agent text primary key check (agent in
+    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion')),
+  state text not null check (state in ('working', 'done', 'failed', 'idle')),
+  task text check (char_length(task) <= 200),
+  progress numeric check (progress between 0 and 1),
+  message text check (char_length(message) <= 300),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.agent_status enable row level security;
+revoke all on public.agent_status from anon, authenticated;
+
+comment on table public.agent_status is 'המצב הנוכחי של כל סוכן לחדר הבקרה בדשבורד (מיילסטון 25). נכתבת רק דרך agent_status_set()';
+
+-- n8n ו-.agency/cloud.py קוראים לזה בתחילת ובסוף כל סוכן, עם המפתח הסודי
+create or replace function public.agent_status_set(
+  p_agent text, p_state text, p_task text default null, p_progress numeric default null, p_message text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_agent is null or p_agent not in
+     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion') then
+    raise exception 'bad agent';
+  end if;
+  if p_state is null or p_state not in ('working', 'done', 'failed', 'idle') then
+    raise exception 'bad state';
+  end if;
+  insert into public.agent_status (agent, state, task, progress, message, updated_at)
+  values (p_agent, p_state,
+          left(nullif(trim(p_task), ''), 200),
+          least(greatest(p_progress, 0), 1),
+          left(nullif(trim(p_message), ''), 300),
+          now())
+  on conflict (agent) do update set
+    state = excluded.state, task = excluded.task, progress = excluded.progress,
+    message = excluded.message, updated_at = excluded.updated_at;
+end;
+$$;
+
+revoke all on function public.agent_status_set(text, text, text, numeric, text) from public, anon, authenticated;
+grant execute on function public.agent_status_set(text, text, text, numeric, text) to service_role;
+
+-- ---------- admin_agents: מסך חדר הבקרה ----------
+create or replace function public.admin_agents()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_today date := (now() at time zone 'Asia/Jerusalem')::date;
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+
+  return jsonb_build_object(
+    'now', now(),
+    'status', coalesce((
+      select jsonb_object_agg(s.agent, jsonb_build_object(
+        'state', s.state, 'task', s.task, 'progress', s.progress,
+        'message', s.message, 'updated_at', s.updated_at))
+      from public.agent_status s
+    ), '{}'::jsonb),
+    -- מבצעים היום: הריצה של כל סניף (אחת ליום לכל סניף)
+    'promos_today', coalesce((
+      select jsonb_agg(jsonb_build_object('chain_id', r.chain_id, 'ok', r.ok, 'promos', r.promos,
+                                          'error', r.error, 'at', r.created_at) order by r.created_at)
+      from public.promo_runs r where r.run_day = v_today
+    ), '[]'::jsonb),
+    'runs', jsonb_build_object(
+      -- לקהילה אין טבלת ריצות: כמה נבדקו בכל יום, 5 הימים האחרונים
+      'community', coalesce((
+        select jsonb_agg(jsonb_build_object('day', d.day, 'reports', d.reports, 'requests', d.requests) order by d.day desc)
+        from (
+          select x.day, sum(x.reports)::int as reports, sum(x.requests)::int as requests
+          from (
+            select (r.agent_checked_at at time zone 'Asia/Jerusalem')::date as day, 1 as reports, 0 as requests
+            from public.price_reports r where r.agent_checked_at is not null
+            union all
+            select (q.agent_checked_at at time zone 'Asia/Jerusalem')::date, 0, 1
+            from public.product_requests q where q.agent_checked_at is not null
+          ) x
+          group by x.day order by x.day desc limit 5
+        ) d
+      ), '[]'::jsonb),
+      'promos', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('chain_id', r.chain_id, 'ok', r.ok, 'promos', r.promos,
+                                    'new_promos', r.new_promos, 'error', r.error, 'at', r.created_at) as x
+          from public.promo_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'product_match', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          -- summary.failed: הודעת שגיאה (טקסט) כשנכשל, אחרת חסר
+          select jsonb_build_object('ok', coalesce(r.summary -> 'failed', 'false'::jsonb) in ('false'::jsonb, 'null'::jsonb, '""'::jsonb),
+                                    'gemini_ok', r.gemini_ok, 'summary', r.summary, 'at', r.created_at) as x
+          from public.product_match_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'catalog', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', r.ok, 'summary', r.summary, 'at', r.created_at) as x
+          from public.catalog_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'recalls', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', r.google_ok, 'gemini_ok', r.gemini_ok, 'summary', r.summary, 'at', r.created_at) as x
+          from public.recall_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'expansion', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', true, 'gemini_ok', r.gemini_ok, 'summary', r.summary, 'at', r.created_at) as x
+          from public.expansion_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'quality', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', true, 'findings', r.findings, 'summary', r.summary, 'at', r.run_at) as x
+          from public.quality_runs r order by r.run_at desc limit 5) q
+      ), '[]'::jsonb),
+      'review', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', not r.blocked, 'findings', r.findings, 'blocked', r.blocked,
+                                    'summary', r.summary, 'at', r.run_at) as x
+          from public.review_runs r order by r.run_at desc limit 5) q
+      ), '[]'::jsonb)
+    ),
+    -- ממצאים פתוחים: סבתא, סוקר הקוד (עד 10, החמורים קודם), והמלצות ההתרחבות מהריצה האחרונה
+    'findings', jsonb_build_object(
+      'quality', coalesce((
+        select jsonb_agg(x) from (
+          select jsonb_build_object('severity', f.severity, 'where', f.screen, 'text', f.text) as x
+          from public.quality_findings f where f.status = 'open'
+          order by case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
+          limit 10) q
+      ), '[]'::jsonb),
+      'review', coalesce((
+        select jsonb_agg(x) from (
+          select jsonb_build_object('severity', f.severity,
+                                    'where', f.file || coalesce(':' || f.line, ''), 'text', f.text) as x
+          from public.review_findings f where f.status = 'open'
+          order by case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
+          limit 10) q
+      ), '[]'::jsonb),
+      'expansion', coalesce((
+        select jsonb_agg(jsonb_build_object('kind', s.kind, 'rank', s.rank, 'name', s.name) order by s.kind, s.rank)
+        from public.expansion_suggestions s
+        where s.status = 'suggested'
+          and s.run_id = (select max(r.id) from public.expansion_runs r)
+      ), '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
+revoke all on function public.admin_agents() from public, anon;
+grant execute on function public.admin_agents() to authenticated;
