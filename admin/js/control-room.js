@@ -8,6 +8,7 @@ import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
 const TZ = "Asia/Jerusalem";
 // סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהמחשב כבה)
 const STALE_MS = 2 * 60 * 60 * 1000;
+const PHONE = window.matchMedia("(max-width: 767px)");
 
 export const AGENTS = [
   { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
@@ -294,6 +295,10 @@ export async function render(target, { setSub, sub = "" }) {
     wrap.querySelector(".adm-drawer")?.remove();
     wrap.classList.toggle("has-drawer", !!openId);
     if (openId) wrap.append(drawer(views.find((v) => v.agent.id === openId), d, cat));
+    // בטלפון הפאנל מכסה את כל המסך: מה שמאחוריו לא נגיש למקלדת ולקורא מסך עד שנסגר
+    const full = !!openId && PHONE.matches;
+    wrap.querySelector(".adm-drawer")?.setAttribute("aria-modal", String(full));
+    for (const el of [stage, ...document.querySelectorAll(".adm-topbar, .adm-bottomnav, .adm-sidenav, .adm-head")]) el.inert = full;
   };
 
   // פתיחה וסגירה בלי לטעון את המסך מחדש: הכתובת מתעדכנת עם pushState (לא מפעיל hashchange)
@@ -327,6 +332,13 @@ export async function render(target, { setSub, sub = "" }) {
       close();
     }
   });
+
+  // יציאה מהמסך (למשל "חזרה" בדפדפן) כשהפאנל פתוח בטלפון: הניווט חוזר להיות נגיש
+  window.addEventListener(
+    "hashchange",
+    () => document.querySelectorAll(".adm-topbar, .adm-bottomnav, .adm-sidenav, .adm-head").forEach((el) => (el.inert = false)),
+    { once: true },
+  );
 
   paint();
   target.append(wrap);
