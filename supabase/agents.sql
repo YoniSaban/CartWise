@@ -244,76 +244,8 @@ $$;
 revoke execute on function public.agent_community_save(jsonb) from public, anon, authenticated;
 grant execute on function public.agent_community_save(jsonb) to service_role;
 
--- ---------- נתוני דוח הבוקר ----------
--- כל האירועים הפתוחים, עם הפרטים של השורה שהם מדברים עליה, ומספר הבקשות הממתינות שהסוכן עוד לא בדק.
-create or replace function public.agent_morning_report()
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'events', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', e.id, 'agent', e.agent, 'kind', e.kind, 'title', e.title,
-        'ref_table', e.ref_table, 'ref_id', e.ref_id,
-        'created_at', e.created_at, 'reported_at', e.reported_at,
-        'detail', case e.ref_table
-          when 'price_reports' then (
-            select jsonb_build_object(
-              'barcode', r.barcode, 'chain_id', r.chain_id, 'price', r.price,
-              'official_price', r.official_price, 'advice', r.agent_advice, 'reason', r.agent_reason,
-              'priority', r.agent_priority, 'duplicate_of', r.duplicate_of, 'created_at', r.created_at)
-            from public.price_reports r where r.id = e.ref_id)
-          when 'product_requests' then (
-            select jsonb_build_object(
-              'name', q.name, 'advice', q.agent_advice, 'reason', q.agent_reason,
-              'priority', q.agent_priority, 'duplicate_of', q.duplicate_of, 'created_at', q.created_at,
-              'duplicate_name', (select d.name from public.product_requests d where d.id = q.duplicate_of),
-              'votes', (select count(*) from public.request_votes v where v.request_id = q.id))
-            from public.product_requests q where q.id = e.ref_id)
-        end
-      ) order by e.created_at)
-      from public.agent_events e
-      where e.handled_at is null
-    ), '[]'::jsonb),
-    'unchecked_requests', (
-      select count(*) from public.product_requests where status = 'pending' and agent_checked_at is null
-    ),
-    'unchecked_reports', (
-      select count(*) from public.price_reports where status = 'pending' and agent_checked_at is null
-    )
-  );
-$$;
+-- ---------- agent_morning_report: עבר ל-morning-report.sql ----------
+-- הגרסה היחידה של הפונקציה נמצאת ב-supabase/morning-report.sql, כדי שהרצה של קובץ ישן לא תדרוס את הגרסה החדשה.
 
-revoke execute on function public.agent_morning_report() from public, anon, authenticated;
-grant execute on function public.agent_morning_report() to service_role;
-
--- ---------- הדוח נשלח ----------
--- כל האירועים שבדוח מסומנים שדווחו. אירוע info (לידיעה) נחשב מטופל אחרי שדווח פעם אחת.
--- אירוע על דיווח או בקשה שנמחקו (מחיקת חשבון) נסגר.
-create or replace function public.agent_report_sent(p_ids bigint[])
-returns integer
-language sql
-security definer
-set search_path = ''
-as $$
-  update public.agent_events e set handled_at = now()
-    where e.handled_at is null and (
-      (e.ref_table = 'price_reports' and not exists (select 1 from public.price_reports r where r.id = e.ref_id))
-      or (e.ref_table = 'product_requests' and not exists (select 1 from public.product_requests q where q.id = e.ref_id))
-    );
-
-  with u as (
-    update public.agent_events
-      set reported_at = coalesce(reported_at, now()),
-          handled_at = case when kind = 'info' then now() else handled_at end
-      where id = any (p_ids)
-      returning 1
-  )
-  select count(*)::integer from u;
-$$;
-
-revoke execute on function public.agent_report_sent(bigint[]) from public, anon, authenticated;
-grant execute on function public.agent_report_sent(bigint[]) to service_role;
+-- ---------- agent_report_sent: עבר ל-morning-report.sql ----------
+-- הגרסה היחידה של הפונקציה נמצאת ב-supabase/morning-report.sql, כדי שהרצה של קובץ ישן לא תדרוס את הגרסה החדשה.

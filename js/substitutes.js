@@ -1,6 +1,7 @@
 // קריאה ל-/api/substitutes, ואז השם והמחיר של כל חלופה מ-Supabase.
 // המחיר מגיע רק מ-chain_items, אף פעם לא מהמודל.
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, FUNCTION_URL } from "./config.js?v=11";
+import { splitUnavailable } from "./compare.js?v=18";
 
 // pairs: [{ chain_id, barcode }]. מחזיר [{ chain_id, barcode, suggested_item_code, reason, error? }]
 async function requestSubstitutes(pairs) {
@@ -18,7 +19,7 @@ async function requestSubstitutes(pairs) {
 
 async function fetchItems(chainId, codes) {
   const params = new URLSearchParams({
-    select: "chain_id,item_code,item_name,price,quantity,unit",
+    select: "chain_id,item_code,item_name,price,quantity,unit,loaded_at",
     chain_id: `eq.${chainId}`,
     item_code: `in.(${codes.join(",")})`,
   });
@@ -30,8 +31,9 @@ async function fetchItems(chainId, codes) {
 }
 
 // מחזיר Map "chain:barcode" -> { chain_id, barcode, item: { item_code, item_name, price, quantity, unit } | null, reason, error }
-// חלופה שאין לה מחיר ב-chain_items נחשבת "אין חלופה".
-export async function findSubstitutes(pairs) {
+// חלופה שאין לה מחיר ב-chain_items נחשבת "אין חלופה", וגם חלופה שהרשת הפסיקה למכור (מחיר ישן).
+// updates: Map chain_id -> loaded_at האחרון של הרשת (fetchChainUpdates)
+export async function findSubstitutes(pairs, updates = new Map()) {
   const results = await requestSubstitutes(pairs);
 
   const codesByChain = new Map();
@@ -43,7 +45,8 @@ export async function findSubstitutes(pairs) {
   const items = new Map();
   await Promise.all(
     [...codesByChain].map(async ([chainId, codes]) => {
-      for (const row of await fetchItems(chainId, [...new Set(codes)])) {
+      const { fresh } = splitUnavailable(await fetchItems(chainId, [...new Set(codes)]), updates);
+      for (const row of fresh) {
         if (row.price != null) items.set(`${chainId}:${row.item_code}`, row);
       }
     })

@@ -54,15 +54,15 @@ function parsePromos(xml, catalog, shelf, now) {
       const price = num(tag(it, 'DiscountedPrice'));
       const rate = num(tag(it, 'DiscountRate'));
       let row = null;
-      // 3: מחיר ליחידה. 1 ו-10: המחיר ל-min יחידות. 2: אחוז הנחה על כל יחידה
+      // 3: מחיר ליחידה. 1 ו-10: המחיר ל-min יחידות. 2: אחוז הנחה על האחרונה בכל קבוצה של min יחידות (כמו באתר)
       if (rt === '3' && price > 0) row = { kind: 'unit', bundle_price: price, unitPrice: price };
       else if ((rt === '1' || rt === '10') && price > 0 && min > 1) row = { kind: 'bundle', bundle_price: price, unitPrice: price / min };
       else if ((rt === '1' || rt === '10') && price > 0) row = { kind: 'unit', bundle_price: price, unitPrice: price };
       else if (rt === '2' && rate > 0 && rate < 100) row = { kind: 'percent', discount_rate: rate, unitPrice: null };
       if (!row) { skipped.unknown++; continue; }
-      // מחיר חשוד: גבוה ממחיר המדף, או נמוך מ-20% ממנו
+      // מחיר חשוד: גבוה ממחיר המדף, או נמוך מ-20% ממנו. במבצע אחוז: המחיר הממוצע ליחידה בקבוצה
       const sh = shelf.get(code);
-      const unit = row.kind === 'percent' ? sh * (1 - rate / 100) : row.unitPrice;
+      const unit = row.kind === 'percent' ? sh * (1 - rate / 100 / min) : row.unitPrice;
       if (sh > 0 && (unit >= sh || unit < sh * 0.2)) {
         skipped.suspicious++;
         suspicious.push({ item_code: code, barcode: catalog.get(code).barcode, shelf: sh, promo: Math.round(unit * 100) / 100, description });
@@ -70,7 +70,7 @@ function parsePromos(xml, catalog, shelf, now) {
       }
       if (!(sh > 0)) { skipped.unknown++; continue; } // אין מחיר מדף להשוואה: לא מציגים
       rows.push({
-        promo_id: id, item_code: code, description, kind: row.kind, min_qty: row.kind === 'percent' && rt === '2' ? 1 : min,
+        promo_id: id, item_code: code, description, kind: row.kind, min_qty: min,
         bundle_price: row.bundle_price ?? null, discount_rate: row.discount_rate ?? null, max_qty: max,
         club_only: clubOnly, starts_at: start ? start.toISOString() : null, ends_at: end ? end.toISOString() : null,
       });

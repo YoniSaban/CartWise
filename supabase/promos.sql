@@ -159,54 +159,5 @@ $$;
 revoke execute on function public.promo_failed(text, text) from public, anon, authenticated;
 grant execute on function public.promo_failed(text, text) to service_role;
 
--- ---------- דוח הבוקר: גם הפרטים של ריצות המבצעים ----------
--- אותה פונקציה ממיילסטון 13, עם המקרה promo_runs
-create or replace function public.agent_morning_report()
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'events', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', e.id, 'agent', e.agent, 'kind', e.kind, 'title', e.title,
-        'ref_table', e.ref_table, 'ref_id', e.ref_id,
-        'created_at', e.created_at, 'reported_at', e.reported_at,
-        'detail', case e.ref_table
-          when 'price_reports' then (
-            select jsonb_build_object(
-              'barcode', r.barcode, 'chain_id', r.chain_id, 'price', r.price,
-              'official_price', r.official_price, 'advice', r.agent_advice, 'reason', r.agent_reason,
-              'priority', r.agent_priority, 'duplicate_of', r.duplicate_of, 'created_at', r.created_at)
-            from public.price_reports r where r.id = e.ref_id)
-          when 'product_requests' then (
-            select jsonb_build_object(
-              'name', q.name, 'advice', q.agent_advice, 'reason', q.agent_reason,
-              'priority', q.agent_priority, 'duplicate_of', q.duplicate_of, 'created_at', q.created_at,
-              'duplicate_name', (select d.name from public.product_requests d where d.id = q.duplicate_of),
-              'votes', (select count(*) from public.request_votes v where v.request_id = q.id))
-            from public.product_requests q where q.id = e.ref_id)
-          when 'promo_runs' then (
-            select jsonb_build_object(
-              'chain_id', pr.chain_id, 'run_day', pr.run_day, 'ok', pr.ok, 'promos', pr.promos,
-              'new_promos', pr.new_promos, 'club', pr.club, 'skipped', pr.skipped,
-              'suspicious', pr.suspicious, 'error', pr.error)
-            from public.promo_runs pr where pr.id = e.ref_id)
-        end
-      ) order by e.created_at)
-      from public.agent_events e
-      where e.handled_at is null
-    ), '[]'::jsonb),
-    'unchecked_requests', (
-      select count(*) from public.product_requests where status = 'pending' and agent_checked_at is null
-    ),
-    'unchecked_reports', (
-      select count(*) from public.price_reports where status = 'pending' and agent_checked_at is null
-    )
-  );
-$$;
-
-revoke execute on function public.agent_morning_report() from public, anon, authenticated;
-grant execute on function public.agent_morning_report() to service_role;
+-- ---------- agent_morning_report: עבר ל-morning-report.sql ----------
+-- הגרסה היחידה של הפונקציה נמצאת ב-supabase/morning-report.sql, כדי שהרצה של קובץ ישן לא תדרוס את הגרסה החדשה.

@@ -2,7 +2,7 @@
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=18";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
-import { findSubstitutes } from "./substitutes.js?v=12";
+import { findSubstitutes } from "./substitutes.js?v=13";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=3";
 
@@ -849,7 +849,7 @@ async function compare() {
   // למוצרים במשקל אין חלופות בגרסה הזו: הם לא נשלחים לבדיקה, והכרטיס שלהם "חסר ברשת"
   const ask = subsPairs.filter(({ barcode }) => byBarcode.get(barcode).unit !== "kg");
   try {
-    if (ask.length) suggestions = await findSubstitutes(ask.map(({ chain, barcode }) => ({ chain_id: chain.chain_id, barcode })));
+    if (ask.length) suggestions = await findSubstitutes(ask.map(({ chain, barcode }) => ({ chain_id: chain.chain_id, barcode })), lastUpdates);
     $("subs-status").textContent = "";
   } catch (err) {
     $("subs-status").textContent = err.rateLimited

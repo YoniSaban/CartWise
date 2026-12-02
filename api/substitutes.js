@@ -78,7 +78,24 @@ function codeIn(chainId, product) {
   return product.chain_codes?.[chainById.get(chainId)?.codes_from ?? chainId] ?? product.barcode;
 }
 
-// המטמון: תשובות קודמות, כל עוד החלופה עדיין קיימת ברשת
+// מוצר שהרשת הפסיקה למכור: השורה שלו ישנה ביותר מ-12 שעות מהעדכון האחרון של הרשת
+// (אותו כלל כמו splitUnavailable ב-js/compare.js). שורה כזו לא נחשבת חלופה.
+const UNAVAILABLE_GAP_MS = 12 * 60 * 60 * 1000;
+const FRESH_TTL_MS = 5 * 60 * 1000;
+const freshCache = new Map();
+
+// מתי מתחילות השורות העדכניות של הרשת (ISO), או null אם אין לה שורות. נשמר בזיכרון 5 דקות
+async function freshSince(chainId) {
+  const memo = freshCache.get(chainId);
+  if (memo && Date.now() - memo.at < FRESH_TTL_MS) return memo.since;
+  const [row] = await supabase(`chain_items?select=loaded_at&chain_id=eq.${chainId}&order=loaded_at.desc&limit=1`);
+  const since = row?.loaded_at ? new Date(new Date(row.loaded_at).getTime() - UNAVAILABLE_GAP_MS).toISOString() : null;
+  freshCache.set(chainId, { at: Date.now(), since });
+  return since;
+}
+const freshFilter = (since) => (since ? `&loaded_at=gte.${encodeURIComponent(since)}` : "");
+
+// המטמון: תשובות קודמות, כל עוד החלופה עדיין נמכרת ברשת (התעדכנה בעדכון האחרון שלה)
 async function readCache(pairs) {
   const rows = await supabase(
     `substitutes?select=chain_id,missing_barcode,suggested_item_code,reason` +
@@ -92,7 +109,8 @@ async function readCache(pairs) {
   for (const chainId of new Set(suggested.map((r) => r.chain_id))) {
     const codes = suggested.filter((r) => r.chain_id === chainId).map((r) => r.suggested_item_code);
     const found = await supabase(
-      `chain_items?select=item_code&chain_id=eq.${chainId}&item_code=${encodeURIComponent(inList(codes))}`
+      `chain_items?select=item_code&chain_id=eq.${chainId}&item_code=${encodeURIComponent(inList(codes))}` +
+        freshFilter(await freshSince(chainId))
     );
     for (const f of found) alive.add(key(chainId, f.item_code));
   }
@@ -112,14 +130,15 @@ function sizeNumber(text) {
 }
 
 // מועמדים בקוד: שורות של אותה רשת שהשם שלהן מכיל לפחות מילת מפתח אחת.
-// מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל.
+// מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל, וגם לא מוצר שהרשת הפסיקה למכור.
 async function findCandidates(chainId, product) {
   const original = codeIn(chainId, product);
+  const fresh = freshFilter(await freshSince(chainId));
   const lists = await Promise.all(
     product.keywords.map((word) =>
       supabase(
         `chain_items?select=item_code,item_name,manufacturer,quantity,unit` +
-          `&chain_id=eq.${chainId}&item_name=${encodeURIComponent(`ilike.*${word}*`)}&limit=300`
+          `&chain_id=eq.${chainId}&item_name=${encodeURIComponent(`ilike.*${word}*`)}${fresh}&limit=300`
       )
     )
   );
