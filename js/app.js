@@ -4,7 +4,7 @@ import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPro
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
 import { findSubstitutes } from "./substitutes.js?v=13";
 import * as auth from "./auth.js?v=1";
-import * as community from "./community.js?v=3";
+import * as community from "./community.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 
