@@ -3,7 +3,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, money, num, statusTag, timeNow } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=1";
+import { promoCheck } from "./promo-check.js?v=2";
 
 export const STATUS = {
   updated: { kind: "ok", text: "✓ עודכן" },

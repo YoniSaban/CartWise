@@ -7723,7 +7723,8 @@
           "id": "0pIGhmS5OQVO0Avr",
           "name": "Supabase account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
     },
     {
       "id": "m26c",

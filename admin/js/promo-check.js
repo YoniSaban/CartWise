@@ -9,6 +9,13 @@ import { toast } from "./actions.js?v=3";
 const POLL_MS = 30000;
 const OPEN = new Set(["sent", "running"]);
 
+// 09:00 עד 17:55 שעון ישראל: הבדיקה האחרונה של n8n היא ב-17:55
+function inHours() {
+  const [hh, mm] = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Jerusalem", hour: "2-digit", minute: "2-digit", hour12: false }).split(":").map(Number);
+  const m = (hh % 24) * 60 + mm;
+  return m >= 9 * 60 && m < 17 * 60 + 55;
+}
+
 const STATE = {
   sent: { kind: "muted", text: "נשלחה" },
   running: { kind: "info", text: "● רצה" },
@@ -62,11 +69,19 @@ export function promoCheck() {
       cat = cat || (await loadCatalog());
       show(await rpc("admin_promo_status"));
     } catch {
-      status.replaceChildren(h("span", { class: "adm-error" }, "לא הצלחנו לטעון את הסטטוס של הבקשה."));
+      status.replaceChildren(h("span", { class: "adm-error" }, "לא הצלחנו לטעון את הסטטוס של הבקשה. ננסה שוב בעוד חצי דקה."));
+      btn.disabled = false;
+      clearTimeout(timer);
+      timer = setTimeout(refresh, POLL_MS);
     }
   }
 
   btn.addEventListener("click", async () => {
+    // n8n אוסף בקשות רק בין 09:00 ל-18:00. מחוץ לשעות הבקשה הייתה מתבטלת אחרי שעתיים
+    if (!inHours()) {
+      toast("n8n עובד רק בין 09:00 ל-18:00. שלח את הבקשה בשעות האלה.", { error: true });
+      return;
+    }
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
     try {

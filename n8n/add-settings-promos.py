@@ -110,7 +110,10 @@ add({
         'sendBody': True, 'specifyBody': 'json', 'jsonBody': '{}', 'options': {'timeout': 15000},
     },
     'credentials': CREDS,
+    'onError': 'continueRegularOutput',
 })
+# כשל באיסוף (Supabase לא ענה) לא נרשם כהרצה שנכשלה כל 5 דקות: "יש בקשה?" מחזיר [] כשאין id
+nodes[PICK]['onError'] = 'continueRegularOutput'
 add({
     'id': 'm26c', 'name': HAS, 'type': 'n8n-nodes-base.code', 'typeVersion': 2,
     'position': [X + 440, Y],
