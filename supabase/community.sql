@@ -31,7 +31,9 @@ create index if not exists price_reports_approved_idx on public.price_reports (d
 
 alter table public.price_reports enable row level security;
 
--- כולם רואים דיווחים מאושרים ב-3 הימים מהאישור. משתמש מחובר רואה גם את כל שלו
+-- כולם רואים דיווחים מאושרים ב-3 הימים מהאישור. משתמש מחובר רואה גם את כל שלו.
+-- מיילסטון 26: admin-settings.sql מחליף את המדיניות הזו בגרסה שקוראת את התוקף מ-setting('report_valid_days').
+-- אם מריצים שוב את הקובץ הזה, מריצים אחריו גם את admin-settings.sql.
 drop policy if exists "price_reports_read" on public.price_reports;
 create policy "price_reports_read" on public.price_reports
   for select to anon, authenticated
@@ -305,21 +307,4 @@ $$;
 
 revoke execute on function public.my_active_votes() from public, anon;
 grant execute on function public.my_active_votes() to authenticated;
-
--- הדיווחים של המשתמש המחובר, עם הסטטוס (בלי לחשוף user_id בטבלה)
-create or replace function public.my_reports()
-returns table (id bigint, barcode text, chain_id text, price numeric, status text, reject_reason text, created_at timestamptz, decided_at timestamptz)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select id, barcode, chain_id, price, status, reject_reason, created_at, decided_at
-  from public.price_reports
-  where user_id = auth.uid()
-  order by created_at desc
-  limit 50;
-$$;
-
-revoke execute on function public.my_reports() from public, anon;
-grant execute on function public.my_reports() to authenticated;
+-- ---------- my_reports: עבר ל-admin-settings.sql (מיילסטון 26, קורא ספים מ-setting()) ----------

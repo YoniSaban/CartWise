@@ -2,7 +2,7 @@
 -- מריצים פעם אחת ב-SQL Editor של Supabase, אחרי admin.sql ו-admin-status.sql. אפשר להריץ שוב בלי נזק.
 --
 -- כל פונקציית admin_* בודקת בשורה הראשונה שהמחובר מנהל (is_admin()), ונכשלת אם לא.
--- המינימום של סל אוטומטי (20) קבוע כאן עד מיילסטון 26.
+-- admin_auto_baskets() עבר ל-admin-settings.sql (מיילסטון 26): המינימום של סל אוטומטי נקרא מ-setting().
 
 -- ---------- הדלי של התמונות ----------
 -- פרטי. רק JPG, עד 2MB (גם השרת בודק, לא רק הדפדפן). שם הקובץ: <ברקוד>.jpg
@@ -86,45 +86,7 @@ $$;
 revoke execute on function public.admin_to_add() from public, anon;
 grant execute on function public.admin_to_add() to authenticated;
 
--- ---------- admin_auto_baskets: הסל של כל עיר ----------
-create or replace function public.admin_auto_baskets()
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_cities jsonb;
-begin
-  if not public.is_admin() then
-    raise exception 'not_admin' using errcode = '42501';
-  end if;
-
-  select jsonb_agg(jsonb_build_object(
-      'city', c.city,
-      'branches', c.branches,
-      'items', coalesce(a.items, 0),
-      'built_at', a.built_at,
-      'products', coalesce((
-        select jsonb_agg(jsonb_build_object(
-            'barcode', b.barcode, 'name', k.name, 'position', b.position,
-            'chains_found', b.chains_found, 'chains_total', b.chains_total)
-          order by b.position)
-        from public.auto_basket b
-        left join public.auto_basket_candidates k on k.barcode = b.barcode
-        where b.city = c.city), '[]'::jsonb))
-    order by c.city) into v_cities
-  from (select city, count(*) as branches from public.auto_basket_branches group by city) c
-  left join (select city, count(*) as items, max(built_at) as built_at from public.auto_basket group by city) a
-    on a.city = c.city;
-
-  return jsonb_build_object('min', 20, 'cities', coalesce(v_cities, '[]'::jsonb));
-end;
-$$;
-
-revoke execute on function public.admin_auto_baskets() from public, anon;
-grant execute on function public.admin_auto_baskets() to authenticated;
+-- ---------- admin_auto_baskets: עבר ל-admin-settings.sql (מיילסטון 26, קורא ספים מ-setting()) ----------
 
 -- ---------- admin_usage: משתמשים וחיסכון ----------
 -- רק מספרים מצטברים. בלי שם, מייל או מזהה של משתמש.

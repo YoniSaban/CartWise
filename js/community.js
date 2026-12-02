@@ -25,7 +25,7 @@ async function call(path, { method = "GET", body, auth = false, prefer } = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-// דיווחים מאושרים ובתוקף (3 ימים מהאישור) ברשתות האלה. Map "chain_id:barcode" -> מחיר בשקלים
+// דיווחים מאושרים ובתוקף (לפי ההגדרות, ברירת מחדל 3 ימים מהאישור. ה-RLS מסנן) ברשתות האלה. Map "chain_id:barcode" -> מחיר בשקלים
 export async function fetchApprovedReports(chainIds) {
   const params = new URLSearchParams({
     select: "barcode,chain_id,price,decided_at",

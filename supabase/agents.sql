@@ -145,55 +145,7 @@ create trigger product_requests_merge
   after update on public.product_requests
   for each row execute function public.merge_request_votes();
 
--- ---------- קלט לסוכן מנהל הקהילה ----------
--- כל הדיווחים הממתינים, דיווחים מאושרים מ-3 הימים האחרונים, הבקשות, והוספות לסל מ-7 הימים האחרונים.
--- במקום user_id: קוד קצר (reporter) שמספיק כדי לספור מדווחים שונים, בלי לחשוף מי הם.
-create or replace function public.agent_community_input()
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select jsonb_build_object(
-    'reports', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', r.id, 'barcode', r.barcode, 'chain_id', r.chain_id, 'price', r.price,
-        'official_price', r.official_price, 'status', r.status, 'created_at', r.created_at,
-        'decided_at', r.decided_at, 'checked', r.agent_checked_at is not null,
-        'reporter', left(md5(r.user_id::text), 10),
-        'current_price', ci.price, 'current_price_per_kg', ci.price_per_kg
-      ) order by r.id)
-      from public.price_reports r
-      left join lateral (
-        select c.price, c.price_per_kg from public.chain_items c
-        where c.chain_id = r.chain_id and c.item_code = r.item_code
-        limit 1
-      ) ci on true
-      where r.status = 'pending'
-         or (r.status = 'approved' and r.decided_at > now() - interval '3 days')
-    ), '[]'::jsonb),
-    'requests', coalesce((
-      select jsonb_agg(jsonb_build_object(
-        'id', q.id, 'name', q.name, 'status', q.status, 'checked', q.agent_checked_at is not null,
-        'votes', (select count(*) from public.request_votes v where v.request_id = q.id)
-      ) order by q.id)
-      from public.product_requests q
-      where q.status in ('pending', 'approved', 'added')
-    ), '[]'::jsonb),
-    'adds', coalesce((
-      select jsonb_object_agg(barcode, n)
-      from (
-        select barcode, count(*) as n from public.basket_adds
-        where created_at > now() - interval '7 days'
-        group by barcode
-      ) a
-    ), '{}'::jsonb)
-  );
-$$;
-
-revoke execute on function public.agent_community_input() from public, anon, authenticated;
-grant execute on function public.agent_community_input() to service_role;
+-- ---------- agent_community_input: עבר ל-admin-settings.sql (מיילסטון 26, קורא ספים מ-setting()) ----------
 
 -- ---------- שמירת ההמלצות ----------
 -- p = {"reports": [...], "requests": [...]}, ולכל שורה: id, advice, reason, priority, duplicate_of, title.

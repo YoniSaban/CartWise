@@ -1196,7 +1196,6 @@ async function undoFromMenu() {
 // ---- קהילה: "מצאתי זול יותר", בקשות מוצרים והצבעה ----
 
 const STATUS_TEXT = { pending: "ממתין לאישור", approved: "מאושר", rejected: "לא אושר", added: "נוסף לקטלוג 🎉", expired: "פג תוקף" };
-const REPORT_DAYS = 3;
 
 function chainById(id) {
   return allChains.find((c) => c.chain_id === id);
@@ -1477,8 +1476,8 @@ async function toggleVote(btn, statusId, reload) {
 
 // --- הדיווחים והבקשות שלי (מתפריט הפרופיל) ---
 
+// דיווח מאושר שעבר את התוקף (בהגדרות הדשבורד, ברירת מחדל 3 ימים) מגיע מ-my_reports() עם הסטטוס expired
 function reportStatus(r) {
-  if (r.status === "approved" && Date.now() - new Date(r.decided_at) > REPORT_DAYS * 864e5) return STATUS_TEXT.expired;
   return STATUS_TEXT[r.status] || r.status;
 }
 

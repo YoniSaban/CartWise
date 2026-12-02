@@ -4,6 +4,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
+import { promoCheck } from "./promo-check.js?v=1";
 
 const TZ = "Asia/Jerusalem";
 // סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהמחשב כבה)
@@ -12,9 +13,9 @@ const PHONE = window.matchMedia("(max-width: 767px)");
 
 export const AGENTS = [
   { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
-  { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
+  { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
   { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },
-  { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד 10 ממתינים.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
+  { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
   { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },
   { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-09:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "daily", approvals: "#approvals/recalls" },
   { id: "review", name: "סוקר הקוד", desc: "סוקר את השינויים בשיחה עם Claude, לפני כל דחיפה של קוד.", plan: "code" },
@@ -267,6 +268,9 @@ function drawer(v, d, cat) {
       runs.length ? h("ul", { class: "adm-runs" }, runs.map((r) => runLine(a.id, r, cat))) : h("p", { class: "adm-muted" }, "עוד אין ריצות."),
     ),
     findingsList(a.id, d),
+    a.id === "promos"
+      ? h("section", { class: "adm-drawer__section", "aria-labelledby": "drawer-promo" }, h("h3", { class: "adm-drawer__h", id: "drawer-promo" }, "בדיקה ידנית"), promoCheck())
+      : null,
     h(
       "div",
       { class: "adm-drawer__actions" },

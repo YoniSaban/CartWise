@@ -1,8 +1,9 @@
-// מסך מחירים וסניפים: טבלת 9 הסניפים, ושינויי המחיר מעל 10% בעדכון האחרון של כל סניף.
-// הנתונים מ-admin_branches(), עם הברקודים של הקטלוג לכל סניף (catalog.js).
+// מסך מחירים וסניפים: "מבצעים: בדיקה ידנית", טבלת 9 הסניפים, ושינויי המחיר מעל הסף בעדכון האחרון של כל סניף.
+// הנתונים מ-admin_branches(), עם הברקודים של הקטלוג לכל סניף (catalog.js). הסף מההגדרות (מיילסטון 26), ברירת מחדל 10%.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, money, num, statusTag, timeNow } from "./ui.js?v=1";
+import { promoCheck } from "./promo-check.js?v=1";
 
 export const STATUS = {
   updated: { kind: "ok", text: "✓ עודכן" },
@@ -46,8 +47,8 @@ function branchesTable(cat, branches) {
   );
 }
 
-function changesTable(cat, changes) {
-  if (!changes.length) return h("p", { class: "cw-notice" }, "אין שינויי מחיר מעל 10% בעדכון האחרון.");
+function changesTable(cat, changes, pct) {
+  if (!changes.length) return h("p", { class: "cw-notice" }, `אין שינויי מחיר מעל ${pct}% בעדכון האחרון.`);
   const rows = changes.map((x, i) => {
     const p = cat.product(x.chain_id, x.item_code);
     const name = p ? `${p.name}${p.size ? ` ${p.size}` : ""}` : x.item_name || x.item_code;
@@ -70,7 +71,7 @@ function changesTable(cat, changes) {
   return h(
     "table",
     { class: "adm-table" },
-    h("caption", { class: "adm-sr" }, "שינויי מחיר מעל 10%"),
+    h("caption", { class: "adm-sr" }, `שינויי מחיר מעל ${pct}%`),
     h("thead", {}, h("tr", {}, ...["מס'", "מוצר", "סניף", "מחיר קודם", "מחיר חדש", "שינוי"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", {}, rows),
   );
@@ -81,10 +82,17 @@ export async function render(body, { setSub }) {
   const data = await rpc("admin_branches", { p_codes: cat.codes });
   const branches = data.branches || [];
   const changes = data.changes || [];
+  const pct = Number(data.pct ?? 10);
   const updated = branches.filter((b) => b.status === "updated").length;
   setSub(`${updated} מתוך ${cat.chains.length} עודכנו היום · נטען ב-${timeNow()}`);
 
   body.replaceChildren(
+    h(
+      "section",
+      { class: "adm-section", "aria-labelledby": "sec-promo" },
+      h("h2", { id: "sec-promo", class: "adm-sr" }, "בדיקת מבצעים"),
+      promoCheck(),
+    ),
     h(
       "section",
       { class: "adm-section", "aria-labelledby": "sec-branches" },
@@ -94,9 +102,9 @@ export async function render(body, { setSub }) {
     h(
       "section",
       { class: "adm-section", "aria-labelledby": "sec-changes" },
-      h("h2", { id: "sec-changes", class: "adm-section__title" }, `שינויי מחיר מעל 10%${changes.length ? ` (${changes.length})` : ""}`),
-      h("p", { class: "adm-muted adm-section__sub" }, "במוצרי הקטלוג, בעדכון האחרון של כל סניף. אותו חישוב כמו במייל ההתראה."),
-      changes.length ? h("div", { class: "adm-panel" }, changesTable(cat, changes)) : changesTable(cat, changes),
+      h("h2", { id: "sec-changes", class: "adm-section__title" }, `שינויי מחיר מעל ${pct}%${changes.length ? ` (${changes.length})` : ""}`),
+      h("p", { class: "adm-muted adm-section__sub" }, "במוצרי הקטלוג, בעדכון האחרון של כל סניף. אותו חישוב כמו במייל ההתראה. את הסף משנים בהגדרות."),
+      changes.length ? h("div", { class: "adm-panel" }, changesTable(cat, changes, pct)) : changesTable(cat, changes, pct),
     ),
   );
 }
