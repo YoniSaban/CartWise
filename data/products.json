@@ -442,6 +442,85 @@
     "image": "assets/products/7290003643745.jpg?h=7d77aa98"
   },
   {
+    "barcode": "7290100687109",
+    "name": "במבה במילוי קרם נוגט",
+    "size": "60 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "במבה",
+      "נוגט",
+      "חטיף"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290100687109.jpg?h=acd733ca"
+  },
+  {
+    "barcode": "7290000066332",
+    "name": "אפרופו קלאסי",
+    "size": "50 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "אפרופו",
+      "חטיף תירס",
+      "חטיף"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000066332.jpg?h=b58c7aa7"
+  },
+  {
+    "barcode": "80177609",
+    "name": "קינדר שוקולד",
+    "size": "4 יחידות",
+    "category": "מזון יבש",
+    "keywords": [
+      "קינדר",
+      "שוקולד",
+      "אצבעות"
+    ],
+    "manufacturer": "פררו",
+    "image": "assets/products/80177609.jpg?h=0da2475f"
+  },
+  {
+    "barcode": "80052760",
+    "name": "קינדר בואנו",
+    "size": "43 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "קינדר",
+      "בואנו",
+      "שוקולד",
+      "חטיף"
+    ],
+    "manufacturer": "פררו",
+    "image": "assets/products/80052760.jpg?h=3d10fc14"
+  },
+  {
+    "barcode": "7290000461625",
+    "name": "בייגלה שמיניות עם מלח",
+    "size": "400 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "בייגלה",
+      "שמיניות",
+      "חטיף"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000461625.jpg?h=6db19958"
+  },
+  {
+    "barcode": "5000159560511",
+    "name": "סניקרס",
+    "size": "50 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "סניקרס",
+      "שוקולד",
+      "חטיף"
+    ],
+    "manufacturer": "מארס",
+    "image": "assets/products/5000159560511.jpg?h=cee19885"
+  },
+  {
     "barcode": "7290016509786",
     "name": "ג'ל כביסה פרסיל",
     "size": "2.5 ליטר",
@@ -923,6 +1002,19 @@
     "image": "assets/products/7290012884986.jpg?h=7c71bcba"
   },
   {
+    "barcode": "7290000101958",
+    "name": "מנגו חתוך מוקפא",
+    "size": "300 גרם",
+    "category": "ירקות ופירות",
+    "keywords": [
+      "מנגו",
+      "מוקפא",
+      "פירות"
+    ],
+    "manufacturer": "סנפרוסט",
+    "image": "assets/products/7290000101958.jpg?h=1a3743fe"
+  },
+  {
     "barcode": "7290000048185",
     "name": "גבינה לבנה 5%",
     "size": "250 גרם",
@@ -1116,6 +1208,19 @@
     ],
     "manufacturer": "אלפרו",
     "image": "assets/products/5411188543398.jpg?h=6b8f45a2"
+  },
+  {
+    "barcode": "7290110328221",
+    "name": "יוגורט נטול לקטוז 3%",
+    "size": "200 גרם",
+    "category": "ביצים, חלב ומוצריו",
+    "keywords": [
+      "יוגורט",
+      "נטול לקטוז",
+      "לקטוז"
+    ],
+    "manufacturer": "תנובה",
+    "image": "assets/products/7290110328221.jpg?h=771d4838"
   },
   {
     "barcode": "7290005287251",
@@ -1409,5 +1514,18 @@
     ],
     "manufacturer": "טמפו",
     "image": "assets/products/5906485301012.jpg?h=4ffccab9"
+  },
+  {
+    "barcode": "7290011017866",
+    "name": "קוקה קולה פחית",
+    "size": "330 מ\"ל",
+    "category": "שתייה",
+    "keywords": [
+      "קולה",
+      "קוקה קולה",
+      "פחית"
+    ],
+    "manufacturer": "החברה המרכזית",
+    "image": "assets/products/7290011017866.jpg?h=960e8758"
   }
 ]
