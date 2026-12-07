@@ -918,3 +918,173 @@ button[aria-disabled="true"] { cursor: default; }
 }
 .recall-notice h2 { margin: 0 0 4px; font-size: 17px; color: var(--error); }
 .recall-notice .recall-note { padding: 4px 0; background: none; }
+
+/* ---- רשימת קניות (מיילסטון 28) ---- */
+/* "הרשימה שלי" בראש האתר, רק כשיש רשימה שמורה */
+.btn-my-list {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--blue-dark);
+  background: var(--white);
+  border: 0;
+  border-radius: var(--radius);
+}
+.btn-my-list[hidden] { display: none; }
+.btn-my-list:focus-visible { outline-color: var(--white); }
+/* בטלפון צר, כשיש "הרשימה שלי": בלי השם באנגלית, כדי שהכל ייכנס בשורה אחת */
+@media (max-width: 420px) {
+  .topbar-inner:has(.btn-my-list:not([hidden])) .brand-en { display: none; }
+}
+.brand { white-space: nowrap; }
+
+/* "לרשימת הקניות" בכרטיס התוצאה */
+.to-list { margin-top: 10px; }
+.btn-to-list {
+  min-height: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--white);
+  border: 1.5px solid var(--blue);
+  border-radius: var(--radius);
+}
+.inline-confirm { margin-top: 8px; padding: 10px 12px; background: #FFF4E5; border-radius: var(--radius); }
+.inline-confirm[hidden] { display: none; }
+.inline-confirm p { margin: 0 0 8px; font-weight: 500; }
+.inline-confirm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-confirm-yes {
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--blue);
+  border: 0;
+  border-radius: var(--radius);
+}
+.inline-confirm .btn-secondary { height: 44px; }
+
+/* ראש העמוד */
+.list-title-row { display: flex; align-items: center; gap: 8px; }
+.list-title-row h1 { flex: 1 1 auto; margin: 0; font-size: 24px; }
+.list-head-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.list-head-btns .btn-secondary { height: 44px; min-width: 0; padding: 0 12px; }
+#screen-list .subtitle { margin: 2px 0 8px; }
+.list-old { margin: 0 0 8px; padding: 8px 12px; font-size: 14px; color: var(--warning); background: #FFF4E5; border-radius: 8px; }
+.list-old[hidden] { display: none; }
+#list-share-status { margin-bottom: 8px; color: var(--green); font-weight: 500; }
+
+/* "נשאר לקנות": דבוק למעלה בזמן הגלילה */
+.list-totals {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: var(--cream);
+  box-shadow: 0 8px 8px -8px rgba(31, 42, 68, 0.15);
+}
+.list-left { margin: 0; font-size: 17px; font-weight: 500; }
+.list-left strong { font-size: 26px; font-weight: 700; direction: ltr; unicode-bidi: isolate; color: var(--blue-dark); }
+.list-progress { margin: 0; font-size: 14px; color: var(--text-muted); }
+
+/* גוף הרשימה */
+.list-group { margin-top: 16px; padding-top: 10px; border-top: 2px solid var(--field-border); }
+.list-group-head .chain-name { font-size: 18px; }
+.list-category { margin: 16px 0 6px; font-size: 15px; font-weight: 700; color: var(--blue-dark); }
+.list-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+/* שורה: תיבת סימון ותמונה מימין, השם למעלה, והכמות והמחיר בשורה שמתחתיו */
+.list-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+  min-height: 56px;
+  padding: 6px 10px;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.list-check {
+  grid-row: span 2;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--white);
+  border: 2px solid var(--field-border);
+  border-radius: 10px;
+}
+.list-img { grid-row: span 2; width: 48px; height: 48px; object-fit: contain; border-radius: 8px; background: var(--white); }
+.list-img-free { display: grid; place-items: center; font-size: 20px; color: var(--text-muted); background: var(--cream); }
+.list-info { grid-column: 3; min-width: 0; display: grid; gap: 2px; }
+.list-name { font-weight: 500; overflow-wrap: anywhere; }
+.list-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.list-tags .tag { padding: 0 8px; font-size: 12px; white-space: normal; }
+.list-side { grid-column: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.list-qty { gap: 4px; }
+.list-qty .btn-qty { width: 44px; height: 44px; }
+.list-price { font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.list-price small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); text-align: right; }
+.list-noprice { font-size: 13px; font-weight: 400; color: var(--text-muted); direction: rtl; }
+.list-delete { color: var(--error); }
+.list-remove { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 8px; cursor: default; }
+.list-remove span { font-size: 14px; font-weight: 500; }
+
+/* שורה שנקנתה: וי ירוק, קו חוצה, צבע חלש */
+.list-row.done { background: #F3F6F4; box-shadow: none; }
+.list-row.done .list-check { background: var(--green); border-color: var(--green); }
+.list-row.done .list-name { text-decoration: line-through; color: var(--text-muted); }
+.list-row.done .list-img, .list-row.done .list-price { opacity: 0.55; }
+
+.list-all-done { margin: 16px 0 0; padding: 12px; font-size: 18px; font-weight: 700; text-align: center; color: var(--green); background: #E7F4EC; border-radius: var(--radius); }
+.list-all-done[hidden] { display: none; }
+
+/* הוספת פריט חופשי */
+.list-add { margin-top: 20px; display: grid; gap: 6px; }
+.list-add label { font-weight: 500; }
+.list-add-row { display: flex; gap: 8px; }
+.list-add-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--white);
+  border: 1.5px solid var(--field-border);
+  border-radius: var(--radius);
+}
+.list-add-row input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.list-add-row .btn-secondary { height: 44px; }
+
+/* "נקנו" ו"חסר כאן" בתחתית */
+.list-section { margin-top: 20px; }
+.list-done summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--green); cursor: pointer; }
+.list-done summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.list-missing { padding: 12px 16px; border: 1.5px dashed var(--field-border); border-radius: var(--radius); }
+.list-missing h2 { margin: 0 0 6px; font-size: 15px; }
+.list-missing-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.list-missing-rows li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.list-missing-note { font-size: 13px; color: var(--warning); }
+
+.list-actions { margin: 24px 0 16px; }
+.btn-finish.ready { background: var(--green); box-shadow: 0 0 0 4px #CDEBD8; }
+
+/* מסך הסיכום */
+.list-summary { display: grid; gap: 10px; padding-bottom: 16px; }
+.list-summary[hidden] { display: none; }
+.list-summary-title { margin: 0; font-size: 24px; }
+.list-summary-title:focus { outline: none; }
+.list-summary-text { margin: 0; font-size: 17px; }
+.list-summary h3 { margin: 4px 0 0; font-size: 15px; }
+.list-unchecked { margin: 0; padding-inline-start: 20px; color: var(--text-muted); }
+.list-saving { padding: 12px; background: #E7F4EC; border-radius: var(--radius); }
+.list-summary .list-done summary { color: var(--text); }

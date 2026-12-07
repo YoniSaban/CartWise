@@ -5,6 +5,7 @@ import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSize
 import { findSubstitutes } from "./substitutes.js?v=13";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=4";
+import * as shoppingList from "./list.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,6 +34,12 @@ let lastReports = new Map();
 // "פופולריים השבוע" בעיר שנבחרה (ברקודים), והאם כבר נספרה קנייה במונה בהשוואה הנוכחית ("chain" / "split")
 let popularBarcodes = [];
 let lastSaved = null;
+// מזהה ההשוואה הנוכחית. רשימת קניות שנוצרה ממנה זוכרת אותו, כדי שהחיסכון לא ייספר פעמיים
+let compareId = "";
+// ההשוואה של הקנייה האחרונה שנספרה במונה, גם אחרי חזרה מ-Google. ביטול מהתפריט מחזיר את הרשימה שלה ל"לא נספר"
+let lastCountedId = "";
+// מוצרים שלא נמצאו באף רשת בהשוואה הנוכחית. ברשימת הקניות הם ב"חסר כאן"
+let lastNotFound = [];
 
 // החיפוש מתעלם מגרשיים, ממרכאות ומרווחים מיותרים: קוטג' = קוטג
 function normalize(text) {
@@ -348,6 +355,9 @@ function handleClick(event) {
 function showScreen(id, nav = "push") {
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id));
   window.scrollTo(0, 0);
+  // רק בעמוד רשימת הקניות המסך לא נכבה
+  if (id === "screen-list") keepAwake();
+  else releaseAwake();
   const depth = history.state?.depth ?? 0;
   if (nav === "push" && history.state?.screen !== id) history.pushState({ screen: id, depth: depth + 1 }, "");
   else if (nav === "replace") history.replaceState({ screen: id, depth }, "");
@@ -376,6 +386,10 @@ function handlePopState(event) {
     $("subs-title").focus();
   } else if (screen === "screen-results" && lastItems.length) {
     showResults("none");
+  } else if (screen === "screen-list" && shoppingList.get()) {
+    showScreen("screen-list", "none");
+    renderList();
+    $("list-title").focus();
   } else if (screen === "screen-basket") {
     showScreen("screen-basket", "none");
     render();
@@ -469,10 +483,12 @@ function renderResults({ results, notFound }, counted) {
       el("p", { class: r.complete ? "result-status" : "result-status partial" }, statusText(r, counted))
     );
     if (r.promoSaving > 0) li.append(el("p", { class: "result-promo" }, `חסכת במבצעים ${formatPrice(r.promoSaving)}`));
-    if (r.cheapest && saving > 0) {
+    const purchase = r.cheapest && saving > 0 ? { amount: saving, kind: "chain", chainId: r.chain.chain_id } : null;
+    if (purchase) {
       li.append(el("p", { class: "result-saving" }, `חיסכון של ${formatPrice(saving)} לעומת הרשת היקרה`));
-      li.append(boughtButton("קניתי כאן ✓", { amount: saving, kind: "chain", chainId: r.chain.chain_id }));
+      li.append(boughtButton("קניתי כאן ✓", purchase));
     }
+    li.append(listButton(r.chain.name, () => chainSnapshot(r, purchase)));
     const at = updated.get(r.chain.chain_id);
     if (at && Date.now() - new Date(at) > STALE_MS) {
       li.append(el("p", { class: "result-updated stale" }, `⚠ מחירים ישנים: עודכנו לאחרונה ב-${formatDate(at)}`));
@@ -530,12 +546,14 @@ function renderSplit(split, maxComplete = 0) {
       : "משלים את כל הסל בשתי רשתות")
   );
   const vsExpensive = maxComplete - split.total;
-  if (vsExpensive > 0) {
+  const purchase = vsExpensive > 0 ? { amount: vsExpensive, kind: "split", chainId: null } : null;
+  if (purchase) {
     box.append(
       el("p", { class: "bought-note" }, `קניתם כאן? לחצו, ו-${formatPrice(vsExpensive)} (לעומת הרשת היקרה) יתווספו ל"החיסכון שלי"`),
-      boughtButton("קניתי בסל המפוצל ✓", { amount: vsExpensive, kind: "split", chainId: null })
+      boughtButton("קניתי בסל המפוצל ✓", purchase)
     );
   }
+  box.append(listButton("הסל המפוצל", () => splitSnapshot(split, purchase)));
   for (const part of split.parts) {
     const sec = el("div", { class: "split-part" });
     const ph = el("div", { class: "result-head" });
@@ -648,6 +666,7 @@ function showResults(nav = "push") {
 
   const comparison = compareBasket(lastItems, byBarcode, chains, lastRows, approvedSubstitutes(), lastPromos ?? new Map());
   const { results, notFound } = comparison;
+  lastNotFound = notFound;
   renderResults(comparison, lastItems.length - notFound.length);
   const split = splitBasket(lastItems, byBarcode, chains, lastRows, lastPromos ?? new Map(), approvedSubstitutes());
   $("price-note").textContent = lastPromos
@@ -789,6 +808,7 @@ async function compare() {
   const items = basket.items();
   if (!items.length) return;
   lastSaved = null;
+  compareId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   showScreen("screen-results");
   $("results").replaceChildren();
   $("not-found-section").hidden = true;
@@ -1071,7 +1091,7 @@ function boughtButton(text, purchase) {
   const undoBtn = el("button", { type: "button", class: "btn-undo", "aria-label": "ביטול: הורדת הקנייה מהמונה" }, "ביטול");
   undoBtn.hidden = lastSaved !== purchase.kind;
   const status = el("p", { class: "bought-status", "aria-live": "polite" });
-  btn.addEventListener("click", () => buy({ ...purchase, amount: purchase.amount / 100, city: $("city").value }, btn, undoBtn, status));
+  btn.addEventListener("click", () => buy({ ...purchase, amount: purchase.amount / 100, city: $("city").value, compareId }, btn, undoBtn, status));
   undoBtn.addEventListener("click", () => undoBought(btn, undoBtn, status));
   row.append(btn, undoBtn);
   wrap.append(row, status);
@@ -1095,6 +1115,7 @@ async function undoBought(btn, undoBtn, status) {
     const res = await community.undoLastSaving();
     if (res !== "ok" && res !== "none") throw new Error(res);
     resetBought();
+    markListCounted(compareId, false);
     status.textContent = "בוטל. הקנייה הוסרה מהמונה";
     btn.focus();
   } catch {
@@ -1119,6 +1140,8 @@ async function buy(purchase, btn, undoBtn, status) {
   status.textContent = result.text;
   if (result.ok) {
     lastSaved = purchase.kind;
+    markListCounted(purchase.compareId, true);
+    lastCountedId = purchase.compareId;
     document.querySelectorAll(".btn-bought").forEach((b) => (b.disabled = true));
     btn.textContent = "נספר במונה ✓";
     undoBtn.hidden = false;
@@ -1155,6 +1178,10 @@ async function sendPendingSaving() {
   }
   if (!(purchase?.amount > 0)) return;
   const result = await savePurchase(purchase);
+  if (result.ok) {
+    markListCounted(purchase.compareId, true);
+    lastCountedId = purchase.compareId || "";
+  }
   showInfo(result.ok ? "החיסכון נספר" : "החיסכון לא נספר", result.text);
 }
 
@@ -1184,6 +1211,7 @@ async function undoFromMenu() {
   try {
     const res = await community.undoLastSaving();
     if (res !== "ok" && res !== "none") throw new Error(res);
+    markListCounted(lastCountedId, false);
     resetBought();
     await loadSavings();
     $("profile-status").textContent = "הקנייה האחרונה הוסרה מהמונה";
@@ -1191,6 +1219,573 @@ async function undoFromMenu() {
     $("profile-status").textContent = "לא הצלחנו לבטל. נסו שוב.";
   }
   btn.disabled = false;
+}
+
+// ---- רשימת קניות (מיילסטון 28) ----
+
+// סדר הקטגוריות ברשימה, כמו המחלקות בסופר. קטגוריה שלא ברשימה: בסוף
+const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "ביצים, חלב ומוצריו", "מוצרי בשר ודגים", "מזון יבש", "שתייה", "טואלטיקה וניקיון"];
+const FREE_CATEGORY = "נוספו ידנית";
+const DONE_OPEN_MAX = 5;
+// השורה שמחכה לאישור "להוציא מהרשימה?" (אחרי מינוס בכמות המינימלית)
+let pendingRemove = null;
+
+function categoryRank(category) {
+  const i = LIST_CATEGORIES.indexOf(category);
+  return i < 0 ? LIST_CATEGORIES.length : i;
+}
+
+// הרשימה זוכרת אם "קניתי כאן" נלחץ על אותה השוואה, כדי ש"סיימתי לקנות" לא יספור שוב
+function markListCounted(id, value) {
+  const list = shoppingList.get();
+  if (list && id && list.compareId === id) shoppingList.setCounted(value);
+}
+
+function chainInfo(chain) {
+  return { chain_id: chain.chain_id, name: chain.name, store: chain.store_name, logo: chain.logo || null };
+}
+
+// מבצעים של השורה ברשת, בלי מבצעי מועדון (הם לא נכנסים למחיר)
+function listPromos(chain, product) {
+  if (product.unit === "kg" || !lastPromos) return [];
+  return (lastPromos.get(`${chain.chain_id}:${codeIn(chain, product)}`) || [])
+    .filter((p) => !p.club_only)
+    .map(({ kind, min_qty, bundle_price, discount_rate, max_qty }) => ({ kind, min_qty, bundle_price, discount_rate, max_qty }));
+}
+
+// שורה ברשימה: צילום של המוצר והמחיר שלו ברשת, כמו בכרטיס התוצאה
+function snapshotLine(chain, group, { barcode, qty, sub }) {
+  const p = byBarcode.get(barcode);
+  const line = {
+    barcode, name: p.name, size: p.size, image: p.image, category: p.category, qty,
+    kg: p.unit === "kg", recall: recalls.has(barcode), done: false, group,
+  };
+  if (sub) {
+    return { ...line, name: subLabel(sub), size: "", image: byBarcode.get(sub.item_code)?.image ?? null,
+      subFor: p.name, subPrice: Math.round(Number(sub.price) * 100), shelf: null, promos: [] };
+  }
+  const shelf = officialPrice(chain, p);
+  return { ...line, shelf: shelf == null ? null : Math.round(shelf * 100), promos: listPromos(chain, p) };
+}
+
+function numberLines(lines) {
+  return lines.map((l, i) => ({ ...l, id: `l${i}` }));
+}
+
+function baseSnapshot(kind, purchase) {
+  return {
+    created: new Date().toISOString(), city: $("city").value, kind, compareId,
+    purchase, counted: Boolean(lastSaved), free: [],
+  };
+}
+
+// רשימה מכרטיס של רשת אחת. מוצר שחסר ברשת (ואין לו חלופה שאושרה) עובר ל"חסר כאן"
+function notFoundMissing() {
+  return lastNotFound.filter((b) => byBarcode.has(b)).map((b) => ({ name: byBarcode.get(b).name, note: "לא נמצא באף רשת" }));
+}
+
+function chainSnapshot(r, purchase) {
+  const lines = r.lines.filter((l) => l.amount != null).map((l) => snapshotLine(r.chain, 0, l));
+  const missing = [...r.lines.filter((l) => l.amount == null).map(({ barcode }) => ({ name: byBarcode.get(barcode).name })), ...notFoundMissing()];
+  return { ...baseSnapshot("chain", purchase), groups: [chainInfo(r.chain)], lines: numberLines(lines), missing };
+}
+
+function splitSnapshot(split, purchase) {
+  const lines = split.parts.flatMap((part, i) => part.lines.map((l) => snapshotLine(part.chain, i, { ...l, sub: null })));
+  return { ...baseSnapshot("split", purchase), groups: split.parts.map((p) => chainInfo(p.chain)), lines: numberLines(lines), missing: notFoundMissing() };
+}
+
+// כפתור "לרשימת הקניות" בכרטיס. כשיש רשימה פתוחה: אישור בתוך הדף, בלי confirm()
+function listButton(name, makeSnapshot) {
+  const wrap = el("div", { class: "to-list" });
+  const btn = el("button", { type: "button", class: "btn-to-list", "aria-label": `לרשימת הקניות מ${name}` }, "📝 לרשימת הקניות");
+  const ask = el("div", { class: "inline-confirm", role: "group", "aria-label": "החלפת הרשימה הפתוחה", hidden: true });
+  const yes = el("button", { type: "button", class: "btn-confirm-yes" }, "כן, להחליף");
+  const no = el("button", { type: "button", class: "btn-secondary" }, "ביטול");
+  ask.append(el("p", {}, "יש לכם רשימה פתוחה. להחליף אותה?"), el("div", { class: "inline-confirm-row" }, null));
+  ask.lastChild.append(yes, no);
+  const open = () => {
+    pendingRemove = null;
+    shoppingList.create(makeSnapshot());
+    updateListButton();
+    goList();
+  };
+  btn.addEventListener("click", () => {
+    if (!shoppingList.get()) return open();
+    ask.hidden = false;
+    yes.focus();
+  });
+  yes.addEventListener("click", open);
+  no.addEventListener("click", () => {
+    ask.hidden = true;
+    btn.focus();
+  });
+  wrap.append(btn, ask);
+  return wrap;
+}
+
+function goList() {
+  showScreen("screen-list");
+  renderList();
+  $("list-title").focus();
+}
+
+// כפתור "הרשימה שלי" בראש האתר, רק כשיש רשימה שמורה. המספר: כמה נשאר לסמן
+function updateListButton() {
+  const btn = $("btn-my-list");
+  if (!btn) return;
+  const list = shoppingList.get();
+  btn.hidden = !list;
+  if (!list) return;
+  const { open } = shoppingList.totals();
+  btn.textContent = `📝 הרשימה שלי (${open})`;
+  btn.setAttribute("aria-label", `הרשימה שלי, נשארו ${countText(open)}`);
+}
+
+function listQtyText(line) {
+  return line.kg ? `${line.qty} ק"ג` : String(line.qty);
+}
+
+function listWhere(list) {
+  if (list.kind === "split") return `סל מפוצל: ${list.groups.map((g) => g.name).join(" + ")}`;
+  const g = list.groups[0];
+  return g ? `${g.name}, ${g.store}` : "";
+}
+
+function listRow(line, free) {
+  const amount = free ? null : shoppingList.lineAmount(line);
+  const li = el("li", { class: line.done ? "list-row done" : "list-row", "data-id": line.id });
+  li.append(el("button", {
+    type: "button", class: "list-check", role: "checkbox", "aria-checked": String(line.done),
+    "data-act": "toggle", "data-id": line.id, "aria-label": line.name,
+  }, line.done ? "✓" : ""));
+  if (free) li.append(el("span", { class: "list-img list-img-free", "aria-hidden": "true" }, "✎"));
+  else if (line.image) {
+    const img = el("img", { class: "list-img", src: line.image, alt: "", width: 48, height: 48, loading: "lazy" });
+    img.addEventListener("error", () => { img.style.visibility = "hidden"; });
+    li.append(img);
+  } else li.append(el("span", { class: "list-img", "aria-hidden": "true" }));
+
+  const info = el("div", { class: "list-info" });
+  info.append(el("span", { class: "list-name" }, line.size ? `⁨${line.name}⁩ · ${line.size}` : line.name));
+  const tags = el("span", { class: "list-tags" });
+  if (line.subFor) tags.append(el("span", { class: "tag tag-sub" }, `⇄ חלופה במקום ${line.subFor}`));
+  if (line.recall || recalls.has(line.barcode)) tags.append(el("span", { class: "tag tag-missing" }, "ריקול"));
+  if (!free && shoppingList.linePromo(line)) tags.append(el("span", { class: "tag tag-promo" }, "מבצע"));
+  if (tags.childNodes.length) info.append(tags);
+
+  const side = el("div", { class: "list-side" });
+  if (pendingRemove === line.id) {
+    const box = el("div", { class: "inline-confirm list-remove", role: "group", "aria-label": `הוצאת ${line.name}` });
+    box.append(el("span", {}, "להוציא מהרשימה?"),
+      el("button", { type: "button", class: "btn-confirm-yes", "data-act": "remove-yes", "data-id": line.id }, "הוצא"),
+      el("button", { type: "button", class: "btn-secondary", "data-act": "remove-no", "data-id": line.id }, "השאר"));
+    side.append(box);
+  } else if (free) {
+    side.append(el("span", { class: "list-price list-noprice" }, "אין מחיר"),
+      el("button", { type: "button", class: "btn-qty list-delete", "data-act": "delete", "data-id": line.id, "aria-label": `מחיקת ${line.name}` }, "✕"));
+  } else if (line.done) {
+    // שורה שנקנתה: הכמות בלי כפתורים
+    side.append(el("span", { class: "qty" }, line.kg ? listQtyText(line) : `× ${line.qty}`),
+      el("span", { class: "list-price" }, amount == null ? "אין מחיר" : formatPrice(amount)));
+  } else {
+    const qty = el("div", { class: "qty-controls list-qty" });
+    qty.append(
+      el("button", { type: "button", class: "btn-qty", "data-act": "inc", "data-id": line.id,
+        "aria-label": `הגדל כמות של ${line.name}`, disabled: line.qty >= shoppingList.MAX_QTY }, "+"),
+      el("span", { class: line.kg ? "qty qty-kg" : "qty", "aria-label": `כמות: ${listQtyText(line)}` }, listQtyText(line)),
+      el("button", { type: "button", class: "btn-qty", "data-act": "dec", "data-id": line.id,
+        "aria-label": `הקטן כמות של ${line.name}` }, "−"));
+    const price = el("span", { class: "list-price" }, amount == null ? "אין מחיר" : formatPrice(amount));
+    if (line.kg && amount != null) price.append(el("small", {}, "משוער"));
+    side.append(qty, price);
+  }
+  li.append(info, side);
+  return li;
+}
+
+// שורות של קבוצה אחת לפי קטגוריה. free: הפריטים החופשיים, בקטגוריה "נוספו ידנית" בסוף
+function categoryBlocks(lines, free, heading = "h2") {
+  const frag = document.createDocumentFragment();
+  const sorted = lines.map((l, i) => ({ l, i })).sort((a, b) => categoryRank(a.l.category) - categoryRank(b.l.category) || a.i - b.i);
+  let current = null;
+  let ul = null;
+  const add = (category, row) => {
+    if (category !== current) {
+      current = category;
+      frag.append(el(heading, { class: "list-category" }, category));
+      ul = el("ul", { class: "list-rows" });
+      frag.append(ul);
+    }
+    ul.append(row);
+  };
+  for (const { l } of sorted) add(l.category, listRow(l, false));
+  for (const f of free) add(FREE_CATEGORY, listRow(f, true));
+  return frag;
+}
+
+function groupHead(list, g, i) {
+  const head = el("div", { class: "result-head list-group-head" });
+  if (g.logo) {
+    const logo = el("img", { class: "chain-logo", src: g.logo, alt: "", width: 96, height: 28 });
+    logo.addEventListener("error", () => { logo.hidden = true; });
+    head.append(logo);
+  }
+  head.append(el("h2", { class: "chain-name" }, g.name), el("span", { class: "split-subtotal" }, formatPrice(shoppingList.groupTotal(i))));
+  const wrap = el("div", { class: "list-group" });
+  wrap.append(head, el("p", { class: "chain-store" }, g.store));
+  return wrap;
+}
+
+function renderList() {
+  const list = shoppingList.get();
+  $("list-main").hidden = !list;
+  $("list-summary").hidden = Boolean(list);
+  updateListButton();
+  if (!list) {
+    const box = $("list-summary");
+    box.replaceChildren(el("p", { class: "note" }, "אין רשימה פתוחה. אפשר ליצור אחת ממסך התוצאות."),
+      el("button", { type: "button", class: "btn-secondary btn-wide", id: "btn-list-empty-back" }, "לבניית הסל"));
+    $("btn-list-empty-back").addEventListener("click", goBuild);
+    return;
+  }
+  $("list-where").textContent = listWhere(list);
+  const old = Date.now() - new Date(list.created) > shoppingList.OLD_MS;
+  $("list-old").hidden = !old;
+  if (old) $("list-old").textContent = `הרשימה נוצרה ב-${formatDate(list.created)}. המחירים אולי השתנו`;
+
+  const t = shoppingList.totals();
+  $("list-left").textContent = formatPrice(t.left);
+  $("list-progress").textContent = `מתוך ${formatPrice(t.total)} · נקנו ${t.done} מתוך ${t.count}`;
+
+  // גוף הרשימה: מה שעוד לא נקנה. בסל מפוצל: קבוצה לכל רשת
+  const body = $("list-body");
+  body.replaceChildren();
+  const openFree = list.free.filter((f) => !f.done);
+  list.groups.forEach((g, i) => {
+    const lines = list.lines.filter((l) => l.group === i && !l.done);
+    const free = i === 0 ? openFree : [];
+    if (list.kind === "split") body.append(groupHead(list, g, i));
+    if (lines.length || free.length) body.append(categoryBlocks(lines, free, list.kind === "split" ? "h3" : "h2"));
+  });
+  $("list-empty").hidden = t.count > 0;
+  const allDone = t.count > 0 && t.open === 0;
+  $("list-all-done").hidden = !allDone;
+  $("btn-list-finish").classList.toggle("ready", allDone);
+
+  // "נקנו": בתחתית. מקופל כשיש יותר מ-5
+  const doneBox = $("list-done");
+  doneBox.replaceChildren();
+  const doneLines = list.lines.filter((l) => l.done);
+  const doneFree = list.free.filter((f) => f.done);
+  const doneCount = doneLines.length + doneFree.length;
+  if (doneCount) {
+    const details = el("details", { class: "list-section list-done", open: doneCount <= DONE_OPEN_MAX });
+    details.append(el("summary", {}, `נקנו (${doneCount})`));
+    const ul = el("ul", { class: "list-rows" });
+    doneLines.forEach((l) => ul.append(listRow(l, false)));
+    doneFree.forEach((f) => ul.append(listRow(f, true)));
+    details.append(ul);
+    doneBox.append(details);
+  }
+
+  // "חסר כאן": רק ברשת חלקית. בלי מחיר ובלי סימון
+  const missBox = $("list-missing");
+  missBox.replaceChildren();
+  if (list.missing.length) {
+    const sec = el("section", { class: "list-section list-missing", "aria-labelledby": "list-missing-title" });
+    sec.append(el("h2", { id: "list-missing-title" }, `חסר כאן (${list.missing.length})`));
+    const ul = el("ul", { class: "list-missing-rows" });
+    for (const m of list.missing) {
+      const li = el("li");
+      li.append(el("span", { class: "list-name" }, m.name), el("span", { class: "list-missing-note" }, m.note || "לא נמצא ברשת הזו"));
+      ul.append(li);
+    }
+    sec.append(ul);
+    missBox.append(sec);
+  }
+}
+
+// אחרי ציור מחדש: הפוקוס חוזר לאותה שורה, גם אם היא עברה ל"נקנו"
+function focusListItem(id, act) {
+  const node = document.querySelector(`#screen-list [data-act="${act}"][data-id="${id}"]`)
+    ?? document.querySelector(`#screen-list [data-act="toggle"][data-id="${id}"]`);
+  if (node) {
+    node.closest("details")?.setAttribute("open", "");
+    node.focus({ preventScroll: true });
+  }
+}
+
+function findListItem(id) {
+  const list = shoppingList.get();
+  return list?.lines.find((l) => l.id === id) ?? list?.free.find((f) => f.id === id) ?? null;
+}
+
+// לחיצה בעמוד: כל השורה מסמנת, חוץ מכפתורי הכמות והמחיקה
+function handleListClick(event) {
+  const actBtn = event.target.closest("[data-act]");
+  const row = event.target.closest(".list-row");
+  if (!actBtn && !row) return;
+  // רווח בין כפתורי הכמות, או הטקסט של "להוציא מהרשימה?": לא מסמן
+  if (!actBtn && event.target.closest("a, input, summary, .list-qty, .inline-confirm")) return;
+  const act = actBtn ? actBtn.dataset.act : "toggle";
+  const id = actBtn ? actBtn.dataset.id : row.dataset.id;
+  const item = findListItem(id);
+  if (!item) return;
+  if (act === "toggle") {
+    if (pendingRemove === id) pendingRemove = null;
+    shoppingList.toggle(id);
+    renderList();
+    focusListItem(id, "toggle");
+    announce(`${item.name}: ${item.done ? "נקנה" : "הוחזר לרשימה"}. נשאר לקנות ${formatPrice(shoppingList.totals().left)}`);
+  } else if (act === "inc" || act === "dec") {
+    const qty = shoppingList.changeQty(id, act === "inc" ? 1 : -1);
+    if (qty === 0) {
+      pendingRemove = id;
+      renderList();
+      focusListItem(id, "remove-no");
+      announce(`להוציא את ${item.name} מהרשימה?`);
+      return;
+    }
+    renderList();
+    focusListItem(id, act);
+    announce(`${item.name}: ${listQtyText(item)}. נשאר לקנות ${formatPrice(shoppingList.totals().left)}`);
+  } else if (act === "remove-yes" || act === "delete") {
+    pendingRemove = null;
+    shoppingList.remove(id);
+    renderList();
+    $("list-title").focus({ preventScroll: true });
+    announce(`${item.name} הוצא מהרשימה`);
+  } else if (act === "remove-no") {
+    pendingRemove = null;
+    renderList();
+    focusListItem(id, "dec");
+  }
+}
+
+function addFreeItem(event) {
+  event.preventDefault();
+  const input = $("list-add-name");
+  const item = shoppingList.addFree(input.value);
+  if (!item) {
+    $("list-add-status").textContent = input.value.trim() ? "אי אפשר להוסיף עוד פריטים" : "כתבו שם של פריט";
+    input.focus();
+    return;
+  }
+  input.value = "";
+  $("list-add-status").textContent = `נוסף: ${item.name}`;
+  renderList();
+  input.focus();
+}
+
+// טקסט לשיתוף, באותו סדר של העמוד (רשת, קטגוריה), עם ⬜ ו-✅
+function shareText(list) {
+  const out = [`🛒 רשימת קניות, ${listWhere(list)}`];
+  list.groups.forEach((g, i) => {
+    if (list.kind === "split") out.push("", `— ${g.name}, ${g.store} —`);
+    const lines = list.lines.filter((l) => l.group === i)
+      .map((l, k) => ({ l, k })).sort((a, b) => categoryRank(a.l.category) - categoryRank(b.l.category) || a.k - b.k).map(({ l }) => l);
+    let current = null;
+    for (const l of lines) {
+      if (l.category !== current) {
+        current = l.category;
+        out.push(current);
+      }
+      const qty = l.kg ? ` ${l.qty} ק"ג` : l.qty > 1 ? ` × ${l.qty}` : "";
+      out.push(`${l.done ? "✅" : "⬜"} ${l.name}${qty}`);
+    }
+    if (i === 0 && list.free.length) {
+      out.push(FREE_CATEGORY);
+      for (const f of list.free) out.push(`${f.done ? "✅" : "⬜"} ${f.name}`);
+    }
+  });
+  out.push("", `סה"כ: ${formatPrice(shoppingList.totals().total)}`);
+  return out.join("\n");
+}
+
+function copyFallback(text) {
+  const area = el("textarea", { class: "visually-hidden", readonly: true });
+  area.value = text;
+  document.body.append(area);
+  area.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  area.remove();
+  return ok;
+}
+
+// בטלפון: חלון השיתוף של המכשיר. במחשב, או כשאין: העתקה ללוח
+async function shareList() {
+  const list = shoppingList.get();
+  if (!list) return;
+  const text = shareText(list);
+  const status = $("list-share-status");
+  status.textContent = "";
+  if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+  }
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    ok = copyFallback(text);
+  }
+  status.textContent = ok ? "הרשימה הועתקה. אפשר להדביק בוואטסאפ או בהודעה" : "לא הצלחנו להעתיק את הרשימה";
+}
+
+// "סיימתי לקנות": מסך סיכום. הרשימה נמחקת, הסל נשאר.
+// מהרשת הזולה או מהסל המפוצל, ואם "קניתי כאן" לא נלחץ על אותה השוואה: החיסכון נספר במונה
+function finishList() {
+  const list = shoppingList.get();
+  if (!list) return;
+  const t = shoppingList.totals();
+  const unchecked = [...list.lines, ...list.free].filter((x) => !x.done).map((x) => x.name);
+  pendingRemove = null;
+  shoppingList.clear();
+  updateListButton();
+  releaseAwake();
+
+  const box = $("list-summary");
+  box.replaceChildren();
+  box.append(
+    el("h2", { id: "list-summary-title", class: "list-summary-title", tabindex: "-1" }, "סיימתם לקנות 🎉"),
+    el("p", { class: "list-summary-text" }, `קניתם ${t.done} מתוך ${countText(t.count)}, ${formatPrice(t.paid)}`)
+  );
+  if (list.purchase?.amount > 0 && !list.counted) box.append(listSaving(list));
+  const close = el("button", { type: "button", class: "btn-primary", id: "btn-list-close" }, "סגירה");
+  close.addEventListener("click", goBuild);
+  box.append(el("p", { class: "note" }, "הסל שלכם נשאר שמור לפעם הבאה"), close);
+  // "לא סומנו": אחרי הכפתור, ומקופל כשיש יותר מ-5, כדי ש"סגירה" לא ייעלם בגלילה
+  if (unchecked.length) {
+    const details = el("details", { class: "list-section list-done", open: unchecked.length <= DONE_OPEN_MAX });
+    const ul = el("ul", { class: "list-unchecked" });
+    unchecked.forEach((name) => ul.append(el("li", {}, name)));
+    details.append(el("summary", {}, `לא סומנו (${unchecked.length})`), ul);
+    box.append(details);
+  }
+  $("list-main").hidden = true;
+  box.hidden = false;
+  window.scrollTo(0, 0);
+  $("list-summary-title").focus();
+}
+
+// החיסכון של הרשימה במונה: אותם כללים של "קניתי כאן" (מחובר, עד 3 ביום, אפשר לבטל)
+function listSaving(list) {
+  const purchase = { amount: list.purchase.amount / 100, kind: list.purchase.kind, chainId: list.purchase.chainId, city: list.city, compareId: list.compareId };
+  const wrap = el("div", { class: "bought list-saving" });
+  const status = el("p", { class: "bought-status", "aria-live": "polite" });
+  const undo = el("button", { type: "button", class: "btn-undo", "aria-label": "ביטול: הורדת הקנייה מהמונה", hidden: true }, "ביטול");
+  const counted = (ok) => {
+    if (!ok || purchase.compareId !== compareId) return;
+    lastSaved = purchase.kind;
+    document.querySelectorAll(".btn-bought").forEach((b) => (b.disabled = true));
+  };
+  undo.addEventListener("click", async () => {
+    undo.disabled = true;
+    status.textContent = "מבטלים...";
+    try {
+      const res = await community.undoLastSaving();
+      if (res !== "ok" && res !== "none") throw new Error(res);
+      if (purchase.compareId === compareId) resetBought();
+      undo.hidden = true;
+      status.textContent = "בוטל. הקנייה הוסרה מהמונה";
+    } catch {
+      status.textContent = "לא הצלחנו לבטל. נסו שוב.";
+    }
+    undo.disabled = false;
+  });
+  if (!auth.getUser()) {
+    const login = el("button", { type: "button", class: "btn-bought" }, "התחברו וספרו את החיסכון");
+    login.addEventListener("click", () => {
+      try {
+        sessionStorage.setItem(SAVING_KEY, JSON.stringify(purchase));
+      } catch {
+        // בלי sessionStorage הקנייה לא תיספר אחרי הכניסה
+      }
+      requireLogin("saving");
+    });
+    wrap.append(el("p", { class: "bought-note" }, `חסכתם ${shekelText(purchase.amount)} לעומת הרשת היקרה. כדי לספור את זה ב"החיסכון שלי" צריך להתחבר`), login, status);
+    return wrap;
+  }
+  // ספירה שנכשלה (לא בגלל המגבלה היומית): כפתור "נסו שוב", כי הרשימה כבר נמחקה
+  const retry = el("button", { type: "button", class: "btn-bought", hidden: true }, "נסו שוב לספור");
+  const count = () => {
+    retry.hidden = true;
+    status.textContent = "סופרים את החיסכון...";
+    savePurchase(purchase).then((result) => {
+      status.textContent = result.text;
+      undo.hidden = !result.ok;
+      retry.hidden = result.ok || Boolean(result.limit);
+      if (result.ok) lastCountedId = purchase.compareId;
+      counted(result.ok);
+    });
+  };
+  retry.addEventListener("click", count);
+  count();
+  wrap.append(status, undo, retry);
+  return wrap;
+}
+
+// מסך שלא נכבה בזמן הקניות. דפדפן שלא תומך או מסרב: בלי הודעה
+let wakeLock = null;
+let awakeWanted = false;
+// בקשה שעוד ממתינה: לא שולחים עוד אחת, כדי שלא תישאר נעילה בלי הפניה
+let awakeRequesting = false;
+async function keepAwake() {
+  awakeWanted = true;
+  if (wakeLock || awakeRequesting || !("wakeLock" in navigator) || !shoppingList.get()) return;
+  awakeRequesting = true;
+  try {
+    const lock = await navigator.wakeLock.request("screen");
+    if (!awakeWanted) {
+      lock.release().catch(() => {});
+      return;
+    }
+    wakeLock = lock;
+    lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+  } catch {
+    wakeLock = null;
+  } finally {
+    awakeRequesting = false;
+  }
+}
+
+function releaseAwake() {
+  awakeWanted = false;
+  const lock = wakeLock;
+  wakeLock = null;
+  lock?.release().catch(() => {});
+}
+
+function setupList() {
+  shoppingList.load();
+  updateListButton();
+  $("btn-my-list").addEventListener("click", () => {
+    if ($("screen-list").hidden || $("list-main").hidden) goList();
+    else $("list-title").focus();
+  });
+  $("btn-list-back").addEventListener("click", () => {
+    if ((history.state?.depth ?? 0) > 0) history.back();
+    else goBuild();
+  });
+  $("btn-list-share").addEventListener("click", shareList);
+  $("btn-list-finish").addEventListener("click", finishList);
+  $("screen-list").addEventListener("click", handleListClick);
+  $("list-add").addEventListener("submit", addFreeItem);
+  // הדפדפן משחרר את הבקשה כשעוברים לאפליקציה אחרת: בחזרה מבקשים שוב
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !$("screen-list").hidden && shoppingList.get()) keepAwake();
+  });
 }
 
 // ---- קהילה: "מצאתי זול יותר", בקשות מוצרים והצבעה ----
@@ -1614,6 +2209,8 @@ async function setupAuth() {
 
 async function init() {
   // ההתחברות לא מעכבת את טעינת האתר. אם היא נכשלת, האתר עובד כרגיל בלי חשבון
+  // רשימת הקניות לא תלויה במוצרים ובמחירים: עובדת גם בלי אינטרנט
+  setupList();
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([

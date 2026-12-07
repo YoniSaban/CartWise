@@ -10,12 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=40">
+  <link rel="stylesheet" href="css/style.css?v=41">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <p class="brand"><img class="brand-logo" src="assets/logo-icon.png" alt="" width="40" height="40">סל חכם<span class="brand-en" lang="en" dir="ltr">CartWise</span></p>
+      <button id="btn-my-list" type="button" class="btn-my-list" hidden>📝 הרשימה שלי</button>
       <div id="profile" class="profile" hidden>
         <button id="profile-btn" type="button" class="profile-btn" aria-expanded="false" aria-controls="profile-menu" aria-label="תפריט החשבון">
           <img id="profile-img" class="profile-img" src="" alt="" width="40" height="40" referrerpolicy="no-referrer" hidden>
@@ -163,6 +164,41 @@
         <button id="btn-back" type="button" class="btn-secondary btn-wide">חזרה לבניית הסל</button>
       </div>
     </section>
+    <section id="screen-list" class="screen" aria-labelledby="list-title" hidden>
+      <div id="list-main">
+        <div class="list-title-row">
+          <h1 id="list-title" tabindex="-1">רשימת הקניות</h1>
+          <div class="list-head-btns">
+            <button id="btn-list-share" type="button" class="btn-secondary">שתף</button>
+            <button id="btn-list-back" type="button" class="btn-secondary" aria-label="חזרה למסך הקודם">→ חזרה</button>
+          </div>
+        </div>
+        <p id="list-where" class="subtitle"></p>
+        <p id="list-share-status" class="note" aria-live="polite"></p>
+        <p id="list-old" class="list-old" hidden></p>
+        <div id="list-totals" class="list-totals">
+          <p class="list-left">נשאר לקנות <strong id="list-left"></strong></p>
+          <p id="list-progress" class="list-progress"></p>
+        </div>
+        <p id="list-empty" class="note" hidden>אין מוצרים לקנות ברשימה</p>
+        <div id="list-body" class="list-body"></div>
+        <form id="list-add" class="list-add" novalidate>
+          <label for="list-add-name">הוספת פריט</label>
+          <div class="list-add-row">
+            <input id="list-add-name" type="text" maxlength="60" autocomplete="off" placeholder="למשל: שקיות זבל">
+            <button type="submit" class="btn-secondary">הוסף</button>
+          </div>
+          <p id="list-add-status" class="note" aria-live="polite"></p>
+        </form>
+        <p id="list-all-done" class="list-all-done" hidden>קניתם הכל! 🎉</p>
+        <div id="list-done"></div>
+        <div id="list-missing"></div>
+        <div class="list-actions">
+          <button id="btn-list-finish" type="button" class="btn-primary btn-finish">סיימתי לקנות</button>
+        </div>
+      </div>
+      <div id="list-summary" class="list-summary" hidden></div>
+    </section>
   </main>
 
   <footer class="site-footer">
@@ -226,6 +262,6 @@
 
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=94"></script>
+  <script type="module" src="js/app.js?v=95"></script>
 </body>
 </html>

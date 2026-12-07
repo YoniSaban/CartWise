@@ -1,6 +1,6 @@
 -- סל אוטומטי, לכל עיר בנפרד: נבנה מחדש אחרי כל עדכון מחירים של סניף (טריגר על chain_items).
--- כלל: מוצרים מהקטלוג שנמצאים (וזמינים) בכל הסניפים של העיר, לפי סדר העדיפות, עד 25.
--- אם יש פחות מ-15 כאלה, משלימים ל-15 עם המוצרים שנמצאים בהכי הרבה סניפים.
+-- כלל: מספר המוצרים לפי ההגדרה auto_basket_min בדשבורד (ברירת מחדל 25).
+-- קודם מוצרים שנמצאים (וזמינים) בהכי הרבה סניפים של העיר, ואז לפי סדר העדיפות. (7.12.2026)
 -- הרשימות עצמן (מוצרים וסניפים): supabase/auto-basket-candidates.sql
 
 create table if not exists public.auto_basket_candidates (
@@ -36,6 +36,9 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  -- גודל הסל בכל עיר: ההגדרה auto_basket_min מהדשבורד (ברירת מחדל 25 אם חסרה)
+  v_size int := coalesce(public.setting('auto_basket_min'), 25)::int;
 begin
   -- עדכון מחירים נשלח בכמה חלקים במקביל. הנעילה גורמת לבנייה לרוץ אחת אחרי השנייה,
   -- אחרת שתי בניות מוחקות ומכניסות באותו זמן ונכשלות על כפילות (409)
@@ -47,8 +50,7 @@ begin
   select city, barcode, rn, n_found, total
   from (
     select f.*,
-           row_number() over (partition by city order by n_found desc, priority) as rn,
-           count(*) filter (where n_found = total) over (partition by city) as full_count
+           row_number() over (partition by city order by n_found desc, priority) as rn
     from (
       select t.city, t.total, k.barcode, k.priority, count(distinct i.chain_id)::int as n_found
       from (select city, count(*)::int as total from public.auto_basket_branches group by city) t
@@ -63,7 +65,7 @@ begin
       group by t.city, t.total, k.barcode, k.priority
     ) f
   ) r
-  where rn <= greatest(15, least(25, full_count));
+  where rn <= v_size;
 end;
 $$;
 
