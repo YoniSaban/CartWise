@@ -1229,6 +1229,38 @@ const FREE_CATEGORY = "נוספו ידנית";
 const DONE_OPEN_MAX = 5;
 // השורה שמחכה לאישור "להוציא מהרשימה?" (אחרי מינוס בכמות המינימלית)
 let pendingRemove = null;
+// שורות שסומנו עכשיו: נשארות במקום עם קו חוצה כשנייה וחצי, ורק אז יורדות ל"נקנו",
+// כדי שהלחיצה הבאה לא תיפול על השורה שעלתה למקומן
+const SETTLE_MS = 1500;
+const settling = new Set();
+let settleTimer = null;
+
+function clearSettling() {
+  clearTimeout(settleTimer);
+  settleTimer = null;
+  settling.clear();
+}
+
+function scheduleSettle() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => {
+    settleTimer = null;
+    const active = document.activeElement?.closest?.("#list-body") ? document.activeElement : null;
+    const keyboard = Boolean(active?.matches(":focus-visible"));
+    settling.clear();
+    if ($("screen-list").hidden || !shoppingList.get()) return;
+    renderList();
+    // הפוקוס נשאר על אותה שורה גם אחרי שירדה ל"נקנו" (גם בקורא מסך).
+    // "נקנו" נפתח רק למקלדת. שורה שבתוך "נקנו" סגור: הפוקוס לכותרת
+    if (!active?.dataset.id) return;
+    const node = document.querySelector(`#screen-list [data-act="${active.dataset.act || "toggle"}"][data-id="${active.dataset.id}"]`)
+      ?? document.querySelector(`#screen-list [data-act="toggle"][data-id="${active.dataset.id}"]`);
+    const closed = node?.closest("details:not([open])");
+    if (closed && keyboard) closed.setAttribute("open", "");
+    if (node && (!closed || keyboard)) node.focus({ preventScroll: true });
+    else $("list-title").focus({ preventScroll: true });
+  }, SETTLE_MS);
+}
 
 function categoryRank(category) {
   const i = LIST_CATEGORIES.indexOf(category);
@@ -1257,7 +1289,7 @@ function listPromos(chain, product) {
 function snapshotLine(chain, group, { barcode, qty, sub }) {
   const p = byBarcode.get(barcode);
   const line = {
-    barcode, name: p.name, size: p.size, image: p.image, category: p.category, qty,
+    barcode, name: p.name, size: p.unit === "kg" ? "" : p.size, image: p.image, category: p.category, qty,
     kg: p.unit === "kg", recall: recalls.has(barcode), done: false, group,
   };
   if (sub) {
@@ -1306,6 +1338,7 @@ function listButton(name, makeSnapshot) {
   ask.lastChild.append(yes, no);
   const open = () => {
     pendingRemove = null;
+    clearSettling();
     shoppingList.create(makeSnapshot());
     updateListButton();
     goList();
@@ -1367,7 +1400,7 @@ function listRow(line, free) {
   } else li.append(el("span", { class: "list-img", "aria-hidden": "true" }));
 
   const info = el("div", { class: "list-info" });
-  info.append(el("span", { class: "list-name" }, line.size ? `⁨${line.name}⁩ · ${line.size}` : line.name));
+  info.append(el("span", { class: "list-name" }, line.size && !line.kg ? `⁨${line.name}⁩ · ${line.size}` : line.name));
   const tags = el("span", { class: "list-tags" });
   if (line.subFor) tags.append(el("span", { class: "tag tag-sub" }, `⇄ חלופה במקום ${line.subFor}`));
   if (line.recall || recalls.has(line.barcode)) tags.append(el("span", { class: "tag tag-missing" }, "ריקול"));
@@ -1461,9 +1494,9 @@ function renderList() {
   // גוף הרשימה: מה שעוד לא נקנה. בסל מפוצל: קבוצה לכל רשת
   const body = $("list-body");
   body.replaceChildren();
-  const openFree = list.free.filter((f) => !f.done);
+  const openFree = list.free.filter((f) => !f.done || settling.has(f.id));
   list.groups.forEach((g, i) => {
-    const lines = list.lines.filter((l) => l.group === i && !l.done);
+    const lines = list.lines.filter((l) => l.group === i && (!l.done || settling.has(l.id)));
     const free = i === 0 ? openFree : [];
     if (list.kind === "split") body.append(groupHead(list, g, i));
     if (lines.length || free.length) body.append(categoryBlocks(lines, free, list.kind === "split" ? "h3" : "h2"));
@@ -1476,8 +1509,8 @@ function renderList() {
   // "נקנו": בתחתית. מקופל כשיש יותר מ-5
   const doneBox = $("list-done");
   doneBox.replaceChildren();
-  const doneLines = list.lines.filter((l) => l.done);
-  const doneFree = list.free.filter((f) => f.done);
+  const doneLines = list.lines.filter((l) => l.done && !settling.has(l.id));
+  const doneFree = list.free.filter((f) => f.done && !settling.has(f.id));
   const doneCount = doneLines.length + doneFree.length;
   if (doneCount) {
     const details = el("details", { class: "list-section list-done", open: doneCount <= DONE_OPEN_MAX });
@@ -1535,6 +1568,10 @@ function handleListClick(event) {
   if (act === "toggle") {
     if (pendingRemove === id) pendingRemove = null;
     shoppingList.toggle(id);
+    if (item.done) {
+      settling.add(id);
+      scheduleSettle();
+    } else settling.delete(id);
     renderList();
     focusListItem(id, "toggle");
     announce(`${item.name}: ${item.done ? "נקנה" : "הוחזר לרשימה"}. נשאר לקנות ${formatPrice(shoppingList.totals().left)}`);
@@ -1651,6 +1688,10 @@ function finishList() {
   const t = shoppingList.totals();
   const unchecked = [...list.lines, ...list.free].filter((x) => !x.done).map((x) => x.name);
   pendingRemove = null;
+  clearSettling();
+  // החיסכון נספר רק אם סומן לפחות חצי מהמוצרים שיש להם מחיר
+  const priced = list.lines.filter((l) => shoppingList.lineAmount(l) != null);
+  const enough = priced.length > 0 && priced.filter((l) => l.done).length * 2 >= priced.length;
   shoppingList.clear();
   updateListButton();
   releaseAwake();
@@ -1661,7 +1702,10 @@ function finishList() {
     el("h2", { id: "list-summary-title", class: "list-summary-title", tabindex: "-1" }, "סיימתם לקנות 🎉"),
     el("p", { class: "list-summary-text" }, `קניתם ${t.done} מתוך ${countText(t.count)}, ${formatPrice(t.paid)}`)
   );
-  if (list.purchase?.amount > 0 && !list.counted) box.append(listSaving(list));
+  if (list.purchase?.amount > 0 && !list.counted) {
+    box.append(enough ? listSaving(list)
+      : el("p", { class: "bought-note list-saving" }, "החיסכון לא נספר במונה: סומנו פחות מחצי מהמוצרים ברשימה. אם קניתם הכל, אפשר לספור במסך התוצאות בכפתור \"קניתי כאן\""));
+  }
   const close = el("button", { type: "button", class: "btn-primary", id: "btn-list-close" }, "סגירה");
   close.addEventListener("click", goBuild);
   box.append(el("p", { class: "note" }, "הסל שלכם נשאר שמור לפעם הבאה"), close);
