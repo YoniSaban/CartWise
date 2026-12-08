@@ -1039,6 +1039,26 @@ button[aria-disabled="true"] { cursor: default; }
 .list-remove span { font-size: 14px; font-weight: 500; }
 
 /* שורה שנקנתה: וי ירוק, קו חוצה, צבע חלש */
+/* "זול יותר?" בשורה (מיילסטון 30). לחיצה עליו לא מסמנת את השורה */
+.list-report {
+  justify-self: start;
+  min-height: 44px;
+  margin: -6px 0;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--blue);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.list-report:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; border-radius: 6px; }
+.list-row.done .list-report { color: var(--blue); }
+.report-fixed { display: grid; gap: 2px; margin: 0; padding: 10px 12px; background: #F3F6F4; border-radius: var(--radius); }
+.report-fixed[hidden], .form label[hidden], .form select[hidden] { display: none; }
 .list-row.done { background: #F3F6F4; box-shadow: none; }
 .list-row.done .list-check { background: var(--green); border-color: var(--green); }
 .list-row.done .list-name { text-decoration: line-through; color: var(--text-muted); }

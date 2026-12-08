@@ -968,7 +968,7 @@ function setupCity() {
 
 // פעולות שדורשות התחברות. אחרי החזרה מ-Google הפעולה שהתחילה ממשיכה
 const ACTIONS = {
-  report: () => openReport(),
+  report: () => openReport(takeReportPick()),
   requests: () => openRequests(sessionStorage.getItem(DRAFT_KEY) || ""),
   saving: () => sendPendingSaving(),
 };
@@ -1406,6 +1406,11 @@ function listRow(line, free) {
   if (line.recall || recalls.has(line.barcode)) tags.append(el("span", { class: "tag tag-missing" }, "ריקול"));
   if (!free && shoppingList.linePromo(line)) tags.append(el("span", { class: "tag tag-promo" }, "מבצע"));
   if (tags.childNodes.length) info.append(tags);
+  // "מצאתי זול יותר" (מיילסטון 30): רק למוצר מהקטלוג. לא לחלופה ולא לפריט חופשי
+  if (!free && !line.subFor && byBarcode.has(line.barcode)) {
+    info.append(el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
+      "aria-label": `מצאתי זול יותר: ${line.name}` }, "💰 זול יותר?"));
+  }
 
   const side = el("div", { class: "list-side" });
   if (pendingRemove === line.id) {
@@ -1565,6 +1570,11 @@ function handleListClick(event) {
   const id = actBtn ? actBtn.dataset.id : row.dataset.id;
   const item = findListItem(id);
   if (!item) return;
+  if (act === "report") {
+    const chainId = shoppingList.get()?.groups[item.group]?.chain_id;
+    if (chainId) startReport({ barcode: item.barcode, chainId });
+    return;
+  }
   if (act === "toggle") {
     if (pendingRemove === id) pendingRemove = null;
     shoppingList.toggle(id);
@@ -1864,7 +1874,37 @@ function reportProduct() {
 }
 
 function reportChain() {
-  return chains.find((c) => c.chain_id === $("report-chain").value);
+  return allChains.find((c) => c.chain_id === $("report-chain").value);
+}
+
+// דיווח מתוך שורה ברשימת הקניות (מיילסטון 30): המוצר והסניף נעולים.
+// נשמרים ב-sessionStorage, כדי שאחרי החזרה מ-Google החלון ייפתח עם אותה שורה
+const REPORT_PICK_KEY = "cartwise-report-pick";
+let reportPick = null;
+
+function startReport(pick = null) {
+  try {
+    if (pick) sessionStorage.setItem(REPORT_PICK_KEY, JSON.stringify(pick));
+    else sessionStorage.removeItem(REPORT_PICK_KEY);
+  } catch {
+    // sessionStorage לא זמין: אחרי Google ייפתח החלון הרגיל
+  }
+  pendingPick = pick;
+  requireLogin("report");
+}
+
+let pendingPick = null;
+function takeReportPick() {
+  let pick = pendingPick;
+  pendingPick = null;
+  try {
+    pick ??= JSON.parse(sessionStorage.getItem(REPORT_PICK_KEY));
+    sessionStorage.removeItem(REPORT_PICK_KEY);
+  } catch {
+    // אין בחירה שמורה
+  }
+  const ok = pick && byBarcode.has(pick.barcode) && allChains.some((c) => c.chain_id === pick.chainId);
+  return ok ? { barcode: pick.barcode, chainId: pick.chainId } : null;
 }
 
 let officialRequest = 0;
@@ -1888,9 +1928,28 @@ async function updateOfficial() {
   }
 }
 
-function openReport() {
+function openReport(pick = null) {
+  reportPick = pick;
   const select = $("report-product");
   select.replaceChildren();
+  const locked = Boolean(pick);
+  ["report-product", "report-chain", "report-product-label", "report-chain-label"].forEach((id) => { $(id).hidden = locked; });
+  $("report-fixed").hidden = !locked;
+  if (locked) {
+    const product = byBarcode.get(pick.barcode);
+    const chain = chainById(pick.chainId);
+    select.append(el("option", { value: product.barcode }, label(product)));
+    $("report-chain").replaceChildren(el("option", { value: chain.chain_id }, `${chain.name}, ${chain.store_name}`));
+    $("report-fixed").replaceChildren(
+      el("strong", {}, label(product)),
+      el("span", {}, `${chain.name}, ${chain.store_name}`));
+    $("report-price").value = "";
+    setStatus("report-status", "");
+    updateOfficial();
+    openDialog("report-dialog");
+    $("report-price").focus();
+    return;
+  }
   const inBasket = basket.items().map((i) => i.barcode).filter((b) => byBarcode.has(b));
   const group = (title, list) => {
     if (!list.length) return;
@@ -1945,7 +2004,7 @@ async function sendReport(event) {
   } catch (err) {
     if (err.signedOut) {
       closeDialog("report-dialog");
-      requireLogin("report");
+      startReport(reportPick);
     } else {
       setStatus("report-status", "השליחה לא הצליחה. בדקו את החיבור ונסו שוב.", "error");
     }
@@ -2209,7 +2268,7 @@ function setupCommunity() {
 async function setupAuth() {
   auth.onChange(renderProfile);
 
-  $("btn-report").addEventListener("click", () => requireLogin("report"));
+  $("btn-report").addEventListener("click", () => startReport());
   $("btn-google").addEventListener("click", () => {
     $("btn-google").disabled = true;
     auth.signIn(pendingAction);

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=41">
+  <link rel="stylesheet" href="css/style.css?v=42">
 </head>
 <body>
   <header class="topbar">
@@ -219,9 +219,10 @@
   <dialog id="report-dialog" class="dialog" aria-labelledby="report-title">
     <h2 id="report-title">מצאתי זול יותר</h2>
     <form id="report-form" class="form" novalidate>
-      <label for="report-product">מוצר</label>
+      <p id="report-fixed" class="report-fixed" hidden></p>
+      <label for="report-product" id="report-product-label">מוצר</label>
       <select id="report-product" required></select>
-      <label for="report-chain">רשת</label>
+      <label for="report-chain" id="report-chain-label">רשת</label>
       <select id="report-chain" required></select>
       <p id="report-official" class="form-hint" aria-live="polite"></p>
       <label for="report-price" id="report-price-label">המחיר שמצאתם (₪)</label>
@@ -262,6 +263,6 @@
 
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=96"></script>
+  <script type="module" src="js/app.js?v=97"></script>
 </body>
 </html>
