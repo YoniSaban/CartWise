@@ -70,6 +70,7 @@ begin
       'id', s.id, 'barcode', s.barcode, 'name', s.name, 'size', s.size,
       'manufacturer', s.manufacturer, 'category', s.category, 'decided_at', s.decided_at,
       'image_at', o.updated_at,
+      'ref_image_url', s.ref_image_url, 'ref_source', s.ref_source,
       'has_image', o.id is not null) as item
     from public.catalog_suggestions s
     left join storage.objects o

@@ -361,6 +361,10 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-toadd__all { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-4); }
 .adm-toadd__all[hidden] { display: none; }
 .adm-toadd__all .cw-btn { min-block-size: var(--size-control); }
+.adm-toadd__all .cw-btn[hidden] { display: none; }
+.adm-toadd__ref { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.adm-toadd__ref img { display: block; inline-size: 48px; block-size: 48px; object-fit: contain; background: #fff;
+  border: 1px solid var(--color-border-default); border-radius: 4px; }
 
 /* כרטיס מצב בלי קישור, וכרטיס עיר שנבחרה */
 .adm-stat--static:hover { border-color: var(--color-border-default); }

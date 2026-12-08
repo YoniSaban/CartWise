@@ -1,93 +1,68 @@
-// הגרפיקאי (מיילסטון 27): הקוד של הצומת "סוכנים: גרפיקאי". install.cjs מכניס אותו לצומת.
-// קורא את המוצרים שמחכים לתמונה מנתוני הדוח (agent_morning_report → graphic_pending), ובונה קובץ MD:
-// קודם פרומפט אחד לכל המוצרים, ואחריו פרומפט לכל מוצר בנפרד (לתמונה שצריך לעשות מחדש).
-// יש מוצר שעוד לא נשלח במייל ← הקובץ מצורף לדוח הבוקר (binary בשם prompts). בלי מוצרים: אין קובץ.
+// הגרפיקאי (מיילסטונים 27 ו-29): הקוד של הצומת "סוכנים: גרפיקאי". install.cjs מכניס אותו לצומת,
+// ובמקום השורה GRAPHIC_PROMPTS מעתיק את admin/js/graphic-prompts.js (אותה תבנית כמו בדשבורד).
+// קורא את המוצרים שמחכים לתמונה מנתוני הדוח, ואת תמונות הייחוס מהצומת "סוכנים: גרפיקאי, ייחוס".
+// בונה שני קבצים: prompts-catalog-<תאריך>.md, ו-refs-catalog-<תאריך>.zip עם תמונות הייחוס (ref-<ברקוד>.jpg).
+// יש מוצר שעוד לא נשלח במייל ← שני הקבצים מצורפים לדוח הבוקר (binary בשם prompts ו-refs). בלי מוצרים: אין קבצים.
 // הנתונים של הדוח עוברים הלאה כמו שהם, ו-graphic_file מתווסף להם.
+
+/* GRAPHIC_PROMPTS */
+
 const data = $('סוכנים: נתוני הדוח').first().json;
-const items = Array.isArray(data.graphic) ? data.graphic.filter((x) => x && x.barcode && x.name) : [];
+let refs = {};
+try {
+  refs = $('סוכנים: גרפיקאי, ייחוס').first().json.refs || {};
+} catch {
+  refs = {}; // צומת הייחוס נכשל: הפרומפט בלי תמונות ייחוס
+}
+const items = (Array.isArray(data.graphic) ? data.graphic : [])
+  .filter((x) => x && x.barcode && x.name)
+  .map((x) => ({ ...x, ref_image_url: refs[x.barcode]?.url || x.ref_image_url || null, ref_source: refs[x.barcode]?.source || x.ref_source || null }));
 const fresh = items.filter((x) => !x.sent_at);
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
-const [y, m, d] = today.split('-');
 
-// אותה תבנית כמו imagePrompt() ב-admin/js/toadd.js ובנספח של מסמך 10 ההיבטים
-const RULES = [
-  '- Square image, 1:1, at least 1024x1024 pixels.',
-  '- Pure white background (#FFFFFF), no gradient, no texture, no floor line.',
-  '- The product alone, front view, centered, filling about 80% of the frame.',
-  '- Soft, even studio lighting. A very light shadow under the product is OK.',
-  '- No hands, no props, no extra products, no text or logos added outside the packaging, no watermark.',
-  '- Sharp and realistic, like a photo on a supermarket website.',
-];
-const label = (x) => `${x.name}${x.size ? `, ${x.size}` : ''}`;
-const fence = (s) => '```\n' + s + '\n```';
-
-function onePrompt(x) {
-  return [
-    `Product: ${label(x)}`,
-    `File name: ${x.barcode}.jpg`,
-    '',
-    'Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).',
-    '',
-    'Requirements:',
-    ...RULES,
-    '',
-    'Save the image as a JPG file with exactly the file name given above, and give me a download link to that file.',
-  ].join('\n');
+// תמונות הייחוס ל-ZIP. תמונה שלא ירדה או גדולה מ-3MB: המוצר נשאר בלי ייחוס בקובץ.
+const MAX_REF = 3 * 1024 * 1024;
+const files = [];
+if (fresh.length) {
+  for (const x of items) {
+    if (!x.ref_image_url) continue;
+    try {
+      const buf = await this.helpers.httpRequest({ url: x.ref_image_url, encoding: 'arraybuffer', timeout: 20000, headers: { 'User-Agent': 'CartWise/1.0' } });
+      const bytes = new Uint8Array(buf);
+      if (bytes.length > 100 && bytes.length <= MAX_REF && bytes[0] === 0xff && bytes[1] === 0xd8) files.push({ name: refFileName(x), data: bytes });
+      else x.ref_image_url = null;
+    } catch {
+      x.ref_image_url = null;
+    }
+  }
 }
 
-function allPrompt(list) {
-  const n = list.length;
-  return [
-    `Create ${n} separate e-commerce product photos, one image per product, of these Israeli supermarket products, each exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).`,
-    '',
-    'Products (product, then file name):',
-    ...list.map((x, i) => `${i + 1}. ${label(x)}: ${x.barcode}.jpg`),
-    '',
-    'Requirements for every image:',
-    ...RULES,
-    '- Never put two products in the same image.',
-    '',
-    `Save each image as a separate JPG file with exactly the file name given next to its product. Then put all ${n} files in one ZIP file and give me a download link to the ZIP. If you can't make all ${n} in one reply, make as many as you can, tell me which are done, and continue when I write "continue".`,
-  ].join('\n');
-}
-
-let binary;
+const binary = {};
 let fileName = null;
-if (items.length) {
+let refsName = null;
+if (items.length && fresh.length) {
+  // מצרפים למייל רק כשיש מוצר חדש. בשאר הימים הסעיף בדוח מזכיר, והקבצים זמינים בדשבורד.
   fileName = `prompts-catalog-${today}.md`;
-  const md = [
-    `# פרומפטים ל-ChatGPT: ${items.length === 1 ? 'מוצר אחד' : items.length + ' מוצרים'} שמחכים לתמונה (${Number(d)}.${Number(m)}.${y})`,
-    '',
-    'הקובץ נוצר אוטומטית על ידי הגרפיקאי. שומרים כל תמונה בשם הקובץ שליד המוצר, ומעלים אותה בדשבורד: אישורים, קטלוג, להוספה.',
-    '',
-    '## פרומפט אחד לכל המוצרים',
-    '',
-    'מעתיקים את כל מה שבתיבה להודעה אחת ב-ChatGPT.',
-    '',
-    fence(allPrompt(items)),
-    '',
-    '## פרומפט לכל מוצר בנפרד',
-    '',
-    'למוצר שהתמונה שלו לא יצאה טובה. מעתיקים כל פרומפט בנפרד, כמו שהוא.',
-    '',
-    ...items.map((x, i) => `### ${i + 1}. ${label(x)}\n\n${fence(onePrompt(x))}\n`),
-  ].join('\n');
-  // מצרפים למייל רק כשיש מוצר חדש. בשאר הימים הסעיף בדוח מזכיר, והקובץ זמין בדשבורד.
-  if (fresh.length) {
-    binary = { prompts: await this.helpers.prepareBinaryData(Buffer.from(md, 'utf8'), fileName, 'text/markdown') };
+  binary.prompts = await this.helpers.prepareBinaryData(Buffer.from(promptsMarkdown(items, today), 'utf8'), fileName, 'text/markdown');
+  if (files.length) {
+    refsName = `refs-catalog-${today}.zip`;
+    binary.refs = await this.helpers.prepareBinaryData(Buffer.from(makeZip(files)), refsName, 'application/zip');
   }
 }
 
 const out = {
   json: {
     ...data,
+    graphic: items,
     graphic_file: {
       waiting: items.length,
       fresh_ids: fresh.map((x) => x.id),
-      attached: Boolean(binary),
-      file_name: binary ? fileName : null,
+      attached: Boolean(binary.prompts),
+      file_name: fileName,
+      refs_name: refsName,
+      refs: files.length,
     },
   },
 };
-if (binary) out.binary = binary;
+if (binary.prompts) out.binary = binary;
 return [out];

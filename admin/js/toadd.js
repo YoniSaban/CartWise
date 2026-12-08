@@ -4,78 +4,13 @@
 import { uploadImage, signedImageUrl } from "./api.js?v=2";
 import { toast, errorText } from "./actions.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
+import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=1";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIN_SIDE = 1024;
 
-// התבנית מנספח מסמך 10 ההיבטים (spec/dashboard/product-10-definitions.md), מילה במילה.
-// רק שתי השורות הראשונות מתמלאות: שם וגודל, וברקוד.
-const RULES = [
-  "- Square image, 1:1, at least 1024x1024 pixels.",
-  "- Pure white background (#FFFFFF), no gradient, no texture, no floor line.",
-  "- The product alone, front view, centered, filling about 80% of the frame.",
-  "- Soft, even studio lighting. A very light shadow under the product is OK.",
-  "- No hands, no props, no extra products, no text or logos added outside the packaging, no watermark.",
-  "- Sharp and realistic, like a photo on a supermarket website.",
-];
-const label = ({ name, size }) => `${name}${size ? `, ${size}` : ""}`;
-
-export function imagePrompt(item) {
-  return [
-    `Product: ${label(item)}`,
-    `File name: ${item.barcode}.jpg`,
-    "",
-    "Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).",
-    "",
-    "Requirements:",
-    ...RULES,
-    "",
-    "Save the image as a JPG file with exactly the file name given above, and give me a download link to that file.",
-  ].join("\n");
-}
-
-// פרומפט אחד לכל המוצרים (מיילסטון 27). אותו טקסט כמו בקובץ של הגרפיקאי (n8n/graphic/agent.js).
-export function allImagesPrompt(list) {
-  const n = list.length;
-  return [
-    `Create ${n} separate e-commerce product photos, one image per product, of these Israeli supermarket products, each exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).`,
-    "",
-    "Products (product, then file name):",
-    ...list.map((x, i) => `${i + 1}. ${label(x)}: ${x.barcode}.jpg`),
-    "",
-    "Requirements for every image:",
-    ...RULES,
-    "- Never put two products in the same image.",
-    "",
-    `Save each image as a separate JPG file with exactly the file name given next to its product. Then put all ${n} files in one ZIP file and give me a download link to the ZIP. If you can't make all ${n} in one reply, make as many as you can, tell me which are done, and continue when I write "continue".`,
-  ].join("\n");
-}
-
-// קובץ ה-MD של הגרפיקאי: פרומפט אחד לכולם, ואחריו פרומפט לכל מוצר בנפרד. אותו מבנה כמו n8n/graphic/agent.js
-export function promptsMarkdown(list, day) {
-  const [y, m, d] = day.split("-");
-  const fence = (t) => "```\n" + t + "\n```";
-  return [
-    `# פרומפטים ל-ChatGPT: ${list.length === 1 ? "מוצר אחד" : list.length + " מוצרים"} שמחכים לתמונה (${Number(d)}.${Number(m)}.${y})`,
-    "",
-    "הקובץ נוצר אוטומטית על ידי הגרפיקאי. שומרים כל תמונה בשם הקובץ שליד המוצר, ומעלים אותה בדשבורד: אישורים, קטלוג, להוספה.",
-    "",
-    "## פרומפט אחד לכל המוצרים",
-    "",
-    "מעתיקים את כל מה שבתיבה להודעה אחת ב-ChatGPT.",
-    "",
-    fence(allImagesPrompt(list)),
-    "",
-    "## פרומפט לכל מוצר בנפרד",
-    "",
-    "למוצר שהתמונה שלו לא יצאה טובה. מעתיקים כל פרומפט בנפרד, כמו שהוא.",
-    "",
-    ...list.map((x, i) => `### ${i + 1}. ${label(x)}\n\n${fence(imagePrompt(x))}\n`),
-  ].join("\n");
-}
-
-function downloadText(text, fileName) {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
   const a = h("a", { href: url, download: fileName, class: "adm-sr" });
   document.body.append(a);
   a.click();
@@ -122,6 +57,22 @@ export async function checkImage(file) {
   if (w !== hgt) return `התמונה לא ריבועית (${w} על ${hgt}). צריך 1:1.`;
   if (w < MIN_SIDE) return `התמונה קטנה מדי (${w} על ${hgt}). צריך לפחות ${MIN_SIDE} על ${MIN_SIDE}.`;
   return null;
+}
+
+// תמונת הייחוס של האריזה (מיילסטון 29): ממוזערת, עם המקור וחיפוש בגוגל לבדיקה ידנית
+function refBox(item, title) {
+  const search = h("a", { href: refSearchUrl(item), target: "_blank", rel: "noopener noreferrer" }, "חיפוש בגוגל");
+  if (!item.ref_image_url) {
+    return h("p", { class: "adm-acard__line adm-toadd__ref" }, "תמונת ייחוס: לא נמצאה עדיין · ", search);
+  }
+  return h(
+    "p",
+    { class: "adm-acard__line adm-toadd__ref" },
+    h("a", { href: item.ref_image_url, target: "_blank", rel: "noopener noreferrer" },
+      h("img", { src: item.ref_image_url, alt: `תמונת ייחוס: ${title}`, width: 48, height: 48, loading: "lazy", referrerpolicy: "no-referrer" })),
+    ` תמונת ייחוס (${REF_SOURCE[item.ref_source] || "מהרשת"}), רק לפרומפט · `,
+    search,
+  );
 }
 
 function stateTag(ready) {
@@ -201,6 +152,7 @@ function toAddCard(item, onChange) {
       h("p", { class: "adm-acard__line" }, [item.manufacturer, item.category].filter(Boolean).join(" · ") || null),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
       tagBox,
+      refBox(item, title),
       h("pre", { class: "adm-prompt", dir: "ltr", lang: "en", tabindex: "0", "aria-label": `הפרומפט ל-ChatGPT: ${title}` }, prompt),
       msg,
     ),
@@ -215,13 +167,17 @@ export function buildToAdd(items) {
   }
   const allBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "העתק פרומפט אחד לכולם");
   const fileBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "הורדת קובץ הפרומפטים");
-  const bar = h("div", { class: "adm-toadd__all" }, allBtn, fileBtn);
+  const zipBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "הורדת תמונות הייחוס (ZIP)");
+  const bar = h("div", { class: "adm-toadd__all" }, allBtn, fileBtn, zipBtn);
   const waiting = () => items.filter((i) => !i.has_image);
   const refreshAll = () => {
     const n = waiting().length;
     bar.hidden = n < 1;
     allBtn.textContent = n === 1 ? "העתק את הפרומפט" : `העתק פרומפט אחד לכולם (${n})`;
     fileBtn.textContent = `הורדת קובץ הפרומפטים (${n})`;
+    const refs = waiting().filter((i) => i.ref_image_url).length;
+    zipBtn.hidden = refs < 1;
+    zipBtn.textContent = `הורדת תמונות הייחוס (${refs}, ZIP)`;
   };
   allBtn.addEventListener("click", async () => {
     const list = waiting();
@@ -230,7 +186,33 @@ export function buildToAdd(items) {
   });
   fileBtn.addEventListener("click", () => {
     const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
-    downloadText(promptsMarkdown(waiting(), day), `prompts-catalog-${day}.md`);
+    downloadBlob(new Blob([promptsMarkdown(waiting(), day)], { type: "text/markdown;charset=utf-8" }), `prompts-catalog-${day}.md`);
+  });
+  // תמונות הייחוס (מיילסטון 29): מורידים מהאתר המקורי ואורזים ב-ZIP בדפדפן. רק לפרומפט, לא לאתר.
+  zipBtn.addEventListener("click", async () => {
+    const list = waiting().filter((i) => i.ref_image_url);
+    zipBtn.disabled = true;
+    zipBtn.setAttribute("aria-busy", "true");
+    const files = [];
+    const failed = [];
+    for (const item of list) {
+      try {
+        const res = await fetch(item.ref_image_url);
+        if (!res.ok) throw new Error(String(res.status));
+        files.push({ name: refFileName(item), data: new Uint8Array(await res.arrayBuffer()) });
+      } catch {
+        failed.push(item.name);
+      }
+    }
+    zipBtn.disabled = false;
+    zipBtn.removeAttribute("aria-busy");
+    if (!files.length) {
+      toast("לא הצלחתי להוריד את תמונות הייחוס. נסה שוב מאוחר יותר.", { error: true });
+      return;
+    }
+    const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jerusalem" });
+    downloadBlob(new Blob([makeZip(files)], { type: "application/zip" }), `refs-catalog-${day}.zip`);
+    toast(failed.length ? `ירדו ${files.length} תמונות. לא ירדו: ${failed.join(", ")}.` : `ירדו ${files.length} תמונות ייחוס. העלה את ה-ZIP ל-ChatGPT יחד עם הפרומפט.`, { error: false });
   });
   const ul = h("ul", { class: "adm-acards" }, items.map((i) => toAddCard(i, refreshAll)));
   refreshAll();

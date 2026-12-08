@@ -6,7 +6,7 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge } from "./actions.js?v=3";
-import { buildToAdd } from "./toadd.js?v=2";
+import { buildToAdd } from "./toadd.js?v=3";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },

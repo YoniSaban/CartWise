@@ -12,6 +12,19 @@ alter table public.catalog_suggestions add column if not exists prompt_sent_at t
 comment on column public.catalog_suggestions.prompt_sent_at is
   'מתי הגרפיקאי צירף את הפרומפט של המוצר לדוח הבוקר בפעם הראשונה (מיילסטון 27)';
 
+-- ---------- תמונת ייחוס (מיילסטון 29) ----------
+-- תמונה אמיתית של האריזה, רק לפרומפט ל-ChatGPT. לא עולה לאתר ולא נשמרת בריפו.
+-- ref_source: off (Open Food Facts), shufersal (שופרסל אונליין), none (לא נמצא). none נבדק שוב אחרי 7 ימים.
+alter table public.catalog_suggestions add column if not exists ref_image_url text;
+alter table public.catalog_suggestions add column if not exists ref_source text;
+alter table public.catalog_suggestions add column if not exists ref_checked_at timestamptz;
+alter table public.catalog_suggestions drop constraint if exists catalog_suggestions_ref_source_check;
+alter table public.catalog_suggestions add constraint catalog_suggestions_ref_source_check
+  check (ref_source is null or ref_source in ('off', 'shufersal', 'none'));
+alter table public.catalog_suggestions drop constraint if exists catalog_suggestions_ref_image_url_check;
+alter table public.catalog_suggestions add constraint catalog_suggestions_ref_image_url_check
+  check (ref_image_url is null or ref_image_url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/');
+
 -- ---------- graphic_runs: ריצה אחת לכל יום ----------
 create table if not exists public.graphic_runs (
   id bigint generated always as identity primary key,
@@ -35,7 +48,10 @@ set search_path = ''
 as $$
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', s.id, 'barcode', s.barcode, 'name', s.name, 'size', s.size,
-      'decided_at', s.decided_at, 'sent_at', s.prompt_sent_at)
+      'decided_at', s.decided_at, 'sent_at', s.prompt_sent_at, 'manufacturer', s.manufacturer,
+      'ref_image_url', s.ref_image_url, 'ref_source', s.ref_source,
+      -- צריך לחפש: עוד לא חיפשו, או שלא נמצא לפני יותר מ-7 ימים
+      'ref_due', s.ref_checked_at is null or (s.ref_source = 'none' and s.ref_checked_at < now() - interval '7 days'))
       order by s.decided_at nulls last, s.id), '[]'::jsonb)
   from public.catalog_suggestions s
   where s.status = 'approved'
@@ -71,3 +87,34 @@ $$;
 
 revoke execute on function public.graphic_save(bigint[], integer, boolean) from public, anon, authenticated;
 grant execute on function public.graphic_save(bigint[], integer, boolean) to service_role;
+
+-- ---------- graphic_refs: שמירת תמונות הייחוס שנמצאו (מיילסטון 29) ----------
+-- p: [{"id": 1, "url": "https://...", "source": "off"}, ...]. כתובת שלא מאחד משני האתרים נשמרת כ"לא נמצא".
+create or replace function public.graphic_refs(p jsonb)
+returns integer
+language sql
+security definer
+set search_path = ''
+as $$
+  with x as (
+    select (e ->> 'id')::bigint as id, e ->> 'url' as url, e ->> 'source' as source
+    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]'::jsonb end) e
+    where (e ->> 'id') ~ '^[0-9]+$'
+  ), ok as (
+    select id,
+      case when source in ('off', 'shufersal')
+            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/' then url end as url,
+      case when source in ('off', 'shufersal')
+            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/' then source else 'none' end as source
+    from x
+  ), u as (
+    update public.catalog_suggestions s
+      set ref_image_url = ok.url, ref_source = ok.source, ref_checked_at = now()
+      from ok where s.id = ok.id and s.status = 'approved'
+      returning 1
+  )
+  select count(*)::integer from u;
+$$;
+
+revoke execute on function public.graphic_refs(jsonb) from public, anon, authenticated;
+grant execute on function public.graphic_refs(jsonb) to service_role;
