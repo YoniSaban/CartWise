@@ -1040,8 +1040,11 @@ button[aria-disabled="true"] { cursor: default; }
 
 /* "זול יותר?" בשורה (מיילסטון 30). לחיצה עליו לא מסמנת את השורה */
 .list-row.has-report { position: relative; }
-.list-row.has-report .list-info { padding-left: 92px; }
+.list-row.has-report { --report-w: 104px; }
+.list-row.has-report .list-info { min-height: 44px; padding-left: calc(var(--report-w) + 4px); align-content: start; }
 .list-report {
+  width: var(--report-w);
+  white-space: nowrap;
   position: absolute;
   top: 0;
   left: 0;

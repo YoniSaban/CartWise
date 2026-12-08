@@ -1407,10 +1407,11 @@ function listRow(line, free) {
   if (!free && shoppingList.linePromo(line)) tags.append(el("span", { class: "tag tag-promo" }, "מבצע"));
   if (tags.childNodes.length) info.append(tags);
   // "מצאתי זול יותר" (מיילסטון 30): בפינה השמאלית העליונה של השורה. רק למוצר מהקטלוג, לא לחלופה ולא לפריט חופשי
+  let reportBtn = null;
   if (!free && !line.subFor && byBarcode.has(line.barcode)) {
     li.classList.add("has-report");
-    li.append(el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
-      "aria-label": `מצאתי זול יותר: ${line.name}` }, "💰 זול יותר?"));
+    reportBtn = el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
+      "aria-label": `מצאתי זול יותר: ${line.name}` }, "💰 זול יותר?");
   }
 
   const side = el("div", { class: "list-side" });
@@ -1439,7 +1440,8 @@ function listRow(line, free) {
     if (line.kg && amount != null) price.append(el("small", {}, "משוער"));
     side.append(qty, price);
   }
-  li.append(info, side);
+  // הכפתור אחרי השם, כדי שקורא מסך יקריא קודם את המוצר. על המסך הוא בפינה (position: absolute)
+  li.append(...[info, reportBtn, side].filter(Boolean));
   return li;
 }
 
