@@ -358,7 +358,9 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-toadd__actions .cw-btn { flex: 1; min-block-size: var(--size-control); }
 .adm-toadd__msg { margin: 0; font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); }
 .adm-toadd__msg:empty { display: none; }
-.adm-toadd__all { margin-block-start: var(--space-4); min-block-size: var(--size-control); }
+.adm-toadd__all { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-4); }
+.adm-toadd__all[hidden] { display: none; }
+.adm-toadd__all .cw-btn { min-block-size: var(--size-control); }
 
 /* כרטיס מצב בלי קישור, וכרטיס עיר שנבחרה */
 .adm-stat--static:hover { border-color: var(--color-border-default); }

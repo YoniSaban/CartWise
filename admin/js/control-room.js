@@ -1,5 +1,5 @@
-// מסך חדר הבקרה (מיילסטון 25): 8 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
-// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 6 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
+// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27): 9 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
+// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 7 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
@@ -16,6 +16,7 @@ export const AGENTS = [
   { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
   { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },
   { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
+  { id: "graphic", name: "הגרפיקאי", desc: "רץ ב-n8n כל בוקר ב-09:30. מכין קובץ פרומפטים ל-ChatGPT למוצרים שאושרו ומחכים לתמונה, ומצרף אותו לדוח הבוקר.", plan: "daily", approvals: "#approvals/catalog/to_add" },
   { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },
   { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-09:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "daily", approvals: "#approvals/recalls" },
   { id: "review", name: "סוקר הקוד", desc: "סוקר את השינויים בשיחה עם Claude, לפני כל דחיפה של קוד.", plan: "code" },
@@ -191,6 +192,9 @@ function runLine(id, r, cat) {
       break;
     case "catalog":
       text = ok ? `הציע ${num(r.summary?.suggested ?? 0)} מוצרים` : "נכשל";
+      break;
+    case "graphic":
+      text = r.waiting ? `${num(r.waiting)} מחכים לתמונה${r.attached ? " · הקובץ צורף לדוח" : ""}` : "אין מוצרים שמחכים לתמונה";
       break;
     case "recalls":
       text = ok ? (r.gemini_ok === false ? "רץ, בלי Gemini" : "רץ") : "החיפוש נכשל";

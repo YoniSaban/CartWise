@@ -3,7 +3,7 @@
 -- admin_home(), admin_branches() ו-_branch_state(): עברו ל-admin-settings.sql (מיילסטון 26), כי הם קוראים את הספים מ-setting().
 -- agent_morning_report() ו-agent_report_sent(): עברו ל-morning-report.sql (מריצים אותו אחרי הקובץ הזה).
 -- להרצה פעם אחת ב-SQL Editor של Supabase. אפשר להריץ שוב בלי נזק.
--- סדר ההרצה: admin.sql, admin-status.sql, admin-catalog.sql, ואחריהם admin-settings.sql.
+-- סדר ההרצה: admin.sql, graphic.sql (מיילסטון 27), admin-status.sql, admin-catalog.sql, ואחריהם admin-settings.sql.
 
 -- ---------- branch_runs ----------
 create table if not exists public.branch_runs (
@@ -87,13 +87,18 @@ revoke all on function public._admin_pending() from public, anon, authenticated;
 -- ---------- agent_status ----------
 create table if not exists public.agent_status (
   agent text primary key check (agent in
-    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion')),
+    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic')),
   state text not null check (state in ('working', 'done', 'failed', 'idle')),
   task text check (char_length(task) <= 200),
   progress numeric check (progress between 0 and 1),
   message text check (char_length(message) <= 300),
   updated_at timestamptz not null default now()
 );
+
+-- מיילסטון 27: הגרפיקאי נוסף. בטבלה שכבר קיימת, הבדיקה מוחלפת כאן
+alter table public.agent_status drop constraint if exists agent_status_agent_check;
+alter table public.agent_status add constraint agent_status_agent_check check (agent in
+  ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic'));
 
 alter table public.agent_status enable row level security;
 revoke all on public.agent_status from anon, authenticated;
@@ -110,7 +115,7 @@ set search_path = ''
 as $$
 begin
   if p_agent is null or p_agent not in
-     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion') then
+     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic') then
     raise exception 'bad agent';
   end if;
   if p_state is null or p_state not in ('working', 'done', 'failed', 'idle') then
@@ -203,6 +208,12 @@ begin
         select jsonb_agg(x order by (x ->> 'at') desc) from (
           select jsonb_build_object('ok', true, 'gemini_ok', r.gemini_ok, 'summary', r.summary, 'at', r.created_at) as x
           from public.expansion_runs r order by r.created_at desc limit 5) q
+      ), '[]'::jsonb),
+      'graphic', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', true, 'waiting', r.waiting, 'new_items', r.new_items,
+                                    'attached', r.attached, 'at', r.created_at) as x
+          from public.graphic_runs r order by r.created_at desc limit 5) q
       ), '[]'::jsonb),
       'quality', coalesce((
         select jsonb_agg(x order by (x ->> 'at') desc) from (

@@ -2,11 +2,11 @@
 // כך שהקישור בדוח הבוקר וכפתור "חזרה" של הדפדפן עובדים.
 
 export const SCREENS = {
-  home: { title: "מה קורה היום", nav: "בית", milestone: 22, load: () => import("./home.js?v=8") },
+  home: { title: "מה קורה היום", nav: "בית", milestone: 22, load: () => import("./home.js?v=9") },
   prices: { title: "מחירים וסניפים", nav: "מחירים וסניפים", milestone: 22, load: () => import("./prices.js?v=5") },
-  approvals: { title: "אישורים", nav: "אישורים", milestone: 23, load: () => import("./approvals.js?v=4") },
+  approvals: { title: "אישורים", nav: "אישורים", milestone: 23, load: () => import("./approvals.js?v=5") },
   baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24, load: () => import("./baskets.js?v=1") },
-  agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25, load: () => import("./control-room.js?v=4") },
+  agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25, load: () => import("./control-room.js?v=5") },
   usage: { title: "משתמשים וחיסכון", nav: "משתמשים וחיסכון", milestone: 24, load: () => import("./usage.js?v=1") },
   settings: { title: "הגדרות", nav: "הגדרות", milestone: 26, load: () => import("./settings.js?v=4") },
 };

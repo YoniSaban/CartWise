@@ -106,6 +106,8 @@ as $$
         'decided_at', s.decided_at) order by s.decided_at)
       from public.catalog_suggestions s where s.status = 'approved'
     ), '[]'::jsonb),
+    -- הגרפיקאי (מיילסטון 27): מוצרים שאושרו ומחכים לתמונה, מ-graphic.sql
+    'graphic', public.graphic_pending(),
     'recall_run', (
       select jsonb_build_object('run_day', r.run_day, 'google_ok', r.google_ok, 'gemini_ok', r.gemini_ok, 'summary', r.summary)
       from public.recall_runs r

@@ -4,7 +4,7 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=3";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
-import { agentViews } from "./control-room.js?v=4";
+import { agentViews } from "./control-room.js?v=5";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
 const KIND = {
