@@ -1406,9 +1406,10 @@ function listRow(line, free) {
   if (line.recall || recalls.has(line.barcode)) tags.append(el("span", { class: "tag tag-missing" }, "ריקול"));
   if (!free && shoppingList.linePromo(line)) tags.append(el("span", { class: "tag tag-promo" }, "מבצע"));
   if (tags.childNodes.length) info.append(tags);
-  // "מצאתי זול יותר" (מיילסטון 30): רק למוצר מהקטלוג. לא לחלופה ולא לפריט חופשי
+  // "מצאתי זול יותר" (מיילסטון 30): בפינה השמאלית העליונה של השורה. רק למוצר מהקטלוג, לא לחלופה ולא לפריט חופשי
   if (!free && !line.subFor && byBarcode.has(line.barcode)) {
-    info.append(el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
+    li.classList.add("has-report");
+    li.append(el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
       "aria-label": `מצאתי זול יותר: ${line.name}` }, "💰 זול יותר?"));
   }
 

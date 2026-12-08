@@ -1039,11 +1039,14 @@ button[aria-disabled="true"] { cursor: default; }
 .list-remove span { font-size: 14px; font-weight: 500; }
 
 /* "זול יותר?" בשורה (מיילסטון 30). לחיצה עליו לא מסמנת את השורה */
+.list-row.has-report { position: relative; }
+.list-row.has-report .list-info { padding-left: 92px; }
 .list-report {
-  justify-self: start;
+  position: absolute;
+  top: 0;
+  left: 0;
   min-height: 44px;
-  margin: -6px 0;
-  padding: 0 4px;
+  padding: 0 10px;
   font: inherit;
   font-size: 14px;
   font-weight: 500;
