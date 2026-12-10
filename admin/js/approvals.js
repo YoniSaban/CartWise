@@ -138,35 +138,30 @@ function recallCard(cat, x, onDone) {
 }
 
 // ---------- בריקול עכשיו באתר ----------
-// ריקול שאושר (גם אוטומטית) לא ממתין לאישור, ולכן מוצג כאן עד שהוא יורד. "הסרה" בשתי לחיצות, ויש "בטל".
+// ריקול שאושר (גם אוטומטית) לא ממתין לאישור, ולכן מוצג כאן עד שהוא יורד. "הסרה מהאתר" פותח "הסרה" ו"ביטול", ואחרי ההסרה יש "בטל".
 function activeRecallCard(cat, x) {
   const p = cat.product(null, x.barcode);
   const title = x.product_name || (p ? p.name : `ברקוד ${x.barcode}`);
   const remove = h("button", { type: "button", class: "cw-btn cw-btn--reject", "aria-label": `הסרה מהאתר: ${title}` }, "הסרה מהאתר");
-  let armed = false;
-  const disarm = () => {
-    armed = false;
-    remove.textContent = "הסרה מהאתר";
-    remove.setAttribute("aria-label", `הסרה מהאתר: ${title}`);
+  const confirm = h("button", { type: "button", class: "cw-btn cw-btn--reject", "aria-label": `הסרה: ${title}` }, "הסרה");
+  const cancel = h("button", { type: "button", class: "cw-btn cw-btn--secondary", "aria-label": `ביטול ההסרה: ${title}` }, "ביטול");
+  const row = h("div", { class: "adm-decide__row" }, confirm, cancel);
+  row.hidden = true;
+  const ask = (on) => {
+    remove.hidden = on;
+    row.hidden = !on;
+    (on ? cancel : remove).focus();
   };
-  remove.addEventListener("blur", disarm);
-  remove.addEventListener("click", async () => {
-    if (!armed) {
-      armed = true;
-      remove.textContent = "לחץ שוב להסרה";
-      remove.setAttribute("aria-label", `לחץ שוב להסרה: ${title}`);
-      // Safari לא נותן פוקוס לכפתור בלחיצה, ובלי פוקוס אין blur
-      remove.focus();
-      return;
-    }
-    remove.disabled = true;
+  remove.addEventListener("click", () => ask(true));
+  cancel.addEventListener("click", () => ask(false));
+  confirm.addEventListener("click", async () => {
+    confirm.disabled = cancel.disabled = true;
     try {
       const res = await rpc("admin_recall_end", { p_id: x.id });
       toast(x.others > 0 ? "הוסר. למוצר יש עוד כתבה, ולכן הוא עדיין מסומן באתר." : "הוסר. הריקול לא מוצג באתר.", { undoLogId: res?.log_id });
       reloadScreen();
     } catch (e) {
-      remove.disabled = false;
-      disarm();
+      confirm.disabled = cancel.disabled = false;
       toast(errorText(e), { error: true });
       if (isStale(e)) reloadScreen();
     }
@@ -180,7 +175,7 @@ function activeRecallCard(cat, x) {
       p ? `הסימון יורד לבד ב-${shortDate(x.ends_at)}` : "לא בקטלוג, ולכן לא מופיע באתר",
       x.others > 0 ? `למוצר יש עוד ${num(x.others)} כתבות פעילות` : null,
     ],
-    actions: remove,
+    actions: h("div", {}, remove, row),
   });
 }
 
