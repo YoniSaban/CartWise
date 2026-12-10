@@ -147,8 +147,11 @@ function activeRecallCard(cat, x) {
   const cancel = h("button", { type: "button", class: "cw-btn cw-btn--secondary", "aria-label": `ביטול ההסרה: ${title}` }, "ביטול");
   const row = h("div", { class: "adm-decide__row" }, confirm, cancel);
   row.hidden = true;
+  // "הסרה מהאתר" יושב בדיוק במקום ובגודל של "הסרה": אותה שורה, עם מקום ריק במקום "ביטול"
+  const first = h("div", { class: "adm-decide__row" }, remove,
+    h("span", { class: "cw-btn adm-decide__spacer", "aria-hidden": "true" }));
   const ask = (on) => {
-    remove.hidden = on;
+    first.hidden = on;
     row.hidden = !on;
     (on ? cancel : remove).focus();
   };
@@ -175,7 +178,7 @@ function activeRecallCard(cat, x) {
       p ? `הסימון יורד לבד ב-${shortDate(x.ends_at)}` : "לא בקטלוג, ולכן לא מופיע באתר",
       x.others > 0 ? `למוצר יש עוד ${num(x.others)} כתבות פעילות` : null,
     ],
-    actions: h("div", {}, remove, row),
+    actions: h("div", {}, first, row),
   });
 }
 

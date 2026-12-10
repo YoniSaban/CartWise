@@ -291,6 +291,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-decide { display: flex; flex-direction: column; gap: var(--space-2); }
 .adm-decide__row { display: flex; gap: var(--space-2); }
 .adm-decide__row .cw-btn { flex: 1; min-block-size: var(--size-control); }
+.adm-decide__spacer { visibility: hidden; }
 .adm-queue .adm-decide { flex: none; margin-inline-start: auto; }
 .adm-queue .adm-decide__row .cw-btn { flex: none; min-block-size: var(--size-target-min); }
 
