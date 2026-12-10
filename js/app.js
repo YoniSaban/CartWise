@@ -187,9 +187,11 @@ function trackAdd(barcode) {
 }
 
 // "במבצע עכשיו": מוצרי הקטלוג שיש עליהם מבצע לכולם באחת הרשתות בעיר, מההנחה הגדולה לקטנה.
-// לחיצה מוסיפה לסל, ולחיצה נוספת מסירה, כמו בגריד
+// לחיצה מוסיפה לסל את כל כמות המבצע ("4 ב-15" מוסיף 4), ולחיצה נוספת מסירה
 const DEALS_COUNT = 12;
 let deals = [];
+
+const dealQty = (promo) => Math.min(basket.MAX_QTY, Math.max(1, Number(promo.min_qty) || 1));
 
 function renderPopular() {
   const list = $("popular");
@@ -205,7 +207,7 @@ function renderPopular() {
       class: "popular-add",
       "data-action": "pop",
       "data-barcode": b,
-      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `${p.name}, ${deal}, ב${chain.name}. הוסף לסל`,
+      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `${p.name}, ${deal}, ב${chain.name}. הוסף לסל${dealQty(promo) > 1 ? ` ${dealQty(promo)} יחידות` : ""}`,
       "aria-pressed": String(inBasket),
     });
     btn.append(
@@ -349,10 +351,14 @@ function handleClick(event) {
     if (had) basket.remove(barcode);
     else {
       basket.add(barcode);
+      // משורת המבצעים נכנסת כל הכמות שהמבצע דורש
+      const deal = action === "pop" && deals.find((d) => d.barcode === barcode);
+      for (let i = deal ? dealQty(deal.promo) : 1; i > 1; i--) basket.changeQty(barcode, 1);
       trackAdd(barcode);
     }
     render();
-    announce(`${name} ${had ? "הוסר מהסל" : "נוסף לסל"}. בסל ${countText(basket.items().length)}`);
+    const added = had ? 0 : basket.items().find((it) => it.barcode === barcode).qty;
+    announce(`${name} ${had ? "הוסר מהסל" : "נוסף לסל"}${added > 1 ? `, ${added} יחידות` : ""}. בסל ${countText(basket.items().length)}`);
     focusButton(action, barcode);
   } else if (action === "inc" || action === "dec") {
     basket.changeQty(barcode, action === "inc" ? 1 : -1);

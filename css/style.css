@@ -831,13 +831,13 @@ button[aria-disabled="true"] { cursor: default; }
 .popular-add .add-badge { width: 32px; height: 32px; font-size: 20px; border-end-end-radius: 16px; }
 .popular-name {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-top: 4px;
   font-size: 15px;
   line-height: 1.35;
-  min-height: 2.7em;
+  min-height: 4.05em;
 }
 .popular-deal { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #C4320A; }
 .popular-chain { font-size: 14px; color: var(--text-muted); }
