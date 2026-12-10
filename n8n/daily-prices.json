@@ -3670,35 +3670,16 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "p921",
-      "name": "טיב טעם: פריסת מבצעים",
-      "type": "n8n-nodes-base.compression",
-      "typeVersion": 1.1,
-      "position": [
-        5280,
-        760
-      ],
-      "parameters": {
-        "operation": "decompress",
-        "binaryPropertyName": "data",
-        "outputPrefix": "file_"
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
       "id": "p922",
       "name": "טיב טעם: קריאת מבצעים",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         5500,
         760
       ],
       "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "file_0",
-        "destinationKey": "data",
-        "options": {}
+        "jsCode": "// קריאת קובץ PromoFull בחלקים: נכנס כמו שהוא לצומת \"<רשת>: קריאת מבצעים\" בסניפי Cerberus.\n// למה: קובץ של סניף אחד יכול להגיע ל-680MB אחרי פריסה (מבצעים על כל החנות), ו-Node לא יוצר מחרוזת\n// מעל כ-512MB. לכן פורסים את ה-gz בחלקים, ושומרים מכל Promotion רק את השורות של מוצרי הקטלוג.\n// הכללים (promo-rules.js) מסתכלים רק על מוצרי הקטלוג בכל מבצע, ולכן התוצאה זהה לקריאת הקובץ המלא.\n// gz: Buffer של הקובץ הדחוס. codes: Set של קודי מוצר. zlib: המודול (ב-n8n צריך NODE_FUNCTION_ALLOW_BUILTIN=zlib)\nfunction filterPromoStream(gz, codes, zlib) {\n  const OPEN = '<PromotionItem>';\n  const CLOSE = '</PromotionItem>';\n  const END = '</Promotion>';\n  const kept = [];\n  let block = ''; // הטקסט של המבצע הנוכחי, בלי שורות מוצר שאינן בקטלוג\n  let hits = 0;\n  let total = 0; // כמה מבצעים יש בקובץ, כדי להבדיל בין קובץ פגום לקובץ בלי התאמות\n  let inItem = false;\n  let p = '';\n  const itemCode = (s) => {\n    const m = s.match(/<ItemCode>\\s*([^<\\s]*)\\s*<\\/ItemCode>/i);\n    return m ? m[1] : '';\n  };\n  const work = (last) => {\n    for (;;) {\n      if (inItem) {\n        const e = p.indexOf(CLOSE);\n        if (e < 0) return;\n        const item = p.slice(0, e + CLOSE.length);\n        p = p.slice(e + CLOSE.length);\n        inItem = false;\n        if (codes.has(itemCode(item))) { block += item; hits++; }\n        continue;\n      }\n      const i = p.indexOf(OPEN);\n      const e = p.indexOf(END);\n      if (i < 0 && e < 0) {\n        // שומרים את הזנב, אולי חצי תגית\n        const keep = last ? 0 : OPEN.length;\n        if (p.length > keep) { block += p.slice(0, p.length - keep); p = p.slice(p.length - keep); }\n        if (block.length > 50e6) throw new Error('מבצע אחד ארוך מדי בלי שורות מוצר');\n        return;\n      }\n      if (e >= 0 && (i < 0 || e < i)) {\n        block += p.slice(0, e + END.length);\n        p = p.slice(e + END.length);\n        total++;\n        if (hits) kept.push(block.slice(block.lastIndexOf('<Promotion>')));\n        block = '';\n        hits = 0;\n        continue;\n      }\n      block += p.slice(0, i);\n      p = p.slice(i);\n      inItem = true;\n    }\n  };\n  return new Promise((resolve, reject) => {\n    const z = zlib.createGunzip();\n    const dec = new TextDecoder('utf-8');\n    z.on('data', (chunk) => {\n      try {\n        p += dec.decode(chunk, { stream: true });\n        work(false);\n      } catch (err) {\n        z.destroy();\n        reject(err);\n      }\n    });\n    z.on('error', reject);\n    z.on('end', () => {\n      try {\n        p += dec.decode();\n        work(true);\n        if (!total) throw new Error('בקובץ המבצעים אין רשומות Promotion');\n        // מבצעים בלי מוצר מהקטלוג: מבצע ריק אחד, כדי שהכללים יקבלו קובץ תקין עם 0 מבצעים\n        resolve('<Root><Promotions>' + (kept.length ? kept.join('') : '<Promotion></Promotion>') + '</Promotions></Root>');\n      } catch (err) {\n        reject(err);\n      }\n    });\n    z.end(gz);\n  });\n}\nif (typeof module !== 'undefined' && module.exports) module.exports = { filterPromoStream };\n\n// ---------- הענף ----------\nconst zlib = require('zlib');\nconst CHAIN = 'tiv_taam';\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst products = await this.helpers.httpRequest({ url: BASE + 'data/products.json?t=' + Date.now(), json: true });\n// אותם קודים שהכללים בודקים: ברקוד, קודים פנימיים של מוצרים במשקל, והתאמות המוצרים של הסניף\nconst codes = new Set();\nfor (const p of products) {\n  codes.add(p.barcode);\n  for (const c of Object.values(p.chain_codes || {})) codes.add(c);\n}\nconst cfg = String(await this.helpers.httpRequest({ url: BASE + 'js/config.js?t=' + Date.now() }));\nconst SUPA = cfg.match(/SUPABASE_URL\\s*=\\s*\"([^\"]+)\"/)[1];\nconst KEY = cfg.match(/SUPABASE_PUBLISHABLE_KEY\\s*=\\s*\"([^\"]+)\"/)[1];\ntry {\n  const matches = await this.helpers.httpRequest({\n    url: SUPA + '/rest/v1/product_matches?select=item_code&chain_id=eq.' + CHAIN, headers: { apikey: KEY }, json: true,\n  });\n  for (const m of matches) codes.add(m.item_code);\n} catch (e) {\n  // בלי ההתאמות: ממשיכים, כמו בכללים\n}\nconst gz = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst xml = await filterPromoStream(gz, codes, zlib);\nreturn [{ json: { data: xml } }];\n"
       },
       "onError": "continueErrorOutput"
     },
@@ -3885,35 +3866,16 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "p930",
-      "name": "רמי לוי: פריסת מבצעים",
-      "type": "n8n-nodes-base.compression",
-      "typeVersion": 1.1,
-      "position": [
-        5280,
-        1260
-      ],
-      "parameters": {
-        "operation": "decompress",
-        "binaryPropertyName": "data",
-        "outputPrefix": "file_"
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
       "id": "p931",
       "name": "רמי לוי: קריאת מבצעים",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         5500,
         1260
       ],
       "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "file_0",
-        "destinationKey": "data",
-        "options": {}
+        "jsCode": "// קריאת קובץ PromoFull בחלקים: נכנס כמו שהוא לצומת \"<רשת>: קריאת מבצעים\" בסניפי Cerberus.\n// למה: קובץ של סניף אחד יכול להגיע ל-680MB אחרי פריסה (מבצעים על כל החנות), ו-Node לא יוצר מחרוזת\n// מעל כ-512MB. לכן פורסים את ה-gz בחלקים, ושומרים מכל Promotion רק את השורות של מוצרי הקטלוג.\n// הכללים (promo-rules.js) מסתכלים רק על מוצרי הקטלוג בכל מבצע, ולכן התוצאה זהה לקריאת הקובץ המלא.\n// gz: Buffer של הקובץ הדחוס. codes: Set של קודי מוצר. zlib: המודול (ב-n8n צריך NODE_FUNCTION_ALLOW_BUILTIN=zlib)\nfunction filterPromoStream(gz, codes, zlib) {\n  const OPEN = '<PromotionItem>';\n  const CLOSE = '</PromotionItem>';\n  const END = '</Promotion>';\n  const kept = [];\n  let block = ''; // הטקסט של המבצע הנוכחי, בלי שורות מוצר שאינן בקטלוג\n  let hits = 0;\n  let total = 0; // כמה מבצעים יש בקובץ, כדי להבדיל בין קובץ פגום לקובץ בלי התאמות\n  let inItem = false;\n  let p = '';\n  const itemCode = (s) => {\n    const m = s.match(/<ItemCode>\\s*([^<\\s]*)\\s*<\\/ItemCode>/i);\n    return m ? m[1] : '';\n  };\n  const work = (last) => {\n    for (;;) {\n      if (inItem) {\n        const e = p.indexOf(CLOSE);\n        if (e < 0) return;\n        const item = p.slice(0, e + CLOSE.length);\n        p = p.slice(e + CLOSE.length);\n        inItem = false;\n        if (codes.has(itemCode(item))) { block += item; hits++; }\n        continue;\n      }\n      const i = p.indexOf(OPEN);\n      const e = p.indexOf(END);\n      if (i < 0 && e < 0) {\n        // שומרים את הזנב, אולי חצי תגית\n        const keep = last ? 0 : OPEN.length;\n        if (p.length > keep) { block += p.slice(0, p.length - keep); p = p.slice(p.length - keep); }\n        if (block.length > 50e6) throw new Error('מבצע אחד ארוך מדי בלי שורות מוצר');\n        return;\n      }\n      if (e >= 0 && (i < 0 || e < i)) {\n        block += p.slice(0, e + END.length);\n        p = p.slice(e + END.length);\n        total++;\n        if (hits) kept.push(block.slice(block.lastIndexOf('<Promotion>')));\n        block = '';\n        hits = 0;\n        continue;\n      }\n      block += p.slice(0, i);\n      p = p.slice(i);\n      inItem = true;\n    }\n  };\n  return new Promise((resolve, reject) => {\n    const z = zlib.createGunzip();\n    const dec = new TextDecoder('utf-8');\n    z.on('data', (chunk) => {\n      try {\n        p += dec.decode(chunk, { stream: true });\n        work(false);\n      } catch (err) {\n        z.destroy();\n        reject(err);\n      }\n    });\n    z.on('error', reject);\n    z.on('end', () => {\n      try {\n        p += dec.decode();\n        work(true);\n        if (!total) throw new Error('בקובץ המבצעים אין רשומות Promotion');\n        // מבצעים בלי מוצר מהקטלוג: מבצע ריק אחד, כדי שהכללים יקבלו קובץ תקין עם 0 מבצעים\n        resolve('<Root><Promotions>' + (kept.length ? kept.join('') : '<Promotion></Promotion>') + '</Promotions></Root>');\n      } catch (err) {\n        reject(err);\n      }\n    });\n    z.end(gz);\n  });\n}\nif (typeof module !== 'undefined' && module.exports) module.exports = { filterPromoStream };\n\n// ---------- הענף ----------\nconst zlib = require('zlib');\nconst CHAIN = 'rami_levi';\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst products = await this.helpers.httpRequest({ url: BASE + 'data/products.json?t=' + Date.now(), json: true });\n// אותם קודים שהכללים בודקים: ברקוד, קודים פנימיים של מוצרים במשקל, והתאמות המוצרים של הסניף\nconst codes = new Set();\nfor (const p of products) {\n  codes.add(p.barcode);\n  for (const c of Object.values(p.chain_codes || {})) codes.add(c);\n}\nconst cfg = String(await this.helpers.httpRequest({ url: BASE + 'js/config.js?t=' + Date.now() }));\nconst SUPA = cfg.match(/SUPABASE_URL\\s*=\\s*\"([^\"]+)\"/)[1];\nconst KEY = cfg.match(/SUPABASE_PUBLISHABLE_KEY\\s*=\\s*\"([^\"]+)\"/)[1];\ntry {\n  const matches = await this.helpers.httpRequest({\n    url: SUPA + '/rest/v1/product_matches?select=item_code&chain_id=eq.' + CHAIN, headers: { apikey: KEY }, json: true,\n  });\n  for (const m of matches) codes.add(m.item_code);\n} catch (e) {\n  // בלי ההתאמות: ממשיכים, כמו בכללים\n}\nconst gz = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst xml = await filterPromoStream(gz, codes, zlib);\nreturn [{ json: { data: xml } }];\n"
       },
       "onError": "continueErrorOutput"
     },
@@ -4100,35 +4062,16 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "p939",
-      "name": "AM:PM: פריסת מבצעים",
-      "type": "n8n-nodes-base.compression",
-      "typeVersion": 1.1,
-      "position": [
-        5280,
-        1660
-      ],
-      "parameters": {
-        "operation": "decompress",
-        "binaryPropertyName": "data",
-        "outputPrefix": "file_"
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
       "id": "p940",
       "name": "AM:PM: קריאת מבצעים",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         5500,
         1660
       ],
       "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "file_0",
-        "destinationKey": "data",
-        "options": {}
+        "jsCode": "// קריאת קובץ PromoFull בחלקים: נכנס כמו שהוא לצומת \"<רשת>: קריאת מבצעים\" בסניפי Cerberus.\n// למה: קובץ של סניף אחד יכול להגיע ל-680MB אחרי פריסה (מבצעים על כל החנות), ו-Node לא יוצר מחרוזת\n// מעל כ-512MB. לכן פורסים את ה-gz בחלקים, ושומרים מכל Promotion רק את השורות של מוצרי הקטלוג.\n// הכללים (promo-rules.js) מסתכלים רק על מוצרי הקטלוג בכל מבצע, ולכן התוצאה זהה לקריאת הקובץ המלא.\n// gz: Buffer של הקובץ הדחוס. codes: Set של קודי מוצר. zlib: המודול (ב-n8n צריך NODE_FUNCTION_ALLOW_BUILTIN=zlib)\nfunction filterPromoStream(gz, codes, zlib) {\n  const OPEN = '<PromotionItem>';\n  const CLOSE = '</PromotionItem>';\n  const END = '</Promotion>';\n  const kept = [];\n  let block = ''; // הטקסט של המבצע הנוכחי, בלי שורות מוצר שאינן בקטלוג\n  let hits = 0;\n  let total = 0; // כמה מבצעים יש בקובץ, כדי להבדיל בין קובץ פגום לקובץ בלי התאמות\n  let inItem = false;\n  let p = '';\n  const itemCode = (s) => {\n    const m = s.match(/<ItemCode>\\s*([^<\\s]*)\\s*<\\/ItemCode>/i);\n    return m ? m[1] : '';\n  };\n  const work = (last) => {\n    for (;;) {\n      if (inItem) {\n        const e = p.indexOf(CLOSE);\n        if (e < 0) return;\n        const item = p.slice(0, e + CLOSE.length);\n        p = p.slice(e + CLOSE.length);\n        inItem = false;\n        if (codes.has(itemCode(item))) { block += item; hits++; }\n        continue;\n      }\n      const i = p.indexOf(OPEN);\n      const e = p.indexOf(END);\n      if (i < 0 && e < 0) {\n        // שומרים את הזנב, אולי חצי תגית\n        const keep = last ? 0 : OPEN.length;\n        if (p.length > keep) { block += p.slice(0, p.length - keep); p = p.slice(p.length - keep); }\n        if (block.length > 50e6) throw new Error('מבצע אחד ארוך מדי בלי שורות מוצר');\n        return;\n      }\n      if (e >= 0 && (i < 0 || e < i)) {\n        block += p.slice(0, e + END.length);\n        p = p.slice(e + END.length);\n        total++;\n        if (hits) kept.push(block.slice(block.lastIndexOf('<Promotion>')));\n        block = '';\n        hits = 0;\n        continue;\n      }\n      block += p.slice(0, i);\n      p = p.slice(i);\n      inItem = true;\n    }\n  };\n  return new Promise((resolve, reject) => {\n    const z = zlib.createGunzip();\n    const dec = new TextDecoder('utf-8');\n    z.on('data', (chunk) => {\n      try {\n        p += dec.decode(chunk, { stream: true });\n        work(false);\n      } catch (err) {\n        z.destroy();\n        reject(err);\n      }\n    });\n    z.on('error', reject);\n    z.on('end', () => {\n      try {\n        p += dec.decode();\n        work(true);\n        if (!total) throw new Error('בקובץ המבצעים אין רשומות Promotion');\n        // מבצעים בלי מוצר מהקטלוג: מבצע ריק אחד, כדי שהכללים יקבלו קובץ תקין עם 0 מבצעים\n        resolve('<Root><Promotions>' + (kept.length ? kept.join('') : '<Promotion></Promotion>') + '</Promotions></Root>');\n      } catch (err) {\n        reject(err);\n      }\n    });\n    z.end(gz);\n  });\n}\nif (typeof module !== 'undefined' && module.exports) module.exports = { filterPromoStream };\n\n// ---------- הענף ----------\nconst zlib = require('zlib');\nconst CHAIN = 'ampm';\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst products = await this.helpers.httpRequest({ url: BASE + 'data/products.json?t=' + Date.now(), json: true });\n// אותם קודים שהכללים בודקים: ברקוד, קודים פנימיים של מוצרים במשקל, והתאמות המוצרים של הסניף\nconst codes = new Set();\nfor (const p of products) {\n  codes.add(p.barcode);\n  for (const c of Object.values(p.chain_codes || {})) codes.add(c);\n}\nconst cfg = String(await this.helpers.httpRequest({ url: BASE + 'js/config.js?t=' + Date.now() }));\nconst SUPA = cfg.match(/SUPABASE_URL\\s*=\\s*\"([^\"]+)\"/)[1];\nconst KEY = cfg.match(/SUPABASE_PUBLISHABLE_KEY\\s*=\\s*\"([^\"]+)\"/)[1];\ntry {\n  const matches = await this.helpers.httpRequest({\n    url: SUPA + '/rest/v1/product_matches?select=item_code&chain_id=eq.' + CHAIN, headers: { apikey: KEY }, json: true,\n  });\n  for (const m of matches) codes.add(m.item_code);\n} catch (e) {\n  // בלי ההתאמות: ממשיכים, כמו בכללים\n}\nconst gz = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst xml = await filterPromoStream(gz, codes, zlib);\nreturn [{ json: { data: xml } }];\n"
       },
       "onError": "continueErrorOutput"
     },
@@ -4635,35 +4578,16 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "p964",
-      "name": "טיב טעם הרצליה: פריסת מבצעים",
-      "type": "n8n-nodes-base.compression",
-      "typeVersion": 1.1,
-      "position": [
-        5280,
-        3020
-      ],
-      "parameters": {
-        "operation": "decompress",
-        "binaryPropertyName": "data",
-        "outputPrefix": "file_"
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
       "id": "p965",
       "name": "טיב טעם הרצליה: קריאת מבצעים",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         5500,
         3020
       ],
       "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "file_0",
-        "destinationKey": "data",
-        "options": {}
+        "jsCode": "// קריאת קובץ PromoFull בחלקים: נכנס כמו שהוא לצומת \"<רשת>: קריאת מבצעים\" בסניפי Cerberus.\n// למה: קובץ של סניף אחד יכול להגיע ל-680MB אחרי פריסה (מבצעים על כל החנות), ו-Node לא יוצר מחרוזת\n// מעל כ-512MB. לכן פורסים את ה-gz בחלקים, ושומרים מכל Promotion רק את השורות של מוצרי הקטלוג.\n// הכללים (promo-rules.js) מסתכלים רק על מוצרי הקטלוג בכל מבצע, ולכן התוצאה זהה לקריאת הקובץ המלא.\n// gz: Buffer של הקובץ הדחוס. codes: Set של קודי מוצר. zlib: המודול (ב-n8n צריך NODE_FUNCTION_ALLOW_BUILTIN=zlib)\nfunction filterPromoStream(gz, codes, zlib) {\n  const OPEN = '<PromotionItem>';\n  const CLOSE = '</PromotionItem>';\n  const END = '</Promotion>';\n  const kept = [];\n  let block = ''; // הטקסט של המבצע הנוכחי, בלי שורות מוצר שאינן בקטלוג\n  let hits = 0;\n  let total = 0; // כמה מבצעים יש בקובץ, כדי להבדיל בין קובץ פגום לקובץ בלי התאמות\n  let inItem = false;\n  let p = '';\n  const itemCode = (s) => {\n    const m = s.match(/<ItemCode>\\s*([^<\\s]*)\\s*<\\/ItemCode>/i);\n    return m ? m[1] : '';\n  };\n  const work = (last) => {\n    for (;;) {\n      if (inItem) {\n        const e = p.indexOf(CLOSE);\n        if (e < 0) return;\n        const item = p.slice(0, e + CLOSE.length);\n        p = p.slice(e + CLOSE.length);\n        inItem = false;\n        if (codes.has(itemCode(item))) { block += item; hits++; }\n        continue;\n      }\n      const i = p.indexOf(OPEN);\n      const e = p.indexOf(END);\n      if (i < 0 && e < 0) {\n        // שומרים את הזנב, אולי חצי תגית\n        const keep = last ? 0 : OPEN.length;\n        if (p.length > keep) { block += p.slice(0, p.length - keep); p = p.slice(p.length - keep); }\n        if (block.length > 50e6) throw new Error('מבצע אחד ארוך מדי בלי שורות מוצר');\n        return;\n      }\n      if (e >= 0 && (i < 0 || e < i)) {\n        block += p.slice(0, e + END.length);\n        p = p.slice(e + END.length);\n        total++;\n        if (hits) kept.push(block.slice(block.lastIndexOf('<Promotion>')));\n        block = '';\n        hits = 0;\n        continue;\n      }\n      block += p.slice(0, i);\n      p = p.slice(i);\n      inItem = true;\n    }\n  };\n  return new Promise((resolve, reject) => {\n    const z = zlib.createGunzip();\n    const dec = new TextDecoder('utf-8');\n    z.on('data', (chunk) => {\n      try {\n        p += dec.decode(chunk, { stream: true });\n        work(false);\n      } catch (err) {\n        z.destroy();\n        reject(err);\n      }\n    });\n    z.on('error', reject);\n    z.on('end', () => {\n      try {\n        p += dec.decode();\n        work(true);\n        if (!total) throw new Error('בקובץ המבצעים אין רשומות Promotion');\n        // מבצעים בלי מוצר מהקטלוג: מבצע ריק אחד, כדי שהכללים יקבלו קובץ תקין עם 0 מבצעים\n        resolve('<Root><Promotions>' + (kept.length ? kept.join('') : '<Promotion></Promotion>') + '</Promotions></Root>');\n      } catch (err) {\n        reject(err);\n      }\n    });\n    z.end(gz);\n  });\n}\nif (typeof module !== 'undefined' && module.exports) module.exports = { filterPromoStream };\n\n// ---------- הענף ----------\nconst zlib = require('zlib');\nconst CHAIN = 'tiv_taam_herzliya';\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst products = await this.helpers.httpRequest({ url: BASE + 'data/products.json?t=' + Date.now(), json: true });\n// אותם קודים שהכללים בודקים: ברקוד, קודים פנימיים של מוצרים במשקל, והתאמות המוצרים של הסניף\nconst codes = new Set();\nfor (const p of products) {\n  codes.add(p.barcode);\n  for (const c of Object.values(p.chain_codes || {})) codes.add(c);\n}\nconst cfg = String(await this.helpers.httpRequest({ url: BASE + 'js/config.js?t=' + Date.now() }));\nconst SUPA = cfg.match(/SUPABASE_URL\\s*=\\s*\"([^\"]+)\"/)[1];\nconst KEY = cfg.match(/SUPABASE_PUBLISHABLE_KEY\\s*=\\s*\"([^\"]+)\"/)[1];\ntry {\n  const matches = await this.helpers.httpRequest({\n    url: SUPA + '/rest/v1/product_matches?select=item_code&chain_id=eq.' + CHAIN, headers: { apikey: KEY }, json: true,\n  });\n  for (const m of matches) codes.add(m.item_code);\n} catch (e) {\n  // בלי ההתאמות: ממשיכים, כמו בכללים\n}\nconst gz = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst xml = await filterPromoStream(gz, codes, zlib);\nreturn [{ json: { data: xml } }];\n"
       },
       "onError": "continueErrorOutput"
     },
@@ -4850,35 +4774,16 @@
       "onError": "continueErrorOutput"
     },
     {
-      "id": "p973",
-      "name": "סטופ מרקט: פריסת מבצעים",
-      "type": "n8n-nodes-base.compression",
-      "typeVersion": 1.1,
-      "position": [
-        5280,
-        3500
-      ],
-      "parameters": {
-        "operation": "decompress",
-        "binaryPropertyName": "data",
-        "outputPrefix": "file_"
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
       "id": "p974",
       "name": "סטופ מרקט: קריאת מבצעים",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         5500,
         3500
       ],
       "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "file_0",
-        "destinationKey": "data",
-        "options": {}
+        "jsCode": "// קריאת קובץ PromoFull בחלקים: נכנס כמו שהוא לצומת \"<רשת>: קריאת מבצעים\" בסניפי Cerberus.\n// למה: קובץ של סניף אחד יכול להגיע ל-680MB אחרי פריסה (מבצעים על כל החנות), ו-Node לא יוצר מחרוזת\n// מעל כ-512MB. לכן פורסים את ה-gz בחלקים, ושומרים מכל Promotion רק את השורות של מוצרי הקטלוג.\n// הכללים (promo-rules.js) מסתכלים רק על מוצרי הקטלוג בכל מבצע, ולכן התוצאה זהה לקריאת הקובץ המלא.\n// gz: Buffer של הקובץ הדחוס. codes: Set של קודי מוצר. zlib: המודול (ב-n8n צריך NODE_FUNCTION_ALLOW_BUILTIN=zlib)\nfunction filterPromoStream(gz, codes, zlib) {\n  const OPEN = '<PromotionItem>';\n  const CLOSE = '</PromotionItem>';\n  const END = '</Promotion>';\n  const kept = [];\n  let block = ''; // הטקסט של המבצע הנוכחי, בלי שורות מוצר שאינן בקטלוג\n  let hits = 0;\n  let total = 0; // כמה מבצעים יש בקובץ, כדי להבדיל בין קובץ פגום לקובץ בלי התאמות\n  let inItem = false;\n  let p = '';\n  const itemCode = (s) => {\n    const m = s.match(/<ItemCode>\\s*([^<\\s]*)\\s*<\\/ItemCode>/i);\n    return m ? m[1] : '';\n  };\n  const work = (last) => {\n    for (;;) {\n      if (inItem) {\n        const e = p.indexOf(CLOSE);\n        if (e < 0) return;\n        const item = p.slice(0, e + CLOSE.length);\n        p = p.slice(e + CLOSE.length);\n        inItem = false;\n        if (codes.has(itemCode(item))) { block += item; hits++; }\n        continue;\n      }\n      const i = p.indexOf(OPEN);\n      const e = p.indexOf(END);\n      if (i < 0 && e < 0) {\n        // שומרים את הזנב, אולי חצי תגית\n        const keep = last ? 0 : OPEN.length;\n        if (p.length > keep) { block += p.slice(0, p.length - keep); p = p.slice(p.length - keep); }\n        if (block.length > 50e6) throw new Error('מבצע אחד ארוך מדי בלי שורות מוצר');\n        return;\n      }\n      if (e >= 0 && (i < 0 || e < i)) {\n        block += p.slice(0, e + END.length);\n        p = p.slice(e + END.length);\n        total++;\n        if (hits) kept.push(block.slice(block.lastIndexOf('<Promotion>')));\n        block = '';\n        hits = 0;\n        continue;\n      }\n      block += p.slice(0, i);\n      p = p.slice(i);\n      inItem = true;\n    }\n  };\n  return new Promise((resolve, reject) => {\n    const z = zlib.createGunzip();\n    const dec = new TextDecoder('utf-8');\n    z.on('data', (chunk) => {\n      try {\n        p += dec.decode(chunk, { stream: true });\n        work(false);\n      } catch (err) {\n        z.destroy();\n        reject(err);\n      }\n    });\n    z.on('error', reject);\n    z.on('end', () => {\n      try {\n        p += dec.decode();\n        work(true);\n        if (!total) throw new Error('בקובץ המבצעים אין רשומות Promotion');\n        // מבצעים בלי מוצר מהקטלוג: מבצע ריק אחד, כדי שהכללים יקבלו קובץ תקין עם 0 מבצעים\n        resolve('<Root><Promotions>' + (kept.length ? kept.join('') : '<Promotion></Promotion>') + '</Promotions></Root>');\n      } catch (err) {\n        reject(err);\n      }\n    });\n    z.end(gz);\n  });\n}\nif (typeof module !== 'undefined' && module.exports) module.exports = { filterPromoStream };\n\n// ---------- הענף ----------\nconst zlib = require('zlib');\nconst CHAIN = 'stop_market';\nconst BASE = 'https://yonisaban.github.io/CartWise/';\nconst products = await this.helpers.httpRequest({ url: BASE + 'data/products.json?t=' + Date.now(), json: true });\n// אותם קודים שהכללים בודקים: ברקוד, קודים פנימיים של מוצרים במשקל, והתאמות המוצרים של הסניף\nconst codes = new Set();\nfor (const p of products) {\n  codes.add(p.barcode);\n  for (const c of Object.values(p.chain_codes || {})) codes.add(c);\n}\nconst cfg = String(await this.helpers.httpRequest({ url: BASE + 'js/config.js?t=' + Date.now() }));\nconst SUPA = cfg.match(/SUPABASE_URL\\s*=\\s*\"([^\"]+)\"/)[1];\nconst KEY = cfg.match(/SUPABASE_PUBLISHABLE_KEY\\s*=\\s*\"([^\"]+)\"/)[1];\ntry {\n  const matches = await this.helpers.httpRequest({\n    url: SUPA + '/rest/v1/product_matches?select=item_code&chain_id=eq.' + CHAIN, headers: { apikey: KEY }, json: true,\n  });\n  for (const m of matches) codes.add(m.item_code);\n} catch (e) {\n  // בלי ההתאמות: ממשיכים, כמו בכללים\n}\nconst gz = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst xml = await filterPromoStream(gz, codes, zlib);\nreturn [{ json: { data: xml } }];\n"
       },
       "onError": "continueErrorOutput"
     },
@@ -10810,24 +10715,6 @@
       "main": [
         [
           {
-            "node": "טיב טעם: פריסת מבצעים",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "טיב טעם: מבצעים נכשלו",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "טיב טעם: פריסת מבצעים": {
-      "main": [
-        [
-          {
             "node": "טיב טעם: קריאת מבצעים",
             "type": "main",
             "index": 0
@@ -10954,24 +10841,6 @@
       "main": [
         [
           {
-            "node": "רמי לוי: פריסת מבצעים",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "רמי לוי: מבצעים נכשלו",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "רמי לוי: פריסת מבצעים": {
-      "main": [
-        [
-          {
             "node": "רמי לוי: קריאת מבצעים",
             "type": "main",
             "index": 0
@@ -11095,24 +10964,6 @@
       ]
     },
     "AM:PM: שם קובץ מבצעים": {
-      "main": [
-        [
-          {
-            "node": "AM:PM: פריסת מבצעים",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "AM:PM: מבצעים נכשלו",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AM:PM: פריסת מבצעים": {
       "main": [
         [
           {
@@ -11494,24 +11345,6 @@
       "main": [
         [
           {
-            "node": "טיב טעם הרצליה: פריסת מבצעים",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "טיב טעם הרצליה: מבצעים נכשלו",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "טיב טעם הרצליה: פריסת מבצעים": {
-      "main": [
-        [
-          {
             "node": "טיב טעם הרצליה: קריאת מבצעים",
             "type": "main",
             "index": 0
@@ -11635,24 +11468,6 @@
       ]
     },
     "סטופ מרקט: שם קובץ מבצעים": {
-      "main": [
-        [
-          {
-            "node": "סטופ מרקט: פריסת מבצעים",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "סטופ מרקט: מבצעים נכשלו",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "סטופ מרקט: פריסת מבצעים": {
       "main": [
         [
           {
