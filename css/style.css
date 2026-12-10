@@ -791,7 +791,7 @@ button[aria-disabled="true"] { cursor: default; }
 .dialog > .btn-wide { margin-top: 16px; }
 .breakdown-list li:has(.breakdown-report) { flex-wrap: wrap; row-gap: 2px; }
 
-/* "פופולריים השבוע": שורה אחת בראש בניית סל, גוללת לצדדים */
+/* "במבצע עכשיו": שורה אחת בראש בניית סל, גוללת לצדדים */
 .popular { margin: 0 0 16px; }
 .popular[hidden] { display: none; }
 .popular-title { margin: 0 0 8px; font-size: 17px; }
@@ -805,7 +805,7 @@ button[aria-disabled="true"] { cursor: default; }
   scroll-snap-type: x proximity;
 }
 .popular-card {
-  flex: 0 0 104px;
+  flex: 0 0 128px;
   scroll-snap-align: start;
   background: var(--white);
   border: 2px solid transparent;
@@ -835,9 +835,12 @@ button[aria-disabled="true"] { cursor: default; }
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.35;
+  min-height: 2.7em;
 }
+.popular-deal { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #C4320A; }
+.popular-chain { font-size: 14px; color: var(--text-muted); }
 
 /* "קניתי כאן": סופר את החיסכון במונה האישי */
 .bought { margin-top: 10px; }

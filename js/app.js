@@ -1,10 +1,10 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=18";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
+import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
 import { findSubstitutes } from "./substitutes.js?v=13";
 import * as auth from "./auth.js?v=1";
-import * as community from "./community.js?v=4";
+import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -31,8 +31,7 @@ let lastUpdates = new Map();
 let suggestions = new Map();
 // דיווחי "מצאתי זול יותר" מאושרים ובתוקף: "chain_id:barcode" -> מחיר בשקלים
 let lastReports = new Map();
-// "פופולריים השבוע" בעיר שנבחרה (ברקודים), והאם כבר נספרה קנייה במונה בהשוואה הנוכחית ("chain" / "split")
-let popularBarcodes = [];
+// האם כבר נספרה קנייה במונה בהשוואה הנוכחית ("chain" / "split")
 let lastSaved = null;
 // מזהה ההשוואה הנוכחית. רשימת קניות שנוצרה ממנה זוכרת אותו, כדי שהחיסכון לא ייספר פעמיים
 let compareId = "";
@@ -159,9 +158,8 @@ function renderProducts() {
   $("request-hint").hidden = Boolean(shown.length) || !query;
 }
 
-// ---- פופולריים השבוע ----
+// ---- מעקב הוספות ומבצעים ----
 
-const POPULAR_COUNT = 8;
 const ADDS_KEY = "cartwise-adds";
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -188,52 +186,75 @@ function trackAdd(barcode) {
   community.logBasketAdd(city, barcode).catch(() => {});
 }
 
-// שורה של 8 כרטיסים קטנים. לחיצה מוסיפה לסל, ולחיצה נוספת מסירה, כמו בגריד
+// "במבצע עכשיו": מוצרי הקטלוג שיש עליהם מבצע לכולם באחת הרשתות בעיר, מההנחה הגדולה לקטנה.
+// לחיצה מוסיפה לסל, ולחיצה נוספת מסירה, כמו בגריד
+const DEALS_COUNT = 12;
+let deals = [];
+
 function renderPopular() {
   const list = $("popular");
   list.replaceChildren();
-  $("popular-section").hidden = !popularBarcodes.length;
-  for (const b of popularBarcodes) {
+  $("popular-section").hidden = !deals.length;
+  for (const { barcode: b, promo, chain } of deals) {
     const p = byBarcode.get(b);
     const inBasket = basket.has(b);
     const li = el("li", { class: inBasket ? "popular-card in-basket" : "popular-card" });
+    const deal = dealText(promo);
     const btn = el("button", {
       type: "button",
       class: "popular-add",
       "data-action": "pop",
       "data-barcode": b,
-      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`,
+      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `${p.name}, ${deal}, ב${chain.name}. הוסף לסל`,
       "aria-pressed": String(inBasket),
     });
     btn.append(
-      el("img", { src: p.image, alt: "", loading: "lazy", width: 96, height: 96 }),
+      el("img", { src: p.image, alt: "", loading: "lazy", width: 120, height: 120 }),
       el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+"),
-      el("span", { class: "popular-name" }, p.name)
+      el("span", { class: "popular-name" }, p.name),
+      el("span", { class: "popular-deal" }, deal),
+      el("span", { class: "popular-chain" }, chain.name)
     );
     li.append(btn);
     list.append(li);
   }
 }
 
-// 8 המוצרים שנוספו הכי הרבה ב-7 הימים האחרונים בעיר. כשאין מספיק, משלימים מהסל האוטומטי של העיר.
 // טעינה שנכשלה מסתירה את השורה. החלפת עיר בזמן טעינה: רק התשובה האחרונה מוצגת
 let popularRequest = 0;
 async function loadPopular() {
   const request = ++popularRequest;
-  let top = null;
+  let found = [];
   try {
-    top = (await community.fetchPopular($("city").value)).filter((b) => byBarcode.has(b)).slice(0, POPULAR_COUNT);
+    await matchesReady;
+    const items = products.filter((p) => p.unit !== "kg");
+    const codes = [...new Set(items.flatMap((p) => chains.map((c) => codeIn(c, p))))];
+    const ids = chains.map((c) => c.chain_id);
+    const [rows, updates, promos] = await Promise.all([fetchPrices(codes, ids), fetchChainUpdates(ids), fetchPromos(codes, ids)]);
+    // מוצר שהרשת הפסיקה למכור לא מוצג במבצע, כמו בהשוואה
+    const shelf = new Map(splitUnavailable(rows, updates).fresh.map((r) => [`${r.chain_id}:${r.item_code}`, Number(r.price)]));
+    for (const p of items) {
+      let best = null;
+      for (const chain of chains) {
+        const key = `${chain.chain_id}:${codeIn(chain, p)}`;
+        const price = Math.round(shelf.get(key) * 100);
+        if (!price) continue;
+        for (const promo of promos.get(key) || []) {
+          if (promo.club_only) continue;
+          const qty = Math.max(1, Number(promo.min_qty) || 1);
+          const amount = promoAmount(price, qty, promo);
+          if (amount == null) continue;
+          const off = 1 - amount / (price * qty);
+          if (off > 0 && (!best || off > best.off)) best = { barcode: p.barcode, promo, chain, off };
+        }
+      }
+      if (best) found.push(best);
+    }
   } catch {
-    top = null;
+    found = [];
   }
   if (request !== popularRequest) return;
-  if (top) {
-    for (const b of autoBarcodes) {
-      if (top.length >= POPULAR_COUNT) break;
-      if (!top.includes(b)) top.push(b);
-    }
-  }
-  popularBarcodes = top ?? [];
+  deals = found.sort((a, b) => b.off - a.off).slice(0, DEALS_COUNT);
   renderPopular();
 }
 
@@ -323,7 +344,7 @@ function handleClick(event) {
     ? [...document.querySelectorAll('#basket [data-action="remove"]')].indexOf(btn) : 0;
 
   if (action === "add" || action === "pop") {
-    // לחיצה מוסיפה, לחיצה נוספת מסירה. המשתמש נשאר בגריד (או בשורת הפופולריים), על אותו כרטיס
+    // לחיצה מוסיפה, לחיצה נוספת מסירה. המשתמש נשאר בגריד (או בשורת המבצעים), על אותו כרטיס
     const had = basket.has(barcode);
     if (had) basket.remove(barcode);
     else {
@@ -2341,9 +2362,9 @@ async function init() {
   setupCity();
   // "סל אוטומטי": נבנה ב-Supabase אחרי כל עדכון מחירים. אם לא נטען, קובץ גיבוי. אם גם הוא לא, הכפתור לא מופיע
   await refreshAutoBasket();
-  // הפופולריים לא מעכבים את הגריד
+  // המבצעים לא מעכבים את הגריד
   loadPopular();
-  // סל אוטומטי ופופולריים נפרדים לכל עיר: החלפת עיר טוענת את אלה של העיר החדשה
+  // סל אוטומטי ומבצעים נפרדים לכל עיר: החלפת עיר טוענת את אלה של העיר החדשה
   $("city").addEventListener("change", async () => {
     await refreshAutoBasket();
     loadPopular();

@@ -107,12 +107,6 @@ export function logBasketAdd(city, barcode) {
   return call("rpc/log_basket_add", { method: "POST", body: { p_city: city, p_barcode: barcode } });
 }
 
-// הברקודים שנוספו הכי הרבה ב-7 הימים האחרונים בעיר, מהפופולרי ביותר
-export async function fetchPopular(city) {
-  const rows = await call("rpc/popular_products", { method: "POST", body: { p_city: city } });
-  return rows.map((r) => r.barcode);
-}
-
 // ---- מונה חיסכון אישי ----
 
 // מחזיר: ok, limit, invalid, signed_out
