@@ -5,7 +5,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
-import { decisionButtons, setPendingBadge } from "./actions.js?v=3";
+import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=3";
 import { buildToAdd } from "./toadd.js?v=3";
 
 const GROUPS = {
@@ -137,6 +137,63 @@ function recallCard(cat, x, onDone) {
   });
 }
 
+// ---------- בריקול עכשיו באתר ----------
+// ריקול שאושר (גם אוטומטית) לא ממתין לאישור, ולכן מוצג כאן עד שהוא יורד. "הסרה" בשתי לחיצות, ויש "בטל".
+function activeRecallCard(cat, x) {
+  const p = cat.product(null, x.barcode);
+  const title = x.product_name || (p ? p.name : `ברקוד ${x.barcode}`);
+  const remove = h("button", { type: "button", class: "cw-btn cw-btn--reject", "aria-label": `הסרה מהאתר: ${title}` }, "הסרה מהאתר");
+  let armed = false;
+  const disarm = () => {
+    armed = false;
+    remove.textContent = "הסרה מהאתר";
+    remove.setAttribute("aria-label", `הסרה מהאתר: ${title}`);
+  };
+  remove.addEventListener("blur", disarm);
+  remove.addEventListener("click", async () => {
+    if (!armed) {
+      armed = true;
+      remove.textContent = "לחץ שוב להסרה";
+      remove.setAttribute("aria-label", `לחץ שוב להסרה: ${title}`);
+      // Safari לא נותן פוקוס לכפתור בלחיצה, ובלי פוקוס אין blur
+      remove.focus();
+      return;
+    }
+    remove.disabled = true;
+    try {
+      const res = await rpc("admin_recall_end", { p_id: x.id });
+      toast(x.others > 0 ? "הוסר. למוצר יש עוד כתבה, ולכן הוא עדיין מסומן באתר." : "הוסר. הריקול לא מוצג באתר.", { undoLogId: res?.log_id });
+      reloadScreen();
+    } catch (e) {
+      remove.disabled = false;
+      disarm();
+      toast(errorText(e), { error: true });
+      if (isStale(e)) reloadScreen();
+    }
+  });
+  return card({
+    image: cat.image(p),
+    title,
+    lines: [
+      h("a", { class: "cw-link", href: x.url, target: "_blank", rel: "noopener noreferrer" }, x.title),
+      [x.source, x.published_at ? shortDate(x.published_at) : null, x.status === "auto" ? "אושר אוטומטית" : "אושר על ידך"].filter(Boolean).join(" · "),
+      p ? `הסימון יורד לבד ב-${shortDate(x.ends_at)}` : "לא בקטלוג, ולכן לא מופיע באתר",
+      x.others > 0 ? `למוצר יש עוד ${num(x.others)} כתבות פעילות` : null,
+    ],
+    actions: remove,
+  });
+}
+
+function activeRecalls(cat, items, failed) {
+  const heading = h("h2", { id: "sec-active-recalls", class: "adm-section__title" }, "בריקול עכשיו באתר", items.length ? h("span", { class: "adm-count adm-count--inline" }, num(items.length)) : null);
+  const body = failed
+    ? errorBox()
+    : items.length
+      ? h("ul", { class: "adm-acards" }, items.map((x) => activeRecallCard(cat, x)))
+      : h("p", { class: "cw-notice" }, "אין כרגע מוצר שמסומן בריקול.");
+  return h("section", { class: "adm-section", "aria-labelledby": "sec-active-recalls" }, heading, body);
+}
+
 // ---------- המסך ----------
 export async function render(target, { setSub, sub = "" }) {
   const cat = await loadCatalog();
@@ -166,6 +223,15 @@ export async function render(target, { setSub, sub = "" }) {
       toAdd = { items: [], failed: true };
     }
     pending.to_add = toAdd.items.length;
+  }
+  // כשל כאן (למשל לפני שה-SQL הורץ) לא שובר את הממתינים
+  let active = null;
+  if (group === "recalls") {
+    try {
+      active = { items: await rpc("admin_recalls_active"), failed: false };
+    } catch {
+      active = { items: [], failed: true };
+    }
   }
   const root = h("div", { class: "adm-approvals" });
 
@@ -243,6 +309,7 @@ export async function render(target, { setSub, sub = "" }) {
 
   const body = kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? list : empty();
   root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
+  if (active) root.append(activeRecalls(cat, active.items, active.failed));
   target.append(root);
   updateCounts();
   return { pending: pending.total, kind: ITEM_KIND[kind] };

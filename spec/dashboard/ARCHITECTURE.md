@@ -178,6 +178,8 @@
 | 12 | `admin_log_list()` | 50 הפעולות האחרונות | הגדרות |
 | 13 | `admin_request_promo_check()` | יוצר בקשה, אם אין פתוחה | מחירים, חדר בקרה |
 
+בלשונית הריקולים יש גם "בריקול עכשיו באתר" (`supabase/admin-recalls.sql`): `admin_recalls_active()` מחזירה את מה שהאתר מציג, ו-`admin_recall_end(id)` מסירה (סטטוס `ended`, נרשם ביומן ואפשר לבטל).
+
 ### 5.2 שינויים ב-n8n (Workflow [daily-prices](http://localhost:5678/workflow/CartWiseDailyPrc))
 כמו היום: Claude מכין קובץ ייבוא, ויוני מייבא ומפרסם.
 
