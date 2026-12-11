@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <script>
+    // הדשבורד מוגש רק מ-Vercel (עם כותרות האבטחה). עותק שמוגש מהאתר הציבורי עובר לכתובת הנכונה.
+    if (/(^|\.)cartwise\.co\.il$|github\.io$/.test(location.hostname) && location.hostname !== "admin.cartwise.co.il") {
+      location.replace("https://admin.cartwise.co.il/");
+    }
+  </script>
   <title>סל חכם · דשבורד ניהול</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -124,6 +130,6 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=17"></script>
+  <script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

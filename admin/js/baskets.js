@@ -2,7 +2,7 @@
 // ולשוניות עיר עם רשת תמונות המוצרים. בלי עריכה: הסל נבנה לבד בטריגר אחרי כל עדכון מחירים.
 // הנתונים מ-admin_auto_baskets(). כתובת: #baskets או #baskets/<עיר>
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=2";
+import { loadCatalog } from "./catalog.js?v=3";
 import { h, icon, whenIL, num, timeNow } from "./ui.js?v=1";
 
 export async function render(target, { setSub, sub = "" }) {

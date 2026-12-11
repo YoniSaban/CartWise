@@ -1,6 +1,6 @@
 // הסניפים והקטלוג נמצאים בקבצים של האתר החי (data/chains.json, data/products.json), לא ב-Supabase.
 // כמו המייל ב-n8n: הברקוד של מוצר בסניף הוא chain_codes[codes_from || chain_id] אם יש, אחרת הברקוד שלו.
-const BASE = "https://yonisaban.github.io/CartWise/";
+const BASE = "https://cartwise.co.il/";
 
 let cache = null;
 

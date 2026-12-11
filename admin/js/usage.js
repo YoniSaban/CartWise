@@ -2,7 +2,7 @@
 // רק מספרים מצטברים מ-admin_usage(). אין במסך אף שם, מייל או רשימת משתמשים.
 // כתובת: #usage או #usage/<עיר> (העיר של הפופולריים)
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=2";
+import { loadCatalog } from "./catalog.js?v=3";
 import { h, icon, moneyRound, num, timeNow } from "./ui.js?v=1";
 
 function stat({ iconName, title, value, note, variant }) {

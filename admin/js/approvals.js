@@ -3,7 +3,7 @@
 // כתובות: #approvals/community/reports, #approvals/community/requests, #approvals/catalog/suggestions,
 //          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=2";
+import { loadCatalog } from "./catalog.js?v=3";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=3";
 import { buildToAdd } from "./toadd.js?v=3";
