@@ -121,5 +121,21 @@
     "chain_code": "7290058140886",
     "codes_from": "rami_levi",
     "logo": "assets/chains/rami_levi.png"
+  },
+  {
+    "chain_id": "yohananof",
+    "name": "יוחננוף",
+    "store_id": "032",
+    "store_name": "בן צבי",
+    "city": "תל אביב",
+    "chain_code": "7290803800003"
+  },
+  {
+    "chain_id": "freshmarket",
+    "name": "פרשמרקט",
+    "store_id": "032",
+    "store_name": "רמת אביב, איינשטיין 64",
+    "city": "תל אביב",
+    "chain_code": "7290876100000"
   }
 ]

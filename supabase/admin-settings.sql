@@ -162,7 +162,7 @@ revoke all on public.admin_requests from anon, authenticated;
 
 comment on table public.admin_requests is 'בקשות "מבצעים: בדיקה ידנית" מהדשבורד (מיילסטון 26). n8n אוסף אותן כל 5 דקות';
 
--- 13 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
+-- 15 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
 create or replace function public._promo_chains()
 returns text[]
 language sql
@@ -171,7 +171,8 @@ set search_path = ''
 as $$
   select array['shufersal', 'wolt', 'tiv_taam', 'rami_levi', 'ampm', 'carrefour',
                'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market',
-               'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya'];
+               'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya',
+               'yohananof', 'freshmarket'];
 $$;
 
 revoke all on function public._promo_chains() from public, anon, authenticated;
@@ -614,7 +615,7 @@ grant execute on function public.admin_auto_baskets() to authenticated;
 -- due: אין ריצה מוצלחת מאז יום ראשון האחרון (כולל היום). כך ביום ראשון רץ, ואם המחשב היה כבוי או ש-Gemini לא ענה, רץ למחרת.
 -- slots: כמה הצעות חדשות (setting('catalog_max_pending'), ברירת מחדל 10, פחות הממתינות).
 -- requests: בקשות מאושרות בלי הצעה, לפי קולות, ועד 5 מוצרים דומים בשם לכל אחת.
--- popular: עד 80 ברקודים שנמכרים בכל 9 הסניפים (ואחריהם בכל 6 סניפי תל אביב), לפי פער המחירים.
+-- popular: עד 80 ברקודים שנמכרים ב-9 סניפים ומעלה (ואחריהם ב-6 סניפי תל אביב ומעלה), לפי פער המחירים.
 create or replace function public.catalog_candidates(p_codes text[])
 returns jsonb
 language sql
@@ -637,7 +638,7 @@ as $$
   items as materialized (
     select item_code,
       count(distinct chain_id) as branches,
-      count(distinct chain_id) filter (where chain_id in ('shufersal', 'tiv_taam', 'wolt', 'rami_levi', 'ampm', 'carrefour')) as ta,
+      count(distinct chain_id) filter (where chain_id in ('shufersal', 'tiv_taam', 'wolt', 'rami_levi', 'ampm', 'carrefour', 'yohananof', 'freshmarket')) as ta,
       min(price) as price_min, max(price) as price_max,
       (array_agg(item_name order by length(item_name) desc))[1] as item_name,
       (array_agg(manufacturer order by length(coalesce(manufacturer, '')) desc))[1] as manufacturer,
@@ -655,7 +656,7 @@ as $$
   popular as (
     select i.*, round((i.price_max - i.price_min) / i.price_min * 100) as spread
     from items i
-    where (i.branches >= 9 or i.ta = 6)
+    where (i.branches >= 9 or i.ta >= 6)
       and i.item_code not in (select code from excluded)
     order by (i.branches >= 9) desc, (i.price_max - i.price_min) / i.price_min desc, i.item_code
     limit 80

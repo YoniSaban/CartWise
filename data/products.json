@@ -824,7 +824,9 @@
       "rami_levi": "7290000000134",
       "ampm": "7290000041148",
       "carrefour": "1556",
-      "stop_market": "540"
+      "stop_market": "540",
+      "yohananof": "623",
+      "freshmarket": "999949"
     },
     "image": "assets/products/998000000001.jpg?h=fdcf04af"
   },
@@ -844,7 +846,9 @@
       "rami_levi": "7290000000108",
       "ampm": "7290000043166",
       "carrefour": "1519",
-      "stop_market": "93"
+      "stop_market": "93",
+      "yohananof": "620",
+      "freshmarket": "999919"
     },
     "image": "assets/products/998000000002.jpg?h=32ac17e5"
   },
@@ -864,7 +868,9 @@
       "rami_levi": "7290000000109",
       "ampm": "40417",
       "carrefour": "1505",
-      "stop_market": "50"
+      "stop_market": "50",
+      "yohananof": "681",
+      "freshmarket": "999909"
     },
     "image": "assets/products/998000000003.jpg?h=593cb676"
   },
@@ -884,7 +890,9 @@
       "rami_levi": "7290000000101",
       "ampm": "40363",
       "carrefour": "1502",
-      "stop_market": "20"
+      "stop_market": "20",
+      "yohananof": "7290000000695",
+      "freshmarket": "999903"
     },
     "image": "assets/products/998000000004.jpg?h=6659a67a"
   },
@@ -906,7 +914,9 @@
       "rami_levi": "7290000000100",
       "ampm": "40349",
       "carrefour": "1501",
-      "stop_market": "12"
+      "stop_market": "12",
+      "yohananof": "725",
+      "freshmarket": "999901"
     },
     "image": "assets/products/998000000005.jpg?h=bc552e16"
   },
@@ -926,7 +936,9 @@
       "rami_levi": "7290000000104",
       "ampm": "7290000040707",
       "carrefour": "1516",
-      "stop_market": "153"
+      "stop_market": "153",
+      "yohananof": "742",
+      "freshmarket": "999906"
     },
     "image": "assets/products/998000000006.jpg?h=ff3084de"
   },
@@ -948,7 +960,9 @@
       "rami_levi": "7290000000422",
       "ampm": "7290000040905",
       "carrefour": "1494",
-      "stop_market": "290"
+      "stop_market": "290",
+      "yohananof": "345",
+      "freshmarket": "999925"
     },
     "image": "assets/products/998000000007.jpg?h=06ddbb8c"
   },
@@ -969,7 +983,9 @@
       "rami_levi": "7290000000116",
       "ampm": "7290000041230",
       "carrefour": "1564",
-      "stop_market": "691"
+      "stop_market": "691",
+      "yohananof": "788",
+      "freshmarket": "999943"
     },
     "image": "assets/products/998000000008.jpg?h=b83202de"
   },
@@ -1276,7 +1292,9 @@
       "wolt": "7290004281991",
       "rami_levi": "7290003187843",
       "carrefour": "7290000009350",
-      "stop_market": "910406"
+      "stop_market": "910406",
+      "yohananof": "407326",
+      "freshmarket": "2774"
     },
     "image": "assets/products/998000000009.jpg?h=8947ac31"
   },
@@ -1295,7 +1313,9 @@
       "shufersal": "7290009011043",
       "tiv_taam": "8881388",
       "wolt": "7290002042907",
-      "carrefour": "7290000618083"
+      "carrefour": "7290000618083",
+      "yohananof": "501383",
+      "freshmarket": "2332350"
     },
     "image": "assets/products/998000000010.jpg?h=58d07faf"
   },
@@ -1314,7 +1334,9 @@
       "tiv_taam": "7290010619054",
       "wolt": "7290004485207",
       "carrefour": "3502",
-      "stop_market": "910031"
+      "stop_market": "910031",
+      "yohananof": "407708",
+      "freshmarket": "2019"
     },
     "image": "assets/products/998000000011.jpg?h=0fcf2ab2"
   },
@@ -1333,7 +1355,9 @@
       "tiv_taam": "6520531",
       "wolt": "7290004485191",
       "carrefour": "3500",
-      "stop_market": "910000"
+      "stop_market": "910000",
+      "yohananof": "400013",
+      "freshmarket": "4105"
     },
     "image": "assets/products/998000000012.jpg?h=25fb4bc9"
   },

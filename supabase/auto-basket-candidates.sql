@@ -106,6 +106,8 @@ insert into public.auto_basket_branches (chain_id, city) values
 ('carrefour_herzliya','הרצליה'),
 ('ampm_herzliya','הרצליה'),
 ('wolt_herzliya','הרצליה'),
-('rami_levi_herzliya','הרצליה');
+('rami_levi_herzliya','הרצליה'),
+('yohananof','תל אביב'),
+('freshmarket','תל אביב');
 
 select public.refresh_auto_basket();
