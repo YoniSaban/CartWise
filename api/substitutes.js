@@ -216,13 +216,18 @@ async function callGemini(model, input) {
   if (!res.ok) throw new Error(`Gemini ${res.status}`);
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("");
+  if (!text) {
+    // תשובה ריקה (למשל עומס או חסימה): רושמים את הסיבה ללוג ומנסים את המודל החלופי
+    console.error(`empty answer from ${model}:`, data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || "unknown");
+    throw new Error("Gemini empty");
+  }
   return JSON.parse(text);
 }
 
 // שגיאות זמניות של המודל: מכסה (429), עומס או תקלה בצד של Google (5xx), או תשובה איטית מדי
 function isTransient(err) {
   return err instanceof QuotaError || err.name === "TimeoutError" || err.name === "TypeError"
-    || /^Gemini 5\d\d$/.test(err.message);
+    || /^Gemini (5\d\d|empty)$/.test(err.message);
 }
 
 // קריאה אחת לכל עד 10 מוצרים. בשגיאה זמנית: ניסיון אחד עם המודל החלופי.
@@ -362,7 +367,7 @@ export default async function handler(req, res) {
       } catch (err) {
         console.error("batch failed:", err.message);
         // קוד שגיאה קצר שלנו (למשל "Gemini 404"), בלי ההודעה הגולמית של הספק
-        const code = /^(Gemini|Supabase) \d+$/.test(err.message) ? err.message
+        const code = /^(Gemini|Supabase) (\d+|empty)$/.test(err.message) ? err.message
           : err instanceof QuotaError ? "quota" : err.name === "TimeoutError" ? "timeout" : "parse";
         if (isTransient(err)) downCode = code;
         for (const j of batch) {
