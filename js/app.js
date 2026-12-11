@@ -2,7 +2,7 @@
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
-import { findSubstitutes } from "./substitutes.js?v=13";
+import { findSubstitutes } from "./substitutes.js?v=14";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=1";

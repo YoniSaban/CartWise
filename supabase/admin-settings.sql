@@ -138,8 +138,8 @@ grant execute on function public.admin_settings_set(text, numeric) to authentica
 -- =====================================================================
 -- חלק 2: "מבצעים: בדיקה ידנית"
 -- הדשבורד רושם בקשה. n8n (בשרת בענן, 06:00 עד 21:00) בודק כל 5 דקות עם admin_request_pick(),
--- ומריץ את המבצעים של 9 הסניפים בלי לעדכן מחירים. כל סניף כותב ל-promo_runs כמו בריצה הרגילה.
--- הבקשה נסגרת כשיש ריצה לכל 9 הסניפים מאז שנאספה (או אחרי 45 דקות, עם מה שיש).
+-- ומריץ את המבצעים של כל הסניפים בלי לעדכן מחירים. כל סניף כותב ל-promo_runs כמו בריצה הרגילה.
+-- הבקשה נסגרת כשיש ריצה לכל הסניפים מאז שנאספה (או אחרי 45 דקות, עם מה שיש).
 -- בקשה שלא נאספה תוך שעתיים מתבטלת (n8n לא אסף אותה).
 -- =====================================================================
 
@@ -162,7 +162,7 @@ revoke all on public.admin_requests from anon, authenticated;
 
 comment on table public.admin_requests is 'בקשות "מבצעים: בדיקה ידנית" מהדשבורד (מיילסטון 26). n8n אוסף אותן כל 5 דקות';
 
--- 9 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
+-- 13 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
 create or replace function public._promo_chains()
 returns text[]
 language sql
@@ -170,7 +170,8 @@ immutable
 set search_path = ''
 as $$
   select array['shufersal', 'wolt', 'tiv_taam', 'rami_levi', 'ampm', 'carrefour',
-               'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market'];
+               'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market',
+               'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya'];
 $$;
 
 revoke all on function public._promo_chains() from public, anon, authenticated;

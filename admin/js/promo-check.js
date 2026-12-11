@@ -1,6 +1,6 @@
 // "מבצעים: בדיקה ידנית" (מיילסטון 26): כפתור ותגית סטטוס, במסך המחירים ובפאנל של סוכן המבצעים בחדר הבקרה.
 // הכפתור רושם בקשה (admin_promo_check). n8n (בשרת בענן) אוסף אותה כל 5 דקות, בין 06:00 ל-21:00,
-// ומריץ את המבצעים של 9 הסניפים בלי לעדכן מחירים. הסטטוס מ-admin_promo_status(), ומתרענן כל 30 שניות כל עוד הבקשה פתוחה.
+// ומריץ את המבצעים של כל הסניפים בלי לעדכן מחירים. הסטטוס מ-admin_promo_status(), ומתרענן כל 30 שניות כל עוד הבקשה פתוחה.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=3";
 import { h, whenIL } from "./ui.js?v=1";
@@ -40,7 +40,7 @@ function statusLine(r, cat) {
   const st = STATE[r.status] || STATE.sent;
   let note = "";
   if (r.status === "sent") note = `נשלחה ${whenIL(r.created_at)}. n8n יאסוף אותה תוך 5 דקות (06:00 עד 21:00)`;
-  else if (r.status === "running") note = `n8n התחיל ${whenIL(r.picked_at)}. בודק את 9 הסניפים`;
+  else if (r.status === "running") note = `n8n התחיל ${whenIL(r.picked_at)}. בודק את כל הסניפים`;
   else note = `${whenIL(r.finished_at || r.created_at)} · ${detailText(r, cat)}`;
   return h("span", { class: "adm-promo__status" }, h("span", { class: `adm-tag adm-tag--${st.kind}` }, st.text), h("span", { class: "adm-muted" }, note));
 }

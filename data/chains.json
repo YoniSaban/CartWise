@@ -81,5 +81,45 @@
     "city": "הרצליה",
     "chain_code": "7290639000004",
     "logo": "assets/chains/stop_market.png"
+  },
+  {
+    "chain_id": "carrefour_herzliya",
+    "name": "קרפור",
+    "store_id": "459",
+    "store_name": "מרקט לב הרצליה, בן גוריון 2",
+    "city": "הרצליה",
+    "chain_code": "7290055700007",
+    "codes_from": "carrefour",
+    "logo": "assets/chains/carrefour.png"
+  },
+  {
+    "chain_id": "ampm_herzliya",
+    "name": "AM:PM",
+    "store_id": "545",
+    "store_name": "הנשיא יצחק בן צבי 75",
+    "city": "הרצליה",
+    "chain_code": "7290492000005",
+    "codes_from": "ampm",
+    "logo": "assets/chains/ampm.png"
+  },
+  {
+    "chain_id": "wolt_herzliya",
+    "name": "וולט מרקט",
+    "store_id": "020",
+    "store_name": "משכית 22",
+    "city": "הרצליה",
+    "chain_code": "7290058249350",
+    "codes_from": "wolt",
+    "logo": "assets/chains/wolt.png"
+  },
+  {
+    "chain_id": "rami_levi_herzliya",
+    "name": "רמי לוי",
+    "store_id": "715",
+    "store_name": "סוקולוב 56",
+    "city": "הרצליה",
+    "chain_code": "7290058140886",
+    "codes_from": "rami_levi",
+    "logo": "assets/chains/rami_levi.png"
   }
 ]

@@ -3,8 +3,16 @@
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, FUNCTION_URL } from "./config.js?v=11";
 import { splitUnavailable } from "./compare.js?v=18";
 
+const MAX_PAIRS = 67;
+
 // pairs: [{ chain_id, barcode }]. מחזיר [{ chain_id, barcode, suggested_item_code, reason, error? }]
 async function requestSubstitutes(pairs) {
+  // הפונקציה מקבלת עד 67 זוגות בבקשה אחת: סל גדול בעיר עם הרבה סניפים נשלח בכמה בקשות
+  if (pairs.length > MAX_PAIRS) {
+    const parts = [];
+    for (let i = 0; i < pairs.length; i += MAX_PAIRS) parts.push(await requestSubstitutes(pairs.slice(i, i + MAX_PAIRS)));
+    return parts.flat();
+  }
   const res = await fetch(FUNCTION_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
