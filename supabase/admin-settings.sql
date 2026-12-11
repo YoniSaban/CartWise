@@ -140,7 +140,7 @@ grant execute on function public.admin_settings_set(text, numeric) to authentica
 -- הדשבורד רושם בקשה. n8n (בשרת בענן, 06:00 עד 21:00) בודק כל 5 דקות עם admin_request_pick(),
 -- ומריץ את המבצעים של 9 הסניפים בלי לעדכן מחירים. כל סניף כותב ל-promo_runs כמו בריצה הרגילה.
 -- הבקשה נסגרת כשיש ריצה לכל 9 הסניפים מאז שנאספה (או אחרי 45 דקות, עם מה שיש).
--- בקשה שלא נאספה תוך שעתיים מתבטלת: המחשב לא היה מחובר.
+-- בקשה שלא נאספה תוך שעתיים מתבטלת (n8n לא אסף אותה).
 -- =====================================================================
 
 create table if not exists public.admin_requests (
@@ -192,7 +192,7 @@ declare
 begin
   update public.admin_requests
     set status = 'cancelled', finished_at = now(),
-        result = 'המחשב לא היה מחובר. נסה שוב כשהוא דלוק'
+        result = 'n8n לא אסף את הבקשה תוך שעתיים. נסה שוב בין 06:00 ל-20:55'
     where status = 'sent' and created_at < now() - interval '2 hours';
 
   for r in select * from public.admin_requests where status = 'running' for update loop
