@@ -96,12 +96,10 @@ function scoreTag(item) {
 
 function toAddCard(item, onChange) {
   const title = `${item.name}${item.size ? ` ${item.size}` : ""}`;
-  const prompt = imagePrompt(item);
   const imgBox = h("div", { class: "adm-acard__img" }, icon("basket", "adm-icon"));
   const tagBox = h("p", { class: "adm-acard__line" }, stateTag(item));
   const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true" });
   const uploadBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, item.has_image ? "החלף תמונה" : "העלה תמונה");
-  const copyBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "העתק פרומפט");
   const msg = h("p", { class: "adm-toadd__msg", role: "status", "aria-live": "polite" });
 
   // השוואה: תמונת הרשת מול התמונה שנוצרה (מיילסטון 33)
@@ -164,10 +162,6 @@ function toAddCard(item, onChange) {
   };
   if (item.has_image) showImage();
 
-  copyBtn.addEventListener("click", async () => {
-    toast((await copyText(prompt)) ? `הפרומפט של ${title} הועתק. הדבק אותו ב-ChatGPT.` : "לא הצלחתי להעתיק. סמן את הטקסט והעתק ידנית.", { error: false });
-  });
-
   uploadBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
@@ -225,10 +219,9 @@ function toAddCard(item, onChange) {
       compare,
       diffs && needsReview(item) ? h("div", {}, h("p", { class: "adm-acard__line" }, "הבדלים שנמצאו מול תמונת הרשת:"), diffs) : null,
       refBox(item, title),
-      h("pre", { class: "adm-prompt", dir: "ltr", lang: "en", tabindex: "0", "aria-label": `הפרומפט ל-ChatGPT: ${title}` }, prompt),
       msg,
     ),
-    h("div", { class: "adm-acard__actions" }, reviewBox, h("div", { class: "adm-toadd__actions" }, copyBtn, uploadBtn, fileInput)),
+    h("div", { class: "adm-acard__actions" }, reviewBox, h("div", { class: "adm-toadd__actions" }, uploadBtn, fileInput)),
   );
 }
 
@@ -291,7 +284,7 @@ export function buildToAdd(items) {
   return h(
     "div",
     {},
-    h("p", { class: "adm-muted adm-section__sub" }, "מעתיקים את הפרומפט ל-ChatGPT, מורידים את התמונה ומעלים אותה כאן. כשהכול \"מוכן\", כותבים ל-Claude: \"תוסיף את המוצרים המאושרים\"."),
+    h("p", { class: "adm-muted adm-section__sub" }, "התמונות נוצרות אוטומטית. מאשרים כל תמונה אחרי שמשווים אותה לתמונת הרשת, או מבקשים \"צור מחדש\", או מעלים תמונה משלך. כשהכול \"מוכן\", כותבים ל-Claude: \"תוסיף את המוצרים המאושרים\"."),
     bar,
     ul,
   );
