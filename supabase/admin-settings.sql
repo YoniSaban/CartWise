@@ -631,7 +631,7 @@ as $$
   ),
   state as (
     select
-      not exists (select 1 from public.catalog_runs r, week w where r.ok and r.run_day >= w.sunday) as due,
+      not exists (select 1 from public.catalog_runs r, week w where r.ok and r.run_day >= (select today.d from today)) as due,
       (select count(*) from public.catalog_suggestions where status = 'pending') as pending
   ),
   -- כל ברקוד ארוז: בכמה סניפים, המחיר הזול והיקר, והשם הארוך ביותר (פחות חתוך)
@@ -658,7 +658,7 @@ as $$
     from items i
     where (i.branches >= 9 or i.ta >= 6)
       and i.item_code not in (select code from excluded)
-    order by (i.branches >= 9) desc, (i.price_max - i.price_min) / i.price_min desc, i.item_code
+    order by i.branches desc, (i.price_max - i.price_min) / i.price_min desc, i.item_code
     limit 80
   ),
   reqs as (
