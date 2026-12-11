@@ -36,6 +36,8 @@ export async function loadCatalog({ fresh = false } = {}) {
   cache = {
     chains,
     codes,
+    // הקטגוריות הקיימות באתר, לתפריט שינוי הקטגוריה בהצעות
+    categories: [...new Set(products.map((p) => p.category).filter(Boolean))],
     chainIds: chains.map((c) => c.chain_id),
     chain: (id) => chainById.get(id),
     // מזהי סניפים באותו סדר (לרשימות שמגיעות מהשרת)

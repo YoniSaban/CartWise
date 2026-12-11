@@ -1,0 +1,27 @@
+-- מיילסטון 33: שינוי קטגוריה של הצעת קטלוג בדשבורד (גם קטגוריה חדשה שעוד לא קיימת באתר).
+-- הקטגוריה נשמרת בהצעה, ובהוספה לאתר משתמשים בה כמו שהיא. האתר בונה את כפתורי הקטגוריות מ-products.json,
+-- ולכן קטגוריה חדשה מופיעה באתר לבד כשמוצר ראשון איתה עולה.
+create or replace function public.admin_suggestion_category(p_id bigint, p_category text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  c text := nullif(btrim(regexp_replace(coalesce(p_category, ''), '\s+', ' ', 'g')), '');
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+  if c is not null and (char_length(c) > 30 or c ~ '[<>"\\]') then
+    raise exception 'bad_category' using errcode = '22023';
+  end if;
+  update public.catalog_suggestions s set category = c
+  where s.id = p_id and s.status in ('pending', 'approved');
+  if not found then
+    raise exception 'not_found' using errcode = 'P0002';
+  end if;
+end;
+$$;
+revoke execute on function public.admin_suggestion_category(bigint, text) from public, anon;
+grant execute on function public.admin_suggestion_category(bigint, text) to authenticated;

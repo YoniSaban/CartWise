@@ -3,6 +3,7 @@
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText } from "./actions.js?v=3";
+import { categoryPicker } from "./category-picker.js?v=1";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
 
@@ -212,7 +213,8 @@ function toAddCard(item, onChange) {
       "div",
       { class: "adm-acard__body" },
       h("p", { class: "adm-acard__title" }, title),
-      h("p", { class: "adm-acard__line" }, [item.manufacturer, item.category].filter(Boolean).join(" · ") || null),
+      item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,
+      h("p", { class: "adm-acard__line" }, categoryPicker({ id: item.id, current: item.category })),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
       tagBox,
       scoreTag(item) ? h("p", { class: "adm-acard__line" }, scoreTag(item)) : null,

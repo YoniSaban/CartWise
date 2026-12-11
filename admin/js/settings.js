@@ -1,7 +1,7 @@
 // מסך ההגדרות. מיילסטון 26: טבלת הספים (admin_settings_get / admin_settings_set), עם "שמור" ו"איפוס".
 // מיילסטון 23: יומן הפעולות בתחתית, עם "בטל" למה שאפשר (עד 7 ימים). הנתונים מ-admin_log_list().
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=4";
+import { loadCatalog } from "./catalog.js?v=5";
 import { h, whenIL, money, num, timeNow } from "./ui.js?v=1";
 import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=3";
 

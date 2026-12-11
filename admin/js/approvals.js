@@ -3,10 +3,11 @@
 // כתובות: #approvals/community/reports, #approvals/community/requests, #approvals/catalog/suggestions,
 //          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=4";
+import { loadCatalog } from "./catalog.js?v=5";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=3";
-import { buildToAdd } from "./toadd.js?v=6";
+import { buildToAdd } from "./toadd.js?v=7";
+import { categoryPicker } from "./category-picker.js?v=1";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },
@@ -95,7 +96,8 @@ function suggestionCard(cat, s, onDone) {
     image: cat.image(cat.product(null, s.barcode)),
     title,
     lines: [
-      [s.manufacturer, s.category].filter(Boolean).join(" · "),
+      s.manufacturer || null,
+      categoryPicker({ id: s.id, current: s.category }),
       s.source === "request" ? `מקור: בקשת קהילה (${num(s.votes)} קולות)` : "מקור: פופולרי בסניפים",
       [s.branches != null ? `נמכר ב-${num(s.branches)} סניפים` : null, range].filter(Boolean).join(" · "),
       h("span", {}, "ברקוד ", h("bdi", { dir: "ltr" }, s.barcode)),
