@@ -137,6 +137,7 @@
     "store_id": "032",
     "store_name": "רמת אביב, איינשטיין 64",
     "city": "תל אביב",
-    "chain_code": "7290876100000"
+    "chain_code": "7290876100000",
+    "logo": "assets/chains/freshmarket.png"
   }
 ]
