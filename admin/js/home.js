@@ -1,10 +1,10 @@
 // מסך הבית: פס התראות, ארבעה כרטיסי מצב, "מחכה לך היום" ודוח הבוקר.
 // הנתונים מ-admin_home(). אישור ודחייה ב"מחכה לך היום" דרך actions.js (מיילסטון 23).
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=3";
+import { loadCatalog } from "./catalog.js?v=4";
 import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=3";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
-import { agentViews } from "./control-room.js?v=9";
+import { agentViews } from "./control-room.js?v=10";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
 const KIND = {
@@ -18,7 +18,9 @@ const KIND = {
 // ---------- פס התראות ----------
 function buildAlerts(cat, d, agents) {
   const list = [];
-  for (const b of d.branches) {
+  const byId = new Map(d.branches.map((b) => [b.chain_id, b]));
+  for (const id of cat.sortIds([...byId.keys()])) {
+    const b = byId.get(id);
     if (b.status === "failed") {
       list.push({ type: "error", label: "עדכון נכשל:", text: `${cat.chainLabel(b.chain_id)}${b.error ? `. ${b.error}` : ""}`, href: "#prices", link: "למחירים וסניפים" });
     } else if (b.status === "late") {

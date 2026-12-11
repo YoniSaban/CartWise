@@ -18,6 +18,8 @@ function codeFor(product, chain) {
 export async function loadCatalog({ fresh = false } = {}) {
   if (cache && !fresh) return cache;
   const [chains, products] = await Promise.all([getJson("data/chains.json"), getJson("data/products.json")]);
+  // הסדר בכל הדשבורד: לפי עיר, ובתוך העיר לפי שם הרשת (א-ב)
+  chains.sort((a, b) => a.city.localeCompare(b.city, "he") || a.name.localeCompare(b.name, "he"));
   const codes = {};
   const byCode = {};
   for (const c of chains) {
@@ -36,6 +38,11 @@ export async function loadCatalog({ fresh = false } = {}) {
     codes,
     chainIds: chains.map((c) => c.chain_id),
     chain: (id) => chainById.get(id),
+    // מזהי סניפים באותו סדר (לרשימות שמגיעות מהשרת)
+    sortIds: (ids) => {
+      const order = new Map(chains.map((c, i) => [c.chain_id, i]));
+      return [...ids].sort((a, b) => (order.get(a) ?? chains.length) - (order.get(b) ?? chains.length));
+    },
     // שם המוצר לפי הקוד בסניף, או לפי הברקוד של הקטלוג
     product: (chainId, code) => byCode[chainId]?.get(String(code)) || byBarcode.get(String(code)) || null,
     // שם קצר של סניף: "שופרסל, תל אביב"

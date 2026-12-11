@@ -2,9 +2,9 @@
 // הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=3";
+import { loadCatalog } from "./catalog.js?v=4";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=5";
+import { promoCheck } from "./promo-check.js?v=6";
 
 const TZ = "Asia/Jerusalem";
 // סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהשרת של n8n הופעל מחדש)

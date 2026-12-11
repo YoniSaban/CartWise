@@ -1,9 +1,9 @@
 // מסך מחירים וסניפים: "מבצעים: בדיקה ידנית", טבלת הסניפים, ושינויי המחיר מעל הסף בעדכון האחרון של כל סניף.
 // הנתונים מ-admin_branches(), עם הברקודים של הקטלוג לכל סניף (catalog.js). הסף מההגדרות (מיילסטון 26), ברירת מחדל 10%.
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=3";
+import { loadCatalog } from "./catalog.js?v=4";
 import { h, whenIL, money, num, statusTag, timeNow } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=5";
+import { promoCheck } from "./promo-check.js?v=6";
 
 export const STATUS = {
   updated: { kind: "ok", text: "✓ עודכן" },

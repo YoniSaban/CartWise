@@ -2,7 +2,7 @@
 // הכפתור רושם בקשה (admin_promo_check). n8n (בשרת בענן) אוסף אותה כל 5 דקות, בין 06:00 ל-21:00,
 // ומריץ את המבצעים של כל הסניפים בלי לעדכן מחירים. הסטטוס מ-admin_promo_status(), ומתרענן כל 30 שניות כל עוד הבקשה פתוחה.
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=3";
+import { loadCatalog } from "./catalog.js?v=4";
 import { h, whenIL } from "./ui.js?v=1";
 import { toast } from "./actions.js?v=3";
 
@@ -26,7 +26,7 @@ const STATE = {
 
 function detailText(r, cat) {
   const d = r.detail || {};
-  const names = (ids) => (ids || []).map((id) => cat.chainLabel(id)).join(", ");
+  const names = (ids) => cat.sortIds(ids || []).map((id) => cat.chainLabel(id)).join(", ");
   const parts = [];
   if (r.status === "done") parts.push(`${Number(d.promos || 0).toLocaleString("he-IL")} מבצעים נשמרו ב-${(d.ok || []).length} סניפים`);
   else if (r.result) parts.push(r.result);
