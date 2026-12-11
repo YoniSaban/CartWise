@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // סוקר הקוד (מיילסטון 19), שלב 1: הבדיקות הקבועות. בלי ספריות, רק Node ו-git.
+// סודות ומידע פרטי: tools/privacy-rules.cjs (מיילסטון 32), אותם כללים כמו בבדיקה השבועית ב-n8n.
 //
 // שימוש:
 //   node tools/review-checks.cjs            מה שעומד להידחף: commits שעוד לא ב-origin/main, ומה שב-git add
@@ -73,41 +74,28 @@ function add(severity, check, file, line, text) {
 function lineOf(text, index) {
   return text.slice(0, index).split('\n').length;
 }
-const TEXT_RE = /\.(js|cjs|mjs|json|html|css|sql|md|py|txt|yml|yaml|toml|cmd|bat|ps1|sh|env|example)$|(^|\/)\.env/i;
 
-// ---------- 1. סודות ----------
-const PLACEHOLDER = /^(|<.*>|your[_-].*|xxx+|\.\.\.|changeme|example.*|\*+)$/i;
-function decodeJwtRole(tok) {
-  try {
-    const payload = JSON.parse(Buffer.from(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-    return payload.role || null;
-  } catch { return null; }
+// ---------- 1. סודות ומידע פרטי (מיילסטון 32: tools/privacy-rules.cjs) ----------
+// כל קובץ שעולה, כל סוג: טקסט, תמונות (EXIF), וייצוא n8n. הממצא לא מכיל את הערך עצמו.
+const PRIVACY = require('./privacy-rules.cjs');
+function stagedBuf(f) {
+  const r = spawnSync('git', ['show', ':' + f], { maxBuffer: 256 * 1024 * 1024 });
+  return r.status === 0 ? r.stdout : null;
 }
 for (const f of allChanged) {
-  if (!TEXT_RE.test(f) || f === 'tools/review-checks.cjs') continue;
-  const t = staged(f);
-  if (t == null) continue;
-  for (const m of t.matchAll(/sb_secret_[A-Za-z0-9_-]{10,}/g)) {
-    add('high', 'secret', f, lineOf(t, m.index), 'מפתח סודי של Supabase (sb_secret_) בקובץ. מוחקים, ומחליפים את המפתח ב-Supabase כי הוא כבר נחשף.');
-  }
-  for (const m of t.matchAll(/AIza[0-9A-Za-z_-]{35}/g)) {
-    add('high', 'secret', f, lineOf(t, m.index), 'מפתח Google/Gemini בקובץ. מוחקים, ומחליפים את המפתח ב-Google AI Studio.');
-  }
-  for (const m of t.matchAll(/eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g)) {
-    const role = decodeJwtRole(m[0]);
-    if (role && role !== 'anon') {
-      add('high', 'secret', f, lineOf(t, m.index), `טוקן JWT עם הרשאת ${role} בקובץ. רק המפתח הציבורי (anon/publishable) מותר.`);
+  const buf = stagedBuf(f);
+  if (buf == null) continue;
+  for (const x of PRIVACY.scanFile(f, buf)) add(x.severity, x.check, x.file, x.line, x.text + (x.fix ? ' ' + x.fix : ''));
+}
+// מייל ב-commits שעוד לא ב-origin/main (השם והמייל של כל commit ציבוריים בגיטהאב)
+if (!ALL) {
+  const log = gitOk(['log', '--format=%h %ae %ce', base + '..HEAD']) || '';
+  for (const ln of log.split('\n').filter(Boolean)) {
+    const [hash, author, committer] = ln.split(' ');
+    if (!PRIVACY.commitEmailOk(author) || !PRIVACY.commitEmailOk(committer)) {
+      add('high', 'email', 'commit ' + hash, null, 'כתובת מייל אישית בפרטי ה-commit. היא תהיה ציבורית בגיטהאב. '
+        + 'git config user.email לכתובת ה-noreply של GitHub, ואז git commit --amend --reset-author (או git rebase) לפני הדחיפה.');
     }
-  }
-  for (const m of t.matchAll(/["']?(password|passwd|api[_-]?key|secret|access[_-]?token|auth[_-]?token)["']?\s*[:=]\s*["']([^"'\n]{8,})["']/gi)) {
-    const v = m[2].trim();
-    if (PLACEHOLDER.test(v) || v.startsWith('=') || v.includes('{{') || v.includes('${') || /^sb_publishable_/.test(v)) continue;
-    if (/^(process\.env|env\.|Deno\.env)/.test(v)) continue;
-    add('high', 'secret', f, lineOf(t, m.index), `ערך שנראה כמו סיסמה או מפתח (${m[1]}). אם זה אמיתי: מוחקים, ומעבירים למשתני הסביבה של Vercel או ל-Credentials של n8n.`);
-  }
-  for (const m of t.matchAll(/Bearer\s+([A-Za-z0-9._-]{20,})/g)) {
-    if (decodeJwtRole(m[1]) === 'anon') continue;
-    add('high', 'secret', f, lineOf(t, m.index), 'טוקן Bearer קבוע בקובץ. מעבירים ל-Credentials או למשתני סביבה.');
   }
 }
 

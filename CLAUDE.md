@@ -34,7 +34,8 @@
 - אין מפתח סודי בריפו. מפתחות סודיים רק במשתני הסביבה של Vercel וב-Credentials של n8n.
 - המפתח הציבורי של Supabase מותר ב-`js/config.js`.
 - `.env` ו-`.env.*` מוחרגים ב-`.gitignore`, חוץ מ-`.env.example`.
-- לפני כל דחיפה בודקים שאין סוד בקבצים, כולל ייצוא ה-Workflow של n8n.
+- לפני כל דחיפה בודקים שאין סוד בקבצים, כולל ייצוא ה-Workflow של n8n. `tools/review-checks.cjs` בודק גם מידע פרטי (מייל, טלפון, EXIF) ומייל ב-commits (מיילסטון 32).
+- commits רק עם כתובת ה-noreply של GitHub (`git config user.email`), כי הריפו ציבורי.
 
 ## עבודה לפי מיילסטונים
 - בונים מיילסטון אחרי מיילסטון, לפי `spec/MILESTONES.md`. כל מיילסטון בשיחה חדשה בשם `milestone-N`.

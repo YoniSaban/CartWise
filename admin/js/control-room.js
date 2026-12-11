@@ -1,5 +1,5 @@
-// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27): 9 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
-// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 7 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
+// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32): 10 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
+// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
@@ -20,13 +20,16 @@ export const AGENTS = [
   { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },
   { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-09:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "daily", approvals: "#approvals/recalls" },
   { id: "review", name: "סוקר הקוד", desc: "סוקר את השינויים בשיחה עם Claude, לפני כל דחיפה של קוד.", plan: "code" },
+  { id: "privacy", name: "שומר הפרטיות", desc: "רץ ב-n8n פעם בשבוע, ביום ראשון בבוקר. בודק את כל הריפו הציבורי (מיילים, טלפונים, מפתחות) ואת ההרשאות ב-Supabase. אותם כללים רצים גם בסוקר הקוד, לפני כל דחיפה.", plan: "weekly" },
   { id: "expansion", name: "התרחבות", desc: "רץ ב-n8n ב-1 לחודש ב-09:30. ממליץ על ערים ורשתות להוספה.", plan: "monthly" },
 ];
 
 const SEVERITY = {
   quality: { high: "חמור", medium: "בינוני", low: "קל" },
   review: { high: "קריטי", medium: "חשוב", low: "שיפור" },
+  privacy: { high: "קריטי", medium: "חשוב", low: "שיפור" },
 };
+const PRIVACY_SRC = { repo: "קובץ בריפו", commit: "commit", supabase: "Supabase" };
 const SEVERITY_CLS = { high: "error", medium: "warning", low: "muted" };
 
 // ---------- זמן בשעון ישראל ----------
@@ -62,6 +65,14 @@ function nextRun(agent, s, now) {
       if (n.d === 1 && !ranToday) return "היום 09:30";
       const m = n.m === 12 ? 1 : n.m + 1;
       return `ב-1.${m} בבוקר`;
+    }
+    // שומר הפרטיות: ביום ראשון בבדיקה של 06:30. אם הריפו לא נבדק, n8n מנסה שוב בבדיקה הבאה (כל שעתיים)
+    case "weekly": {
+      if (s && (s.state === "failed" || /לא נבדק/.test(s.message || "")) && n.wd !== 6) return "בבדיקה הבאה של n8n";
+      if (n.wd === 0 && !ranToday) return n.mins < 6 * 60 + 30 ? "היום 06:30" : "היום, בבדיקה הבאה של n8n";
+      const add = n.wd === 0 ? 7 : 7 - n.wd;
+      const t = new Date(Date.UTC(n.y, n.m - 1, n.d + add));
+      return `ביום ראשון ${shortDay(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())} ב-06:30`;
     }
     case "push":
       return "אחרי דחיפה לאתר";
@@ -208,6 +219,9 @@ function runLine(id, r, cat) {
     case "review":
       text = `${num(r.findings)} ממצאים${r.blocked ? " · עצר את הדחיפה" : ""}`;
       break;
+    case "privacy":
+      text = r.ok ? `${num(r.files)} קבצים · ${num(r.findings)} ממצאים חדשים${r.high ? ` (${num(r.high)} קריטיים)` : ""}` : "הריפו לא נבדק, רק Supabase";
+      break;
     default:
       text = "רץ";
   }
@@ -226,7 +240,9 @@ function findingsList(id, d) {
   const list = d.findings?.[id];
   if (!list) return null;
   let items;
-  if (id === "expansion") {
+  if (id === "privacy") {
+    items = list.map((f) => privacyItem(f));
+  } else if (id === "expansion") {
     items = list.map((f) => h("li", { class: "adm-findings__item" }, h("span", { class: "adm-tag adm-tag--info" }, f.kind === "city" ? "עיר" : "רשת"), ` ${f.rank}. ${f.name}`));
   } else {
     items = list.map((f) =>
@@ -248,6 +264,45 @@ function findingsList(id, d) {
     h("h3", { class: "adm-drawer__h", id: `drawer-findings-${id}` }, title),
     items.length ? h("ul", { class: "adm-findings" }, items) : h("p", { class: "adm-muted" }, id === "expansion" ? "אין המלצות פתוחות." : "אין ממצאים פתוחים."),
   );
+}
+
+// ממצא של שומר הפרטיות, עם כפתורי סימון. "מוכר" רק לממצא של Supabase (נכנס לרשימה המוכרת, והבדיקה לא תתריע עליו שוב)
+function privacyItem(f) {
+  const li = h(
+    "li",
+    { class: "adm-findings__item" },
+    h("span", { class: `adm-tag adm-tag--${SEVERITY_CLS[f.severity] || "muted"}` }, SEVERITY.privacy[f.severity] || f.severity),
+    " ",
+    h("span", { class: "adm-findings__where" }, PRIVACY_SRC[f.source] || f.source),
+    f.where ? " · " : null,
+    f.where ? h("span", { class: "adm-findings__where", dir: "auto" }, f.where) : null,
+    " · ",
+    f.text,
+    f.fix ? h("span", { class: "adm-findings__fix" }, ` התיקון: ${f.fix}`) : null,
+  );
+  const msg = h("p", { class: "adm-muted", role: "status" });
+  const marks = [["fixed", "תוקן"], ["ignored", "מתעלמים"], ...(f.source === "supabase" ? [["known", "מוכר, בכוונה"]] : [])];
+  const row = h(
+    "div",
+    { class: "adm-findings__actions" },
+    marks.map(([status, label]) => {
+      const b = h("button", { type: "button", class: "cw-btn cw-btn--secondary cw-btn--sm" }, label);
+      b.addEventListener("click", async () => {
+        row.querySelectorAll("button").forEach((x) => (x.disabled = true));
+        try {
+          await rpc("admin_security_mark", { p_id: f.id, p_status: status });
+          row.replaceChildren(h("span", { class: "adm-tag adm-tag--ok" }, `✓ סומן: ${label}`));
+        } catch (e) {
+          row.querySelectorAll("button").forEach((x) => (x.disabled = false));
+          msg.textContent = "הסימון לא נשמר. נסה שוב.";
+          msg.className = "adm-error";
+        }
+      });
+      return b;
+    }),
+  );
+  li.append(row, msg);
+  return li;
 }
 
 function drawer(v, d, cat) {

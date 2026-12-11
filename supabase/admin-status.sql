@@ -87,7 +87,7 @@ revoke all on function public._admin_pending() from public, anon, authenticated;
 -- ---------- agent_status ----------
 create table if not exists public.agent_status (
   agent text primary key check (agent in
-    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic')),
+    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy')),
   state text not null check (state in ('working', 'done', 'failed', 'idle')),
   task text check (char_length(task) <= 200),
   progress numeric check (progress between 0 and 1),
@@ -95,10 +95,10 @@ create table if not exists public.agent_status (
   updated_at timestamptz not null default now()
 );
 
--- מיילסטון 27: הגרפיקאי נוסף. בטבלה שכבר קיימת, הבדיקה מוחלפת כאן
+-- מיילסטון 27: הגרפיקאי נוסף. מיילסטון 32: שומר הפרטיות. בטבלה שכבר קיימת, הבדיקה מוחלפת כאן
 alter table public.agent_status drop constraint if exists agent_status_agent_check;
 alter table public.agent_status add constraint agent_status_agent_check check (agent in
-  ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic'));
+  ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy'));
 
 alter table public.agent_status enable row level security;
 revoke all on public.agent_status from anon, authenticated;
@@ -115,7 +115,7 @@ set search_path = ''
 as $$
 begin
   if p_agent is null or p_agent not in
-     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic') then
+     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy') then
     raise exception 'bad agent';
   end if;
   if p_state is null or p_state not in ('working', 'done', 'failed', 'idle') then
@@ -225,6 +225,13 @@ begin
           select jsonb_build_object('ok', not r.blocked, 'findings', r.findings, 'blocked', r.blocked,
                                     'summary', r.summary, 'at', r.run_at) as x
           from public.review_runs r order by r.run_at desc limit 5) q
+      ), '[]'::jsonb),
+      -- שומר הפרטיות (מיילסטון 32, security.sql)
+      'privacy', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', r.repo_ok, 'files', r.files, 'findings', r.findings, 'high', r.high,
+                                    'error', r.error, 'at', r.run_at) as x
+          from public.security_runs r order by r.run_at desc limit 5) q
       ), '[]'::jsonb)
     ),
     -- ממצאים פתוחים: סבתא, סוקר הקוד (עד 10, החמורים קודם), והמלצות ההתרחבות מהריצה האחרונה
@@ -243,6 +250,15 @@ begin
           from public.review_findings f where f.status = 'open'
           order by case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
           limit 10) q
+      ), '[]'::jsonb),
+      -- שומר הפרטיות: עם המזהה, לכפתורים "תוקן", "מתעלמים" ו"מוכר"
+      'privacy', coalesce((
+        select jsonb_agg(x) from (
+          select jsonb_build_object('id', f.id, 'severity', f.severity, 'source', f.source,
+                                    'where', f.place || coalesce(':' || f.line, ''), 'text', f.text, 'fix', f.fix) as x
+          from public.security_findings f where f.status = 'open'
+          order by case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
+          limit 20) q
       ), '[]'::jsonb),
       'expansion', coalesce((
         select jsonb_agg(jsonb_build_object('kind', s.kind, 'rank', s.rank, 'name', s.name) order by s.kind, s.rank)

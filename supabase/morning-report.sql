@@ -1,6 +1,6 @@
 -- דוח הבוקר: המקור היחיד של agent_morning_report() ו-agent_report_sent().
 -- עד עכשיו כל מיילסטון שהוסיף סוכן כתב גרסה חדשה של שתי הפונקציות בקובץ שלו (agents, promos, product-match,
--- catalog, quality, recalls, review, expansion, admin-status). הרצה של קובץ ישן דרסה את הגרסה החדשה.
+-- catalog, quality, recalls, review, expansion, admin-status). מיילסטון 32: שומר הפרטיות (security.sql). הרצה של קובץ ישן דרסה את הגרסה החדשה.
 -- מעכשיו הן נמצאות רק כאן. סוכן חדש שנכנס לדוח הבוקר: מעדכנים את הקובץ הזה, ולא מעתיקים את הפונקציה לקובץ שלו.
 --
 -- מריצים ב-SQL Editor של Supabase אחרי כל שאר הקבצים (הפונקציות קוראות לטבלאות של כולם, ול-_admin_pending
@@ -79,6 +79,17 @@ as $$
             select jsonb_build_object('commit', r.commit, 'run_at', r.run_at, 'scope', r.scope, 'files', r.files,
               'findings', r.findings, 'blocked', r.blocked, 'summary', r.summary)
             from public.review_runs r where r.id = e.ref_id)
+          -- שומר הפרטיות (מיילסטון 32, security.sql)
+          when e.ref_table = 'security_findings' then (
+            select jsonb_build_object(
+              'severity', f.severity, 'source', f.source, 'kind', f.kind, 'place', f.place, 'line', f.line,
+              'text', f.text, 'fix', f.fix, 'status', f.status, 'run_at', r.run_at)
+            from public.security_findings f join public.security_runs r on r.id = f.run_id where f.id = e.ref_id)
+          when e.ref_table = 'security_runs' then (
+            select jsonb_build_object('run_at', r.run_at, 'files', r.files, 'commits', r.commits, 'repo_ok', r.repo_ok,
+              'error', r.error, 'findings', r.findings, 'high', r.high,
+              'open', (select count(*) from public.security_findings f where f.status = 'open'))
+            from public.security_runs r where r.id = e.ref_id)
         end
       ) order by e.created_at)
       from public.agent_events e
@@ -156,6 +167,7 @@ as $$
       or (e.ref_table = 'quality_findings' and not exists (select 1 from public.quality_findings f where f.id = e.ref_id))
       or (e.ref_table = 'product_recalls' and not exists (select 1 from public.product_recalls x where x.id = e.ref_id))
       or (e.ref_table = 'review_findings' and not exists (select 1 from public.review_findings f where f.id = e.ref_id))
+      or (e.ref_table = 'security_findings' and not exists (select 1 from public.security_findings f where f.id = e.ref_id))
     );
 
   with u as (
