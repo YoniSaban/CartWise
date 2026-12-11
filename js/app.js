@@ -828,8 +828,9 @@ function decideAll(value) {
 const ABBREV = [
   [/(^|\s)תח\.\s?/g, "$1תחליב "],
   [/(^|\s)דאו(?=\s)/g, "$1דאודורנט"],
-  [/(\d)\s?(מל|מ"ל|מ)(?=\s|$)/g, '$1 מ"ל'],
-  [/(\d)\s?(גר|ג)(?=\s|$)/g, "$1 גרם"],
+  [/(\d)\s?(מל|מ"ל)(?=\s|$)/g, '$1 מ"ל'],
+  [/(\d)\s?ל(?=\s|$)/g, "$1 ליטר"],
+  [/(\d)\s?(גר'?|ג)(?=\s|$)/g, "$1 גרם"],
   [/(\d)\s?(קג|ק"ג)(?=\s|$)/g, '$1 ק"ג'],
   [/(\d)\s?(יח'?|יח׳)(?=\s|$)/g, "$1 יחידות"],
   [/([א-ת])(\d)/g, "$1 $2"],
@@ -845,7 +846,9 @@ function subLabel(item) {
   const size = parseChainSize(item.quantity, item.unit);
   const sizeStr = size ? sizeText(size) : "";
   const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
-  const extra = [sizeStr && !name.includes(sizeStr) && sizeStr, maker].filter(Boolean).join(", ");
+  // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
+  const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
+  const extra = [sizeStr && !named && !name.includes(sizeStr) && sizeStr, maker].filter(Boolean).join(", ");
   if (extra) return `${name} (${extra})`;
   return sizeStr || maker ? name : `${name} (הרשת לא מציינת גודל ויצרן)`;
 }
