@@ -16,7 +16,7 @@ const GP_MATCH = "Match the packaging in the reference photo exactly: same color
 
 const gpLabel = ({ name, size }) => `${name}${size ? `, ${size}` : ""}`;
 export const refFileName = (item) => `ref-${item.barcode}.jpg`;
-export const REF_SOURCE = { off: "Open Food Facts", shufersal: "שופרסל אונליין" };
+export const REF_SOURCE = { off: "Open Food Facts", shufersal: "שופרסל אונליין", rami_levi: "רמי לוי אונליין" };
 
 // חיפוש תמונות בגוגל לפי שם, יצרן ומשקל: לבדיקה ידנית, ולמוצר בלי תמונת ייחוס
 export function refSearchUrl(item) {

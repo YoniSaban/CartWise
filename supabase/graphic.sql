@@ -14,16 +14,16 @@ comment on column public.catalog_suggestions.prompt_sent_at is
 
 -- ---------- תמונת ייחוס (מיילסטון 29) ----------
 -- תמונה אמיתית של האריזה, רק לפרומפט ל-ChatGPT. לא עולה לאתר ולא נשמרת בריפו.
--- ref_source: off (Open Food Facts), shufersal (שופרסל אונליין), none (לא נמצא). none נבדק שוב אחרי 7 ימים.
+-- ref_source: off (Open Food Facts), shufersal (שופרסל אונליין), rami_levi (רמי לוי אונליין, מיילסטון 33), none (לא נמצא). none נבדק שוב אחרי 7 ימים.
 alter table public.catalog_suggestions add column if not exists ref_image_url text;
 alter table public.catalog_suggestions add column if not exists ref_source text;
 alter table public.catalog_suggestions add column if not exists ref_checked_at timestamptz;
 alter table public.catalog_suggestions drop constraint if exists catalog_suggestions_ref_source_check;
 alter table public.catalog_suggestions add constraint catalog_suggestions_ref_source_check
-  check (ref_source is null or ref_source in ('off', 'shufersal', 'none'));
+  check (ref_source is null or ref_source in ('off', 'shufersal', 'rami_levi', 'none'));
 alter table public.catalog_suggestions drop constraint if exists catalog_suggestions_ref_image_url_check;
 alter table public.catalog_suggestions add constraint catalog_suggestions_ref_image_url_check
-  check (ref_image_url is null or ref_image_url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/');
+  check (ref_image_url is null or ref_image_url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal|img\.rami-levy\.co\.il)/');
 
 -- ---------- graphic_runs: ריצה אחת לכל יום ----------
 create table if not exists public.graphic_runs (
@@ -102,10 +102,10 @@ as $$
     where (e ->> 'id') ~ '^[0-9]+$'
   ), ok as (
     select id,
-      case when source in ('off', 'shufersal')
-            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/' then url end as url,
-      case when source in ('off', 'shufersal')
-            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal)/' then source else 'none' end as source
+      case when source in ('off', 'shufersal', 'rami_levi')
+            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal|img\.rami-levy\.co\.il)/' then url end as url,
+      case when source in ('off', 'shufersal', 'rami_levi')
+            and url ~ '^https://(images\.openfoodfacts\.org|res\.cloudinary\.com/shufersal|img\.rami-levy\.co\.il)/' then source else 'none' end as source
     from x
   ), u as (
     update public.catalog_suggestions s

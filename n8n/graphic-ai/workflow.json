@@ -1,0 +1,409 @@
+[
+ {
+  "id": "CartWiseGraphicAI",
+  "name": "הגרפיקאי: תמונות",
+  "active": false,
+  "nodes": [
+   {
+    "id": "n1",
+    "name": "כל יום",
+    "type": "n8n-nodes-base.scheduleTrigger",
+    "typeVersion": 1.2,
+    "position": [
+     0,
+     0
+    ],
+    "parameters": {
+     "rule": {
+      "interval": [
+       {
+        "field": "cronExpression",
+        "expression": "30 9 * * *"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "n2",
+    "name": "הפעלה ידנית",
+    "type": "n8n-nodes-base.manualTrigger",
+    "typeVersion": 1,
+    "position": [
+     0,
+     0
+    ],
+    "parameters": {}
+   },
+   {
+    "id": "n3",
+    "name": "מה ליצור",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     220,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/graphic_ai_pending",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "supabaseApi",
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={}",
+     "options": {
+      "timeout": 30000
+     }
+    },
+    "credentials": {
+     "supabaseApi": {
+      "id": "rqhfOSZUcrowyT5R",
+      "name": "Supabase account"
+     }
+    }
+   },
+   {
+    "id": "n4",
+    "name": "ייחוס",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     440,
+     0
+    ],
+    "parameters": {
+     "jsCode": "// \"הגרפיקאי: תמונות\", צומת \"ייחוס\": לכל מוצר שצריך תמונה, מוריד את תמונת הייחוס מהרשת ובונה את הפרומפט.\n// אין תמונת ייחוס שמורה: מחפשים לפי ברקוד ברמי לוי אונליין, ואז שופרסל, ואז Open Food Facts.\n// התמונה רק להשוואה ולהעתקת האריזה. היא לא עולה לאתר ולא נשמרת בריפו.\nconst items = $input.all();\nconst UA = 'Mozilla/5.0 (compatible; CartWise/1.0)';\nconst OFF_OK = /^https:\\/\\/(images\\.openfoodfacts\\.org|res\\.cloudinary\\.com\\/shufersal|img\\.rami-levy\\.co\\.il)\\//;\nconst is404 = (e) => Number(e?.httpCode ?? e?.statusCode ?? e?.response?.status ?? e?.cause?.status) === 404;\nconst get = (url, opts = {}) => this.helpers.httpRequest({ url, timeout: 20000, headers: { 'User-Agent': UA }, ...opts });\n\nasync function fromRami(bc) {\n  const d = await this.helpers.httpRequest({ method: 'POST', url: 'https://www.rami-levy.co.il/api/catalog', body: { q: bc, store: 331 }, json: true, timeout: 20000, headers: { 'User-Agent': UA } });\n  const x = (d?.data || []).find((i) => String(i.barcode) === bc);\n  const p = x?.images?.original;\n  return typeof p === 'string' && p.startsWith('/product/') ? `https://img.rami-levy.co.il${p}` : null;\n}\nasync function fromShufersal(bc) {\n  let html;\n  try { html = await get(`https://www.shufersal.co.il/online/he/p/P_${bc}`); } catch (e) { if (is404(e)) return null; throw e; }\n  const m = String(html).match(new RegExp(`/prod/product_images/products_medium/([A-Z0-9]+)_M_P_${bc}_1\\\\.png`));\n  return m ? `https://res.cloudinary.com/shufersal/image/upload/f_jpg,q_90/prod/product_images/products_large/${m[1]}_L_P_${bc}_1.png` : null;\n}\nasync function fromOff(bc) {\n  let r;\n  try { r = await get(`https://world.openfoodfacts.org/api/v2/product/${bc}.json?fields=image_front_url`, { json: true }); } catch (e) { if (is404(e)) return null; throw e; }\n  const u = r?.product?.image_front_url;\n  return typeof u === 'string' && u.startsWith('https://images.openfoodfacts.org/') ? u.replace(/\\.(100|200|400)\\.jpg$/, '.full.jpg') : null;\n}\n\nconst RULES = [\n  'Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).',\n  'Match the packaging in the reference photo exactly: same colors, logo, Hebrew text, shape and proportions. Only the background and lighting change. Do not invent or alter any text; keep the small print as it appears on the reference.',\n  'Requirements: Square image, 1:1. Pure white background (#FFFFFF), no gradient, no texture, no floor line. The product alone, front view, centered, filling about 80% of the frame.',\n  'Soft, even studio lighting. A very light shadow under the product is OK. No hands, no props, no extra products, no text or logos added outside the packaging, no watermark. Sharp and realistic, like a photo on a supermarket website.',\n].join(' ');\n\nconst out = [];\nfor (const it of items) {\n  const x = it.json;\n  const res = { id: x.id, barcode: x.barcode, name: x.name, size: x.size, ref_url: x.ref_image_url || null, ref_source: x.ref_source || null, ref_new: false, skip: false };\n  try {\n    if (!res.ref_url) {\n      for (const [src, fn] of [['rami_levi', fromRami], ['shufersal', fromShufersal], ['off', fromOff]]) {\n        let u = null;\n        try { u = await fn.call(this, x.barcode); } catch { u = null; }\n        if (u && OFF_OK.test(u)) { res.ref_url = u; res.ref_source = src; res.ref_new = true; break; }\n      }\n    }\n    if (!res.ref_url) { res.skip = true; res.error = 'no_ref'; out.push({ json: res }); continue; }\n    const buf = await get(res.ref_url, { encoding: 'arraybuffer', returnFullResponse: false });\n    const b = Buffer.from(buf);\n    if (b.length < 3000) throw new Error('ref_too_small');\n    res.ref_b64 = b.toString('base64');\n    const mime = b[0] === 0x89 ? 'image/png' : 'image/jpeg';\n    res.ref_mime = mime;\n    const bin = await this.helpers.prepareBinaryData(b, `ref-${x.barcode}.${mime === 'image/png' ? 'png' : 'jpg'}`, mime);\n    const notes = [];\n    if (x.note) notes.push(`Important correction requested by the editor: ${x.note}`);\n    if (Array.isArray(x.diffs) && x.diffs.length) notes.push(`A previous attempt had these differences from the reference, avoid them: ${x.diffs.join('; ')}`);\n    res.prompt = `${RULES} ${notes.join(' ')} Product: ${x.name}${x.size ? ', ' + x.size : ''}`;\n    out.push({ json: res, binary: { data: bin } });\n  } catch (e) {\n    res.skip = true; res.error = String(e?.message || e).slice(0, 120);\n    out.push({ json: res });\n  }\n}\nreturn out;\n"
+    }
+   },
+   {
+    "id": "n5",
+    "name": "OpenAI",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     660,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://api.openai.com/v1/images/edits",
+     "authentication": "genericCredentialType",
+     "genericAuthType": "httpHeaderAuth",
+     "sendBody": true,
+     "contentType": "multipart-form-data",
+     "bodyParameters": {
+      "parameters": [
+       {
+        "name": "model",
+        "value": "gpt-image-2"
+       },
+       {
+        "name": "prompt",
+        "value": "={{ $json.prompt }}"
+       },
+       {
+        "name": "size",
+        "value": "1024x1024"
+       },
+       {
+        "name": "quality",
+        "value": "medium"
+       },
+       {
+        "name": "output_format",
+        "value": "jpeg"
+       },
+       {
+        "parameterType": "formBinaryData",
+        "name": "image[]",
+        "inputDataFieldName": "data"
+       }
+      ]
+     },
+     "options": {
+      "timeout": 280000
+     }
+    },
+    "credentials": {
+     "httpHeaderAuth": {
+      "id": "rfi3OBG6hKWrjkog",
+      "name": "OpenAI"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "id": "n6",
+    "name": "המרה",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     880,
+     0
+    ],
+    "parameters": {
+     "jsCode": "// \"הגרפיקאי: תמונות\", צומת \"המרה\": מהתשובה של OpenAI לקובץ JPG, ובניית הבקשה לבדיקת ההתאמה (Gemini).\n// מוצר שהיצירה שלו נכשלה (או שאין לו ייחוס) עובר הלאה בלי תמונה ומסומן, והצמתים אחריו מדלגים עליו.\nconst gen = $input.all();\nconst refs = $('ייחוס').all();\nconst out = [];\nfor (let i = 0; i < gen.length; i++) {\n  const r = refs[i].json;\n  const g = gen[i].json;\n  const b64 = g?.data?.[0]?.b64_json;\n  const meta = { id: r.id, barcode: r.barcode, name: r.name, ref_url: r.ref_url, ref_source: r.ref_source, ref_new: r.ref_new };\n  if (r.skip || !b64) {\n    out.push({ json: { ...meta, ok: false, error: r.skip ? r.error : String(g?.error?.message || g?.error || 'no_image').slice(0, 120) } });\n    continue;\n  }\n  const buf = Buffer.from(b64, 'base64');\n  const bin = await this.helpers.prepareBinaryData(buf, `${r.barcode}.jpg`, 'image/jpeg');\n  const prompt = 'You are a strict QA checker for product photos. Image 1 is the REAL packaging photo from a retailer website. Image 2 is an AI-generated catalog photo of the same product. ' +\n    'Compare them: same brand and logo, same product name and flavor, same colors, same Hebrew text (including small print), same shape and proportions. Image 2 must also be on a pure white background with only the product, no extra text, no watermark. ' +\n    'Be strict about text: any wrong, missing, garbled or invented word or number is a difference. Answer ONLY JSON: {\"score\": 0-100 (100 = identical packaging), \"same_product\": true/false, \"differences\": [up to 5 short Hebrew sentences, each describing one concrete difference]}.';\n  const gemini = { contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: r.ref_mime, data: r.ref_b64 } }, { inline_data: { mime_type: 'image/jpeg', data: b64 } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };\n  out.push({ json: { ...meta, ok: true, gemini }, binary: { data: bin } });\n}\nreturn out;\n"
+    }
+   },
+   {
+    "id": "n7",
+    "name": "העלאה",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1100,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "=https://myfvbmcmpdxtxubdraaq.supabase.co/storage/v1/object/catalog-images/{{ $json.barcode }}.jpg",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "supabaseApi",
+     "sendHeaders": true,
+     "headerParameters": {
+      "parameters": [
+       {
+        "name": "x-upsert",
+        "value": "true"
+       },
+       {
+        "name": "Content-Type",
+        "value": "image/jpeg"
+       }
+      ]
+     },
+     "sendBody": true,
+     "contentType": "binaryData",
+     "inputDataFieldName": "data",
+     "options": {
+      "timeout": 60000
+     }
+    },
+    "credentials": {
+     "supabaseApi": {
+      "id": "rqhfOSZUcrowyT5R",
+      "name": "Supabase account"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "id": "n8",
+    "name": "בדיקת התאמה",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1320,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "googlePalmApi",
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}",
+     "options": {
+      "timeout": 90000
+     }
+    },
+    "credentials": {
+     "googlePalmApi": {
+      "id": "pLuHh3G2AS3tZZ47",
+      "name": "Gemini n8n"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "id": "n9",
+    "name": "סיכום",
+    "type": "n8n-nodes-base.code",
+    "typeVersion": 2,
+    "position": [
+     1540,
+     0
+    ],
+    "parameters": {
+     "jsCode": "// \"הגרפיקאי: תמונות\", צומת \"סיכום\": מה לשמור ב-Supabase. תמונה נחשבת שנוצרה רק אם ההעלאה לדלי הצליחה.\nconst conv = $('המרה').all();\nconst upl = $('העלאה').all();\nconst chk = $('בדיקת התאמה').all();\nconst saved = [];\nconst refsFound = [];\nconst stats = { total: conv.length, ok: 0, failed: 0 };\nfor (let i = 0; i < conv.length; i++) {\n  const c = conv[i].json;\n  if (c.ref_new && c.ref_url) refsFound.push({ id: c.id, url: c.ref_url, source: c.ref_source });\n  if (!c.ok) {\n    // אין תמונת ייחוס באף מקור: מסמנים \"לא נמצא\" (נבדק שוב אחרי 7 ימים), כדי שלא יחסום את התור\n    if (c.error === 'no_ref') refsFound.push({ id: c.id, url: null, source: 'none' }); else saved.push({ id: c.id, ok: false });\n    stats.failed++;\n    continue;\n  }\n  const uploaded = !upl[i]?.json?.error && (upl[i]?.json?.Key || upl[i]?.json?.Id);\n  if (!uploaded) { saved.push({ id: c.id, ok: false }); stats.failed++; continue; }\n  let score = null; let diffs = [];\n  try {\n    const t = chk[i]?.json?.candidates?.[0]?.content?.parts?.[0]?.text;\n    const j = JSON.parse(t);\n    score = Math.max(0, Math.min(100, Math.round(Number(j.score))));\n    if (j.same_product === false) score = Math.min(score, 40);\n    diffs = (Array.isArray(j.differences) ? j.differences : []).map((d) => String(d).slice(0, 160)).slice(0, 5);\n  } catch { score = null; diffs = ['בדיקת ההתאמה האוטומטית לא הצליחה. בדוק בעצמך']; }\n  saved.push({ id: c.id, ok: true, score, diffs });\n  stats.ok++;\n}\nreturn [{ json: { saved, refs: refsFound, stats } }];\n"
+    }
+   },
+   {
+    "id": "n10",
+    "name": "שמירת ייחוס",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1760,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/graphic_refs",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "supabaseApi",
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ p: $json.refs }) }}",
+     "options": {
+      "timeout": 30000
+     }
+    },
+    "credentials": {
+     "supabaseApi": {
+      "id": "rqhfOSZUcrowyT5R",
+      "name": "Supabase account"
+     }
+    },
+    "onError": "continueRegularOutput"
+   },
+   {
+    "id": "n11",
+    "name": "שמירת תוצאות",
+    "type": "n8n-nodes-base.httpRequest",
+    "typeVersion": 4.2,
+    "position": [
+     1980,
+     0
+    ],
+    "parameters": {
+     "method": "POST",
+     "url": "https://myfvbmcmpdxtxubdraaq.supabase.co/rest/v1/rpc/graphic_ai_saved",
+     "authentication": "predefinedCredentialType",
+     "nodeCredentialType": "supabaseApi",
+     "sendBody": true,
+     "specifyBody": "json",
+     "jsonBody": "={{ JSON.stringify({ p: $('סיכום').first().json.saved }) }}",
+     "options": {
+      "timeout": 30000
+     }
+    },
+    "credentials": {
+     "supabaseApi": {
+      "id": "rqhfOSZUcrowyT5R",
+      "name": "Supabase account"
+     }
+    }
+   }
+  ],
+  "connections": {
+   "כל יום": {
+    "main": [
+     [
+      {
+       "node": "מה ליצור",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "הפעלה ידנית": {
+    "main": [
+     [
+      {
+       "node": "מה ליצור",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "מה ליצור": {
+    "main": [
+     [
+      {
+       "node": "ייחוס",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "ייחוס": {
+    "main": [
+     [
+      {
+       "node": "OpenAI",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "OpenAI": {
+    "main": [
+     [
+      {
+       "node": "המרה",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "המרה": {
+    "main": [
+     [
+      {
+       "node": "העלאה",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "העלאה": {
+    "main": [
+     [
+      {
+       "node": "בדיקת התאמה",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "בדיקת התאמה": {
+    "main": [
+     [
+      {
+       "node": "סיכום",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "סיכום": {
+    "main": [
+     [
+      {
+       "node": "שמירת ייחוס",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   },
+   "שמירת ייחוס": {
+    "main": [
+     [
+      {
+       "node": "שמירת תוצאות",
+       "type": "main",
+       "index": 0
+      }
+     ]
+    ]
+   }
+  },
+  "settings": {
+   "executionOrder": "v1",
+   "timezone": "Asia/Jerusalem",
+   "binaryMode": "separate"
+  }
+ }
+]

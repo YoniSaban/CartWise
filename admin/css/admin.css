@@ -493,3 +493,13 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-set__field { align-items: flex-end; }
   .adm-set__actions .cw-btn { inline-size: 100%; }
 }
+
+/* מיילסטון 33: השוואת תמונת הרשת לתמונה שנוצרה, זו ליד זו */
+.adm-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-block: var(--space-2); }
+.adm-cmp[hidden], .adm-cmp__actions[hidden] { display: none; }
+.adm-cmp__fig { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.adm-cmp__fig figcaption { font-size: var(--text-style-label-s-size); line-height: var(--text-style-label-s-line); color: var(--color-text-muted); }
+.adm-cmp__img { display: block; inline-size: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #fff;
+  border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-md); }
+.adm-cmp__diffs { margin: 0; padding-inline-start: var(--space-5); font-size: var(--text-style-body-s-size); line-height: var(--text-style-body-s-line); }
+.adm-cmp__actions { margin-block-end: var(--space-2); }

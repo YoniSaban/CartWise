@@ -1,10 +1,10 @@
 // "ממתינים להוספה" (אישורים ← קטלוג ← להוספה): הצעות קטלוג שאושרו ועוד לא נוספו לאתר.
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
-import { uploadImage, signedImageUrl } from "./api.js?v=2";
+import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText } from "./actions.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
-import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=1";
+import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIN_SIDE = 1024;
@@ -75,26 +75,89 @@ function refBox(item, title) {
   );
 }
 
-function stateTag(ready) {
-  return ready
-    ? h("span", { class: "adm-tag adm-tag--ok" }, "✓ מוכן. בקש מ-Claude להוסיף")
-    : h("span", { class: "adm-tag adm-tag--warning" }, "מחכה לתמונה");
+// מוצר "מוכן" עם תמונה שהועלתה ידנית, או תמונה אוטומטית (מיילסטון 33) שיוני אישר
+export const isReady = (item) => !!item.has_image && (item.img_source === "upload" || item.img_status === "approved");
+// תמונה בדלי שלא אושרה (נוצרה אוטומטית, או הגיעה בלי רישום) מחכה להחלטה. "צור מחדש" כבר הוחלט
+const needsReview = (item) => !!item.has_image && !isReady(item) && item.img_status !== "regen";
+
+function stateTag(item) {
+  if (isReady(item)) return h("span", { class: "adm-tag adm-tag--ok" }, "✓ מוכן. בקש מ-Claude להוסיף");
+  if (needsReview(item)) return h("span", { class: "adm-tag adm-tag--warning" }, "ממתין לאישור שלך");
+  if (item.img_status === "regen") return h("span", { class: "adm-tag adm-tag--warning" }, "ייווצר מחדש בריצה הבאה");
+  return h("span", { class: "adm-tag adm-tag--warning" }, "מחכה לתמונה");
+}
+
+// ציון ההתאמה האוטומטי הוא מסנן בלבד. ההחלטה תמיד של יוני
+function scoreTag(item) {
+  if (item.img_score == null) return null;
+  const level = item.img_score >= 85 ? "ok" : item.img_score >= 65 ? "warning" : "error";
+  return h("span", { class: `adm-tag adm-tag--${level}` }, `התאמה אוטומטית: ${item.img_score} מתוך 100`);
 }
 
 function toAddCard(item, onChange) {
   const title = `${item.name}${item.size ? ` ${item.size}` : ""}`;
   const prompt = imagePrompt(item);
   const imgBox = h("div", { class: "adm-acard__img" }, icon("basket", "adm-icon"));
-  const tagBox = h("p", { class: "adm-acard__line" }, stateTag(item.has_image));
+  const tagBox = h("p", { class: "adm-acard__line" }, stateTag(item));
   const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true" });
   const uploadBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, item.has_image ? "החלף תמונה" : "העלה תמונה");
   const copyBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "העתק פרומפט");
   const msg = h("p", { class: "adm-toadd__msg", role: "status", "aria-live": "polite" });
 
+  // השוואה: תמונת הרשת מול התמונה שנוצרה (מיילסטון 33)
+  const genImg = h("img", { alt: `התמונה שנוצרה: ${title}`, class: "adm-cmp__img" });
+  const compare = h(
+    "div",
+    { class: "adm-cmp", hidden: !(needsReview(item) && item.ref_image_url) },
+    h("figure", { class: "adm-cmp__fig" },
+      item.ref_image_url ? h("img", { src: item.ref_image_url, alt: `תמונת הרשת: ${title}`, class: "adm-cmp__img", referrerpolicy: "no-referrer" }) : null,
+      h("figcaption", {}, `תמונת הרשת (${REF_SOURCE[item.ref_source] || "מהרשת"})`)),
+    h("figure", { class: "adm-cmp__fig" }, genImg, h("figcaption", {}, "התמונה שנוצרה")),
+  );
+  const diffs = Array.isArray(item.img_diffs) && item.img_diffs.length
+    ? h("ul", { class: "adm-cmp__diffs" }, item.img_diffs.slice(0, 6).map((d) => h("li", {}, String(d))))
+    : null;
+  const approveBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "אשר תמונה");
+  const regenBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "צור מחדש");
+  const reviewBox = h("div", { class: "adm-toadd__actions adm-cmp__actions", hidden: !needsReview(item) }, approveBtn, regenBtn);
+  const decide = async (decision, note) => {
+    approveBtn.disabled = regenBtn.disabled = true;
+    try {
+      await rpc("admin_image_decide", { p_id: item.id, p_decision: decision, p_note: note || null });
+      if (decision === "approve") {
+        item.img_status = "approved";
+        compare.hidden = true;
+        reviewBox.hidden = true;
+        toast(`${title}: התמונה אושרה. המוצר מוכן להוספה.`);
+      } else {
+        item.img_status = "regen";
+        compare.hidden = true;
+        reviewBox.hidden = true;
+        toast(`${title}: ייווצר מחדש בריצה הבאה של הגרפיקאי.`);
+      }
+      tagBox.replaceChildren(stateTag(item));
+      onChange();
+    } catch (e) {
+      msg.className = "adm-toadd__msg adm-error";
+      msg.textContent = `הפעולה נכשלה: ${errorText(e)}`;
+    } finally {
+      approveBtn.disabled = regenBtn.disabled = false;
+    }
+  };
+  approveBtn.addEventListener("click", () => decide("approve"));
+  regenBtn.addEventListener("click", () => {
+    const note = prompt("מה לתקן בתמונה? (אפשר להשאיר ריק)", "");
+    if (note === null) return;
+    decide("regen", note);
+  });
+
   const showImage = async () => {
     try {
       const url = await signedImageUrl(item.barcode);
-      if (url) imgBox.replaceChildren(h("img", { src: url, alt: `התמונה שהועלתה: ${title}`, width: 64, height: 64 }));
+      if (url) {
+        imgBox.replaceChildren(h("img", { src: url, alt: `התמונה: ${title}`, width: 64, height: 64 }));
+        genImg.src = url;
+      }
     } catch {
       // בלי תמונה: נשאר האייקון
     }
@@ -123,10 +186,16 @@ function toAddCard(item, onChange) {
     uploadBtn.disabled = true;
     uploadBtn.setAttribute("aria-busy", "true");
     msg.textContent = "מעלה…";
+    let uploaded = false;
     try {
       await uploadImage(item.barcode, file);
+      uploaded = true;
+      await rpc("admin_image_decide", { p_id: item.id, p_decision: "upload" });
       item.has_image = true;
-      tagBox.replaceChildren(stateTag(true));
+      item.img_source = "upload";
+      item.img_status = "approved";
+      compare.hidden = true;
+      tagBox.replaceChildren(stateTag(item));
       uploadBtn.textContent = "החלף תמונה";
       msg.textContent = "";
       toast(`התמונה של ${title} הועלתה. המוצר מוכן להוספה.`);
@@ -134,7 +203,7 @@ function toAddCard(item, onChange) {
       onChange();
     } catch (e) {
       msg.className = "adm-toadd__msg adm-error";
-      msg.textContent = `ההעלאה נכשלה: ${errorText(e)}`;
+      msg.textContent = uploaded ? `התמונה הועלתה, אבל המצב לא נשמר (${errorText(e)}). רענן את הדף ולחץ "אשר תמונה".` : `ההעלאה נכשלה: ${errorText(e)}`;
     } finally {
       uploadBtn.disabled = false;
       uploadBtn.removeAttribute("aria-busy");
@@ -152,11 +221,14 @@ function toAddCard(item, onChange) {
       h("p", { class: "adm-acard__line" }, [item.manufacturer, item.category].filter(Boolean).join(" · ") || null),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
       tagBox,
+      scoreTag(item) ? h("p", { class: "adm-acard__line" }, scoreTag(item)) : null,
+      compare,
+      diffs && needsReview(item) ? h("div", {}, h("p", { class: "adm-acard__line" }, "הבדלים שנמצאו מול תמונת הרשת:"), diffs) : null,
       refBox(item, title),
       h("pre", { class: "adm-prompt", dir: "ltr", lang: "en", tabindex: "0", "aria-label": `הפרומפט ל-ChatGPT: ${title}` }, prompt),
       msg,
     ),
-    h("div", { class: "adm-acard__actions adm-toadd__actions" }, copyBtn, uploadBtn, fileInput),
+    h("div", { class: "adm-acard__actions" }, reviewBox, h("div", { class: "adm-toadd__actions" }, copyBtn, uploadBtn, fileInput)),
   );
 }
 
@@ -169,7 +241,7 @@ export function buildToAdd(items) {
   const fileBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "הורדת קובץ הפרומפטים");
   const zipBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "הורדת תמונות הייחוס (ZIP)");
   const bar = h("div", { class: "adm-toadd__all" }, allBtn, fileBtn, zipBtn);
-  const waiting = () => items.filter((i) => !i.has_image);
+  const waiting = () => items.filter((i) => !i.has_image && i.img_status !== "regen");
   const refreshAll = () => {
     const n = waiting().length;
     bar.hidden = n < 1;
