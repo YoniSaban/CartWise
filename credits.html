@@ -30,7 +30,7 @@
     const box = document.getElementById("credits");
     const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
     function inline(parent, text) {
-      for (const part of text.split(/(https:\/\/[^\s)]+)/)) {
+      for (const part of text.split(/(https:\/\/(?:[^\s()]|\([^\s()]*\))+)/)) {
         if (/^https:\/\//.test(part)) {
           const a = el("a"); a.href = part; a.target = "_blank"; a.rel = "noopener"; a.textContent = part.replace(/^https:\/\//, "");
           a.dir = "ltr"; parent.append(a);
