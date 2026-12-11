@@ -87,12 +87,16 @@ export function remove(barcode) {
   save();
 }
 
-// החלטות על חלופות, לכל רשת ומוצר: "approved" או "rejected". בלי החלטה: לא אושרה.
-export function decision(chainId, barcode) {
-  return state.decisions[`${chainId}:${barcode}`] ?? null;
+// החלטות על חלופות, לכל רשת ומוצר: "approved" או "rejected", יחד עם קוד החלופה שעליה הוחלט ("approved:12345").
+// אם מוצעת עכשיו חלופה אחרת, ההחלטה הישנה לא חלה עליה. החלטה ישנה בלי קוד: כאילו אין החלטה.
+export function decision(chainId, barcode, itemCode) {
+  const saved = state.decisions[`${chainId}:${barcode}`];
+  if (typeof saved !== "string") return null;
+  const [value, code] = saved.split(":");
+  return code && code === String(itemCode) ? value : null;
 }
 
-export function decide(chainId, barcode, value) {
-  state.decisions[`${chainId}:${barcode}`] = value;
+export function decide(chainId, barcode, value, itemCode) {
+  state.decisions[`${chainId}:${barcode}`] = `${value}:${itemCode}`;
   save();
 }

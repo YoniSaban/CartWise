@@ -272,11 +272,11 @@ function checkAnswer(answer, jobs) {
     const a = byId.get(String(i));
     const code = typeof a?.suggested_item_code === "string" ? a.suggested_item_code.trim() : null;
     const pick = code ? job.candidates.find((c) => c.item_code === code) : null;
-    // מוצר שנמכר רק ביחידות ("18 יחידות", לא "8 יחידות, 500 גרם"): חלופה עם כמות ידועה ושונה ביותר מ-20% נדחית,
-    // כי הסל לא באמת זהה. כמות שלא ידועה: סומכים על המודל
+    // מוצר שנמכר רק ביחידות ("18 יחידות", לא "8 יחידות, 500 גרם"): חלופה רק עם כמות ידועה וקרובה (עד 20% הבדל).
+    // כמות שלא ידועה נדחית, כי מארז קטן יותר היה מוריד את מחיר הסל בלי שהסל באמת זהה
     const want = String(job.product.size || "").trim().match(/^(\d+)\s*יחידות$/);
     const count = pick && want ? packCount(pick) : null;
-    const wrongCount = Boolean(count && Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2);
+    const wrongCount = Boolean(pick && want && (!count || Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2));
     const valid = Boolean(pick) && !wrongCount;
     let reason = typeof a?.reason === "string" ? a.reason.trim().slice(0, MAX_REASON) : "";
     if (wrongCount) reason = "אין ברשת אריזה עם אותה כמות";

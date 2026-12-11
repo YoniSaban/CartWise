@@ -1130,3 +1130,4 @@ button[aria-disabled="true"] { cursor: default; }
 .credits-table th { font-weight: 700; background: var(--cream); }
 main.credits { max-width: 960px; }
 .credits-table td[dir="ltr"] { text-align: right; }
+.credits-table td:nth-child(3) { min-width: 140px; }

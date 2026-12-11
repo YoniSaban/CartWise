@@ -1,5 +1,5 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
-import * as basket from "./basket.js?v=12";
+import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=19";
 import { findSubstitutes } from "./substitutes.js?v=15";
@@ -716,7 +716,7 @@ function formatDate(iso) {
 function approvedSubstitutes() {
   const approved = new Map();
   for (const [k, s] of suggestions) {
-    if (s.item && basket.decision(s.chain_id, s.barcode) === "approved") approved.set(k, s.item);
+    if (s.item && basket.decision(s.chain_id, s.barcode, s.item.item_code) === "approved") approved.set(k, s.item);
   }
   return approved;
 }
@@ -765,7 +765,7 @@ function renderSubs(pairs) {
   // "אשר הכל" ו"דחה הכל": רק כשיש לפחות חלופה אחת
   const offered = pairs.filter(({ chain, barcode }) => suggestions.get(`${chain.chain_id}:${barcode}`)?.item);
   $("subs-bulk").hidden = !offered.length;
-  const all = (v) => offered.length > 0 && offered.every(({ chain, barcode }) => basket.decision(chain.chain_id, barcode) === v);
+  const all = (v) => offered.length > 0 && offered.every(({ chain, barcode }) => basket.decision(chain.chain_id, barcode, subCode(chain.chain_id, barcode)) === v);
   $("btn-approve-all").setAttribute("aria-pressed", String(all("approved")));
   $("btn-reject-all").setAttribute("aria-pressed", String(all("rejected")));
   for (const { chain, barcode } of pairs) {
@@ -785,7 +785,7 @@ function renderSubs(pairs) {
       continue;
     }
 
-    const value = basket.decision(chain.chain_id, barcode);
+    const value = basket.decision(chain.chain_id, barcode, s.item.item_code);
     li.append(el("p", { class: "sub-offer" }, `חלופה מוצעת: ${subLabel(s.item)}`));
     for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
     if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason));
@@ -807,12 +807,15 @@ function renderSubs(pairs) {
 
 let subsPairs = [];
 
+// קוד החלופה שמוצעת עכשיו לרשת ולמוצר. ההחלטה (אשר/דחה) נשמרת עליו
+const subCode = (chainId, barcode) => suggestions.get(`${chainId}:${barcode}`)?.item?.item_code ?? null;
+
 // החלטה אחת לכל החלופות שהוצעו
 function decideAll(value) {
   let n = 0;
   for (const { chain, barcode } of subsPairs) {
     if (!suggestions.get(`${chain.chain_id}:${barcode}`)?.item) continue;
-    basket.decide(chain.chain_id, barcode, value);
+    basket.decide(chain.chain_id, barcode, value, subCode(chain.chain_id, barcode));
     n++;
   }
   renderSubs(subsPairs);
@@ -884,7 +887,7 @@ function handleDecision(event) {
   const btn = event.target.closest("button[data-sub]");
   if (!btn) return;
   const { sub, chain, barcode } = btn.dataset;
-  basket.decide(chain, barcode, sub);
+  basket.decide(chain, barcode, sub, subCode(chain, barcode));
   renderSubs(subsPairs);
   document.querySelector(`[data-sub="${sub}"][data-chain="${chain}"][data-barcode="${barcode}"]`)?.focus();
   announce(decisionText(sub));
