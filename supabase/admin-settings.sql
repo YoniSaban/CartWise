@@ -137,7 +137,7 @@ grant execute on function public.admin_settings_set(text, numeric) to authentica
 
 -- =====================================================================
 -- חלק 2: "מבצעים: בדיקה ידנית"
--- הדשבורד רושם בקשה. n8n (במחשב של יוני, 09:00 עד 18:00) בודק כל 5 דקות עם admin_request_pick(),
+-- הדשבורד רושם בקשה. n8n (בשרת בענן, 06:00 עד 21:00) בודק כל 5 דקות עם admin_request_pick(),
 -- ומריץ את המבצעים של 9 הסניפים בלי לעדכן מחירים. כל סניף כותב ל-promo_runs כמו בריצה הרגילה.
 -- הבקשה נסגרת כשיש ריצה לכל 9 הסניפים מאז שנאספה (או אחרי 45 דקות, עם מה שיש).
 -- בקשה שלא נאספה תוך שעתיים מתבטלת: המחשב לא היה מחובר.
@@ -162,7 +162,7 @@ revoke all on public.admin_requests from anon, authenticated;
 
 comment on table public.admin_requests is 'בקשות "מבצעים: בדיקה ידנית" מהדשבורד (מיילסטון 26). n8n אוסף אותן כל 5 דקות';
 
--- 9 הסניפים, כמו ברשימה של n8n ("בין 09:00 ל-18:00?")
+-- 9 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
 create or replace function public._promo_chains()
 returns text[]
 language sql

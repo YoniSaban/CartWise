@@ -22,7 +22,7 @@
 ## הסטאק
 - לפי `spec/course-stack.md` ו-`spec/tech-stack.md`. לא חורגים בלי לעצור ולשאול.
 - אתר סטטי (HTML, CSS, JavaScript) ב-GitHub Pages, בלי React ובלי כלי בנייה.
-- פונקציה אחת ב-Vercel: `api/substitutes.js`. נתונים ב-Supabase. n8n Community Edition על המחשב של המשתמש. AI: Gemini Flash.
+- פונקציה אחת ב-Vercel: `api/substitutes.js`. נתונים ב-Supabase. n8n Community Edition בשרת ענן בתל אביב (Kamatera, מיילסטון 31). ה-Workflow בענן הוא המקור, והקובץ בריפו הוא ייצוא שלו. AI: Gemini Flash.
 
 ## גיט וגיטהאב
 - ריפו ציבורי: https://github.com/YoniSaban/CartWise

@@ -4,10 +4,10 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=2";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=2";
+import { promoCheck } from "./promo-check.js?v=3";
 
 const TZ = "Asia/Jerusalem";
-// סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהמחשב כבה)
+// סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהשרת של n8n הופעל מחדש)
 const STALE_MS = 2 * 60 * 60 * 1000;
 const PHONE = window.matchMedia("(max-width: 767px)");
 
@@ -87,7 +87,7 @@ export function agentViews(d, cat) {
       if (nowMs - new Date(s.updated_at).getTime() > STALE_MS) {
         v.state = "failed";
         v.tag = "✕ נכשל: לא דיווח סיום";
-        v.message = `סומן "עובד" מ-${whenIL(s.updated_at)} ולא דיווח סיום. כנראה נעצר באמצע (n8n נעצר או שהמחשב כבה).`;
+        v.message = `סומן "עובד" מ-${whenIL(s.updated_at)} ולא דיווח סיום. כנראה נעצר באמצע (n8n נעצר באמצע).`;
         v.ring = 1;
       } else {
         v.tag = `● עובד${s.task ? `: ${s.task}` : ""}`;
