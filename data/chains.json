@@ -128,7 +128,8 @@
     "store_id": "032",
     "store_name": "בן צבי",
     "city": "תל אביב",
-    "chain_code": "7290803800003"
+    "chain_code": "7290803800003",
+    "logo": "assets/chains/yohananof.png"
   },
   {
     "chain_id": "freshmarket",

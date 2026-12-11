@@ -37,5 +37,5 @@
 
 - `n8n/add-tlv-2.py`: מעתיק את ענף טיב טעם (Cerberus). מריצים אחרי `add-herzliya-4.py`.
 - `data/products.json`: קודים של 12 המוצרים במשקל בשתי הרשתות.
-- אין עדיין לוגו לשתי הרשתות (צריך `assets/chains/yohananof.png` ו-`freshmarket.png`).
+- לוגו: יוחננוף קיים (נשלח על ידי יוני). לפרשמרקט עדיין חסר (`assets/chains/freshmarket.png`).
 - עולה יחד עם ארבעת סניפי הרצליה: 15 סניפים בסך הכל.
