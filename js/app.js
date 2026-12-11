@@ -689,7 +689,7 @@ function breakdown(r) {
   const ul = el("ul", { class: "breakdown-list" });
   for (const { barcode, qty, amount, regular, sub, promo, hint, club } of r.lines) {
     const li = el("li", amount == null ? { class: "missing" } : {});
-    const name = sub ? `⇄ ${sub.item_name}` : byBarcode.get(barcode).name;
+    const name = sub ? `⇄ ${prettyName(sub.item_name)}` : byBarcode.get(barcode).name;
     const price = el("span", { class: "breakdown-price" });
     if (amount == null) price.append(missingWord(r.chain, barcode));
     else if (promo) {

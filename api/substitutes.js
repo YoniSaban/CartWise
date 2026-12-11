@@ -134,6 +134,14 @@ function sizeNumber(text) {
   return m ? Number(m[1]) : null;
 }
 
+// מספר היחידות במארז: מהכמות של הרשת, ואם היא 1 או חסרה, מהשם ("ביצים 18יח")
+function packCount(row) {
+  const q = Number(row.quantity);
+  if (q > 1) return q;
+  const m = String(row.item_name).match(/(\d+)\s?(יח|יחידות)/);
+  return m ? Number(m[1]) : null;
+}
+
 // מועמדים בקוד: שורות של אותה רשת שהשם שלהן מכיל לפחות מילת מפתח אחת.
 // מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל, וגם לא מוצר שהרשת הפסיקה למכור.
 async function findCandidates(chainId, product) {
@@ -154,14 +162,8 @@ async function findCandidates(chainId, product) {
   const target = sizeNumber(product.size);
   const score = (row) => product.keywords.filter((w) => row.item_name.includes(w)).length;
   // מארז שהרשת רושמת ככמות 1 ("ביצים 18יח"): מספר היחידות לוקחים מהשם
-  const amount = (row) => {
-    const q = Number(row.quantity);
-    if (q > 1) return q;
-    const m = String(row.item_name).match(/(\d+)\s?(יח|יחידות)/);
-    return m ? Number(m[1]) : q;
-  };
   const distance = (row) => {
-    const q = amount(row);
+    const q = packCount(row) ?? Number(row.quantity);
     return target && q ? Math.abs(Math.log(q / target)) : 10;
   };
   return [...rows.values()]
@@ -268,9 +270,16 @@ function checkAnswer(answer, jobs) {
   return jobs.map((job, i) => {
     const a = byId.get(String(i));
     const code = typeof a?.suggested_item_code === "string" ? a.suggested_item_code.trim() : null;
-    const valid = code && job.candidates.some((c) => c.item_code === code);
+    const pick = code ? job.candidates.find((c) => c.item_code === code) : null;
+    // מוצר שנמכר ביחידות ("18 יחידות"): חלופה רק עם אותה כמות בערך (עד 20% הבדל), אחרת הסל לא באמת זהה.
+    // כמות שלא ידועה גם נדחית, כי אי אפשר לבדוק אותה
+    const want = String(job.product.size || "").match(/(\d+)\s*יחידות/);
+    const count = pick && want ? packCount(pick) : null;
+    const wrongCount = Boolean(pick && want && (!count || Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2));
+    const valid = Boolean(pick) && !wrongCount;
     let reason = typeof a?.reason === "string" ? a.reason.trim().slice(0, MAX_REASON) : "";
-    if (!valid) reason = code ? "לא נמצאה חלופה מתאימה ברשת" : reason || "לא נמצאה חלופה מתאימה ברשת";
+    if (wrongCount) reason = "אין ברשת אריזה עם אותה כמות";
+    else if (!valid) reason = code ? "לא נמצאה חלופה מתאימה ברשת" : reason || "לא נמצאה חלופה מתאימה ברשת";
     return { chain_id: job.chain_id, barcode: job.barcode, suggested_item_code: valid ? code : null, reason };
   });
 }

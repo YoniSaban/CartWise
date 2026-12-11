@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=49">
+  <link rel="stylesheet" href="css/style.css?v=50">
 </head>
 <body>
   <header class="topbar">
@@ -59,7 +59,7 @@
           while (i + 1 < lines.length && lines[i + 1].startsWith("|")) {
             i++;
             const tr = el("tr");
-            for (const c of cells(lines[i])) { const td = el("td"); inline(td, c); tr.append(td); }
+            for (const c of cells(lines[i])) { const td = el("td"); if (/^[\w.-]+\.(jpg|png|svg)$/.test(c)) td.dir = "ltr"; inline(td, c); tr.append(td); }
             tbody.append(tr);
           }
           table.append(thead, tbody);
