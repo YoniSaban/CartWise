@@ -240,5 +240,5 @@ export function unitPrice(price, size) {
 
 // 5490 -> "₪ 54.90"
 export function formatPrice(agorot) {
-  return `₪ ${(agorot / 100).toFixed(2)}`;
+  return `₪\u00a0${(agorot / 100).toFixed(2)}`;
 }

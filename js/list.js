@@ -2,7 +2,7 @@
 // שינוי בסל לא משנה את הרשימה. הרשימה נמחקת רק ב"סיימתי לקנות".
 // הסכומים באגורות. המחירים רק מהשורות של ההשוואה: shelf הוא מחיר המדף ליחידה (או לק"ג),
 // promos המבצעים של השורה ברשת, ו-subPrice מחיר החלופה שאושרה. פריט חופשי ומוצר חסר: בלי מחיר.
-import { promoLine } from "./compare.js?v=18";
+import { promoLine } from "./compare.js?v=19";
 
 const STORAGE_KEY = "cartwise_list";
 export const MAX_QTY = 99;

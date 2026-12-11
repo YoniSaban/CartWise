@@ -1,11 +1,11 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
 import * as basket from "./basket.js?v=12";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
-import { findSubstitutes } from "./substitutes.js?v=14";
+import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=19";
+import { findSubstitutes } from "./substitutes.js?v=15";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
-import * as shoppingList from "./list.js?v=1";
+import * as shoppingList from "./list.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 
@@ -65,7 +65,7 @@ function rank(p, query) {
 
 // השם מבודד (FSI...PDI), כדי שמילה באנגלית בסוף השם ("XL") לא תקפוץ אחרי הנקודה
 function label(p) {
-  return `⁨${p.name}⁩ · ${p.size}`;
+  return `⁨${p.name}⁩ ·\u00a0${String(p.size).replace(/ /g, "\u00a0")}`;
 }
 
 function announce(text) {
@@ -260,6 +260,8 @@ async function loadPopular() {
   if (request !== popularRequest) return;
   deals = found.sort((a, b) => b.off - a.off).slice(0, DEALS_COUNT);
   renderPopular();
+  // עיר חדשה: השורה חוזרת להתחלה
+  $("popular").scrollLeft = 0;
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
@@ -862,6 +864,8 @@ async function compare() {
   $("not-found-section").hidden = true;
   $("split").hidden = true;
   $("results-status").textContent = "מחשבים את עלות הסל...";
+  // בזמן הטעינה עוד לא ידוע אם יש מבצעים: בלי הערה, כדי שלא תסתור את התוצאה
+  $("price-note").textContent = "";
   $("results-title").focus();
   $("results-loader").hidden = false;
   // העגלה מוצגת לפחות שנייה, כדי שלא תהבהב כשהמחירים מגיעים מהר
@@ -911,6 +915,8 @@ async function compare() {
   $("subs-bulk").hidden = true;
   // אפשר להמשיך לתוצאות גם בזמן החיפוש: בסל גדול החיפוש יכול לקחת עד דקה
   $("btn-to-results").disabled = false;
+  // כותרת ניטרלית עד שהחיפוש מסתיים, כדי שלא תסתור את התוצאה
+  $("subs-subtitle").textContent = "חלק מהמוצרים חסרים ברשת. מחפשים להם חלופות";
   $("subs-status").textContent = "מחפשים חלופות ברשתות... בסל גדול זה יכול לקחת קצת זמן. אפשר גם להמשיך לתוצאות בלי לחכות.";
   $("subs-loader").hidden = false;
   $("subs-title").focus();
@@ -935,7 +941,7 @@ async function compare() {
   $("subs-subtitle").textContent = offered
     ? "חלק מהמוצרים חסרים ברשת. אשרו או דחו כל חלופה"
     : "חלק מהמוצרים חסרים ברשת, ולא נמצאה להם חלופה. אפשר להמשיך לתוצאות עם סל חלקי";
-  announce(offered ? `נמצאו ${offered === 1 ? "חלופה אחת" : `${offered} חלופות`}. אשרו או דחו כל חלופה` : "לא נמצאו חלופות");
+  announce(offered ? `${offered === 1 ? "נמצאה חלופה אחת" : `נמצאו ${offered} חלופות`}. אשרו או דחו כל חלופה` : "לא נמצאו חלופות");
 }
 
 // התאמה של סוכן התאמת המוצרים: המוצר בסניף עם קוד אחר. נשמרת על המוצר ב-match_codes (chain_id -> item_code)
@@ -1451,7 +1457,7 @@ function listRow(line, free) {
   } else li.append(el("span", { class: "list-img", "aria-hidden": "true" }));
 
   const info = el("div", { class: "list-info" });
-  info.append(el("span", { class: "list-name" }, line.size && !line.kg ? `⁨${line.name}⁩ · ${line.size}` : line.name));
+  info.append(el("span", { class: "list-name" }, line.size && !line.kg ? `⁨${line.name}⁩ ·\u00a0${String(line.size).replace(/ /g, "\u00a0")}` : line.name));
   const tags = el("span", { class: "list-tags" });
   if (line.subFor) tags.append(el("span", { class: "tag tag-sub" }, `⇄ חלופה במקום ${line.subFor}`));
   if (line.recall || recalls.has(line.barcode)) tags.append(el("span", { class: "tag tag-missing" }, "ריקול"));
@@ -2371,7 +2377,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=65"),
+      loadJson("data/products.json?v=66"),
       loadJson("data/chains.json?v=16"),
     ]);
   } catch {
