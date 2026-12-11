@@ -1643,5 +1643,31 @@
     ],
     "manufacturer": "אסם",
     "image": "assets/products/7290000077017.jpg?h=a6b533da"
+  },
+  {
+    "barcode": "7290000066431",
+    "name": "פופקו חטיף תירס בטעם חמאה ודבש",
+    "size": "80 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "פופקו",
+      "חטיף",
+      "תירס"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000066431.jpg?h=5267f04e"
+  },
+  {
+    "barcode": "7290115670899",
+    "name": "צ׳יטוס קראנצ׳י בטעם גבינה",
+    "size": "70 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "צ׳יטוס",
+      "חטיף",
+      "גבינה"
+    ],
+    "manufacturer": "שטראוס פריטו ליי",
+    "image": "assets/products/7290115670899.jpg?h=5a25b87c"
   }
 ]

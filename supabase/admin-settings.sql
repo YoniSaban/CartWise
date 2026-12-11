@@ -25,7 +25,7 @@ as $$
     ('price_change_pct',    'שינוי מחיר שמקפיץ התראה',                '%',      10,          1,           50,           2),
     ('branch_late_hour',    'השעה שאחריה סניף שלא עודכן נחשב באיחור', 'שעה',    18,          9,           23,           3),
     ('report_valid_days',   'תוקף מחיר מדווח באתר',                   'ימים',   3,           1,           14,           4),
-    ('catalog_max_pending', 'מקסימום הצעות קטלוג ממתינות',            'הצעות',  10,          1,           30,           5);
+    ('catalog_max_pending', 'מקסימום הצעות קטלוג ממתינות',            'הצעות',  100,         1,           100,          5);
 $$;
 
 revoke all on function public._settings_defaults() from public, anon, authenticated;
@@ -613,9 +613,9 @@ grant execute on function public.admin_auto_baskets() to authenticated;
 -- ---------- n8n: מועמדים ----------
 -- p_codes: כל הקודים של הקטלוג (ברקודים ו-chain_codes).
 -- due: אין ריצה מוצלחת מאז יום ראשון האחרון (כולל היום). כך ביום ראשון רץ, ואם המחשב היה כבוי או ש-Gemini לא ענה, רץ למחרת.
--- slots: כמה הצעות חדשות (setting('catalog_max_pending'), ברירת מחדל 10, פחות הממתינות).
+-- slots: כמה הצעות חדשות (setting('catalog_max_pending'), ברירת מחדל 100, פחות הממתינות).
 -- requests: בקשות מאושרות בלי הצעה, לפי קולות, ועד 5 מוצרים דומים בשם לכל אחת.
--- popular: עד 80 ברקודים שנמכרים ב-9 סניפים ומעלה (ואחריהם ב-6 סניפי תל אביב ומעלה), לפי פער המחירים.
+-- popular: עד 250 ברקודים שנמכרים ב-9 סניפים ומעלה (ואחריהם ב-6 סניפי תל אביב ומעלה), לפי פער המחירים.
 create or replace function public.catalog_candidates(p_codes text[])
 returns jsonb
 language sql
@@ -659,7 +659,7 @@ as $$
     where (i.branches >= 9 or i.ta >= 6)
       and i.item_code not in (select code from excluded)
     order by i.branches desc, (i.price_max - i.price_min) / i.price_min desc, i.item_code
-    limit 80
+    limit 250
   ),
   reqs as (
     select q.id, q.name,

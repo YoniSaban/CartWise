@@ -5056,7 +5056,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.gemini) }}",
         "options": {
-          "timeout": 60000
+          "timeout": 240000
         }
       },
       "id": "3a7023b7-0ed3-4f45-9bf8-e2f802f56abc",
@@ -5197,7 +5197,7 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('סוכנים: הרחבת קטלוג').first().json.gemini) }}",
         "options": {
-          "timeout": 120000
+          "timeout": 180000
         }
       },
       "id": "933da972-260e-4d58-a2a8-d4e108618893",

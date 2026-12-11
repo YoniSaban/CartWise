@@ -30,7 +30,7 @@ comment on column public.catalog_suggestions.img_diffs is 'רשימת הבדלי
 comment on column public.catalog_suggestions.img_note is 'הערת יוני ל"צור מחדש", נכנסת לפרומפט בניסיון הבא';
 
 -- ---------- graphic_ai_pending: מה ליצור (n8n בלבד) ----------
--- מוצר שאושר, יש לו תמונת ייחוס או שאפשר לחפש אחת, ואין לו תמונה בדלי (או שיוני ביקש "צור מחדש"). עד 3 ניסיונות, עד 10 בריצה.
+-- מוצר שאושר, יש לו תמונת ייחוס או שאפשר לחפש אחת, ואין לו תמונה בדלי (או שיוני ביקש "צור מחדש"). עד 3 ניסיונות, עד 25 בריצה.
 create or replace function public.graphic_ai_pending()
 returns jsonb
 language sql
@@ -53,7 +53,7 @@ as $$
            or (coalesce(c.img_source, '') <> 'upload' and not exists (
                  select 1 from storage.objects o where o.bucket_id = 'catalog-images' and o.name = c.barcode || '.jpg')))
     order by c.decided_at nulls last, c.id
-    limit 10
+    limit 25
   ) s;
 $$;
 revoke execute on function public.graphic_ai_pending() from public, anon, authenticated;
