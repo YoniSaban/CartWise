@@ -1565,5 +1565,83 @@
     ],
     "manufacturer": "החברה המרכזית",
     "image": "assets/products/7290011017866.jpg?h=960e8758"
+  },
+  {
+    "barcode": "7290000066264",
+    "name": "דובונים חטיף תפוח אדמה",
+    "size": "40 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "דובונים",
+      "חטיף",
+      "תפוח אדמה"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000066264.jpg?h=0204d2fd"
+  },
+  {
+    "barcode": "7290100850923",
+    "name": "דוריטוס גריל",
+    "size": "70 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "דוריטוס",
+      "חטיף",
+      "גריל"
+    ],
+    "manufacturer": "שטראוס פריטו ליי",
+    "image": "assets/products/7290100850923.jpg?h=7e17406d"
+  },
+  {
+    "barcode": "7290000074245",
+    "name": "קרם קרקר",
+    "size": "250 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "קרם קרקר",
+      "קרקר",
+      "חטיף"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000074245.jpg?h=7353af8b"
+  },
+  {
+    "barcode": "7290013585233",
+    "name": "ספרייט זירו פחית",
+    "size": "330 מ\"ל",
+    "category": "שתייה",
+    "keywords": [
+      "ספרייט",
+      "זירו",
+      "פחית"
+    ],
+    "manufacturer": "החברה המרכזית",
+    "image": "assets/products/7290013585233.jpg?h=019e2969"
+  },
+  {
+    "barcode": "7290000272696",
+    "name": "מיץ לימון משומר",
+    "size": "1 ליטר",
+    "category": "מזון יבש",
+    "keywords": [
+      "לימון",
+      "מיץ לימון",
+      "עסיס"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000272696.jpg?h=7072319e"
+  },
+  {
+    "barcode": "7290000077017",
+    "name": "קרמוגית במילוי שוקולד",
+    "size": "200 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "קרמוגית",
+      "עוגיות",
+      "שוקולד"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000077017.jpg?h=a6b533da"
   }
 ]
