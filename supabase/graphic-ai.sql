@@ -53,7 +53,7 @@ as $$
            or (coalesce(c.img_source, '') <> 'upload' and not exists (
                  select 1 from storage.objects o where o.bucket_id = 'catalog-images' and o.name = c.barcode || '.jpg')))
     order by c.decided_at nulls last, c.id
-    limit 25
+    limit 500
   ) s;
 $$;
 revoke execute on function public.graphic_ai_pending() from public, anon, authenticated;
