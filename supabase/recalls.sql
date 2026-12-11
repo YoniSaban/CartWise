@@ -32,7 +32,7 @@ create table if not exists public.product_recalls (
   unique (barcode, url)
 );
 
--- הדפדפן רואה רק ריקול פעיל: auto או approved, ועד 30 יום מתאריך הכתבה. רק העמודות שהאתר צריך
+-- הדפדפן רואה רק ריקול פעיל: auto או approved. אין פקיעה: נשאר עד שמסירים. רק העמודות שהאתר צריך
 alter table public.product_recalls enable row level security;
 revoke all on public.product_recalls from anon, authenticated;
 grant select (barcode, title, url, source, published_at) on public.product_recalls to anon, authenticated;
@@ -40,7 +40,7 @@ grant select (barcode, title, url, source, published_at) on public.product_recal
 drop policy if exists "product_recalls_read_active" on public.product_recalls;
 create policy "product_recalls_read_active" on public.product_recalls
   for select to anon, authenticated
-  using (status in ('auto', 'approved') and coalesce(published_at, created_at) > now() - interval '30 days');
+  using (status in ('auto', 'approved'));
 
 -- יוני כותב בעורך: הסטטוס באותיות קטנות, ומתי הוחלט
 create or replace function public.product_recalls_before_update()

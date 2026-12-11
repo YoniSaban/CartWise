@@ -1,6 +1,6 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
 import * as basket from "./basket.js?v=12";
-import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=18";
+import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=18";
 import { findSubstitutes } from "./substitutes.js?v=13";
 import * as auth from "./auth.js?v=1";
@@ -101,13 +101,13 @@ function productInfo(p, withMeta) {
   return info;
 }
 
-// הודעת ריקול מתחת לשם המוצר, עם קישור לכתבה. המוצר לא נחסם: ריקול הוא בדרך כלל לאצווה מסוימת
+// הודעת ריקול מתחת לשם המוצר, עם קישור לכתבה. מוצר בריקול אי אפשר להוסיף לסל
 // short: בכרטיס הקטן בגריד, הודעה קצרה
 function recallNote(p, short = false) {
   const r = recalls.get(p.barcode);
   if (!r) return null;
   const note = el("p", { class: "recall-note" });
-  if (short) note.append(el("strong", {}, "⚠ פורסם ריקול. "));
+  if (short) note.append(el("strong", {}, "⚠ ריקול: אי אפשר להוסיף לסל. "));
   else note.append(el("strong", {}, "⚠ ריקול: "), "פורסם ריקול למוצר הזה. בדקו אם הוא נוגע לאריזה שלכם. ");
   if (/^https:\/\//.test(r.url)) {
     note.append(el("a", { href: r.url, target: "_blank", rel: "noopener", "aria-label": `פרטי הריקול של ${p.name} בכתבה (נפתח בחלון חדש)` }, short ? "פרטים" : "לפרטים בכתבה"));
@@ -134,14 +134,15 @@ function renderProducts() {
       class: "product-add",
       "data-action": "add",
       "data-barcode": p.barcode,
-      // לחיצה על מוצר שכבר בסל מוציאה אותו מהסל
-      "aria-label": (inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`) + (recalled ? ". שימו לב: פורסם ריקול למוצר" : ""),
+      // לחיצה על מוצר שכבר בסל מוציאה אותו מהסל. מוצר בריקול לא נכנס לסל
+      "aria-label": recalled ? `${p.name}. פורסם ריקול, אי אפשר להוסיף לסל` : inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`,
       "aria-pressed": String(inBasket),
     });
+    if (recalled) btn.setAttribute("aria-disabled", "true");
     btn.append(
-      el("img", { src: p.image, alt: p.name, loading: "lazy", width: 200, height: 200 }),
-      el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+")
+      el("img", { src: p.image, alt: p.name, loading: "lazy", width: 200, height: 200 })
     );
+    if (!recalled) btn.append(el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+"));
     if (recalled) btn.append(el("span", { class: "recall-badge", "aria-hidden": "true" }, "ריקול"));
     const info = el("div", { class: "product-info" });
     info.append(
@@ -196,8 +197,9 @@ const dealQty = (promo) => Math.min(basket.MAX_QTY, Math.max(1, Number(promo.min
 function renderPopular() {
   const list = $("popular");
   list.replaceChildren();
-  $("popular-section").hidden = !deals.length;
-  for (const { barcode: b, promo, chain } of deals) {
+  const shown = deals.filter((d) => !recalls.has(d.barcode));
+  $("popular-section").hidden = !shown.length;
+  for (const { barcode: b, promo, chain } of shown) {
     const p = byBarcode.get(b);
     const inBasket = basket.has(b);
     const li = el("li", { class: inBasket ? "popular-card in-basket" : "popular-card" });
@@ -322,7 +324,21 @@ function renderBasket() {
   document.querySelectorAll(".js-clear").forEach((btn) => (btn.disabled = n === 0));
 }
 
+// מוצר שפורסם לו ריקול יוצא גם מסל שכבר נשמר, ובדף "הסל שלי" אומרים איזה
+const removedRecalled = new Set();
+function dropRecalled() {
+  for (const { barcode } of basket.items()) {
+    if (!recalls.has(barcode)) continue;
+    basket.remove(barcode);
+    removedRecalled.add(label(byBarcode.get(barcode)));
+  }
+  const box = $("basket-recall");
+  box.hidden = !removedRecalled.size;
+  box.textContent = removedRecalled.size ? `⚠ הוצאנו מהסל בגלל ריקול: ${[...removedRecalled].join(", ")}` : "";
+}
+
 function render() {
+  dropRecalled();
   renderPopular();
   renderProducts();
   renderBasket();
@@ -341,6 +357,11 @@ function handleClick(event) {
   if (!btn) return;
   const { action, barcode } = btn.dataset;
   const name = byBarcode.get(barcode)?.name;
+
+  if ((action === "add" || action === "pop") && recalls.has(barcode)) {
+    announce(`${name}: פורסם ריקול, אי אפשר להוסיף לסל`);
+    return;
+  }
 
   const removeIndex = action === "remove"
     ? [...document.querySelectorAll('#basket [data-action="remove"]')].indexOf(btn) : 0;
@@ -897,6 +918,9 @@ async function compare() {
   const ask = subsPairs.filter(({ barcode }) => byBarcode.get(barcode).unit !== "kg");
   try {
     if (ask.length) suggestions = await findSubstitutes(ask.map(({ chain, barcode }) => ({ chain_id: chain.chain_id, barcode })), lastUpdates);
+    // גם חלופה לא יכולה להיות מוצר בריקול
+    const recalledCodes = new Set([...recalls.keys()].flatMap((b) => (byBarcode.has(b) ? allCodes(byBarcode.get(b)) : [b])));
+    for (const s of suggestions.values()) if (s.item && recalledCodes.has(s.item.item_code)) s.item = null;
     $("subs-status").textContent = "";
   } catch (err) {
     $("subs-status").textContent = err.rateLimited
@@ -2441,7 +2465,7 @@ async function init() {
   });
   // מוסיף לסל את מוצרי הסל האוטומטי שעוד לא בו. מה שכבר בסל נשאר כמו שהוא
   $("btn-auto").addEventListener("click", () => {
-    const missing = autoBarcodes.filter((b) => !basket.has(b));
+    const missing = autoBarcodes.filter((b) => !basket.has(b) && !recalls.has(b));
     missing.forEach((b) => basket.add(b));
     render();
     announce(missing.length

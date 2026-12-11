@@ -3,7 +3,7 @@
 -- מריצים פעם אחת ב-SQL Editor של Supabase, אחרי admin.sql ו-recalls.sql. אפשר להריץ שוב בלי נזק.
 
 -- ---------- הריקולים שהאתר מציג עכשיו ----------
--- אותו תנאי כמו באתר: auto או approved, ועד 30 יום מתאריך הכתבה
+-- אותו תנאי כמו באתר: auto או approved
 create or replace function public.admin_recalls_active()
 returns jsonb
 language plpgsql
@@ -20,13 +20,11 @@ begin
     select jsonb_agg(jsonb_build_object(
         'id', x.id, 'barcode', x.barcode, 'product_name', x.product_name, 'title', x.title, 'url', x.url,
         'source', x.source, 'published_at', x.published_at, 'match_type', x.match_type, 'status', x.status,
-        'ends_at', coalesce(x.published_at, x.created_at) + interval '30 days',
         'others', (select count(*) from public.product_recalls o
-                   where o.barcode = x.barcode and o.id <> x.id and o.status in ('auto', 'approved')
-                     and coalesce(o.published_at, o.created_at) > now() - interval '30 days'))
+                   where o.barcode = x.barcode and o.id <> x.id and o.status in ('auto', 'approved')))
       order by x.created_at desc)
     from public.product_recalls x
-    where x.status in ('auto', 'approved') and coalesce(x.published_at, x.created_at) > now() - interval '30 days'
+    where x.status in ('auto', 'approved')
   ), '[]'::jsonb);
 end;
 $$;

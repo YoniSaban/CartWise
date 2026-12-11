@@ -175,7 +175,7 @@ function activeRecallCard(cat, x) {
     lines: [
       h("a", { class: "cw-link", href: x.url, target: "_blank", rel: "noopener noreferrer" }, x.title),
       [x.source, x.published_at ? shortDate(x.published_at) : null, x.status === "auto" ? "אושר אוטומטית" : "אושר על ידך"].filter(Boolean).join(" · "),
-      p ? `הסימון יורד לבד ב-${shortDate(x.ends_at)}` : "לא בקטלוג, ולכן לא מופיע באתר",
+      p ? null : "לא בקטלוג, ולכן לא מופיע באתר",
       x.others > 0 ? `למוצר יש עוד ${num(x.others)} כתבות פעילות` : null,
     ],
     actions: h("div", {}, first, row),

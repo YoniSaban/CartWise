@@ -32,8 +32,8 @@ function recallSection(mine) {
   const active = (data.recall_active || []).filter((r) => !shown.some((e) => e.ref_id === r.id));
   if (active.length) {
     body += `<p><b>מסומנים באתר כרגע (${active.length})</b></p><ol>`
-      + active.map((r) => `<li>${esc(r.product_name)} (${r.id}): ${recallLink(r)}, עוד ${Math.max(0, r.days_left)} ימים</li>`).join('')
-      + '</ol><p style="font-size:13px;color:#475467">הסימון יורד לבד 30 יום אחרי הכתבה. לסיים קודם: בעמודה status כותבים ended.</p>';
+      + active.map((r) => `<li>${esc(r.product_name)} (${r.id}): ${recallLink(r)}</li>`).join('')
+      + '</ol><p style="font-size:13px;color:#475467">הסימון נשאר עד שמסירים אותו בדשבורד, בלשונית ריקולים.</p>';
   }
   const run = data.recall_run;
   if (!run) body += '<p style="color:#B54708">הסוכן לא רץ היום (אתרי החדשות לא ענו). הוא ינסה שוב מחר.</p>';

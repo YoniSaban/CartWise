@@ -72,7 +72,7 @@ export async function fetchMatches() {
   return res.json();
 }
 
-// ריקולים (מיילסטון 18): הטבלה מחזירה רק ריקולים פעילים, 30 יום מתאריך הכתבה (הרשאות).
+// ריקולים (מיילסטון 18): הטבלה מחזירה רק ריקולים פעילים (הרשאות). פעיל עד שמסירים אותו בדשבורד.
 // מחזיר Map ברקוד -> { title, url, source, published_at }, הכתבה האחרונה לכל מוצר
 export async function fetchRecalls() {
   const params = new URLSearchParams({

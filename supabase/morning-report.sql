@@ -116,11 +116,10 @@ as $$
     'recall_active', coalesce((
       select jsonb_agg(jsonb_build_object(
         'id', x.id, 'barcode', x.barcode, 'product_name', x.product_name, 'title', x.title, 'url', x.url,
-        'source', x.source, 'published_at', x.published_at,
-        'days_left', 30 - extract(day from now() - coalesce(x.published_at, x.created_at))::integer)
+        'source', x.source, 'published_at', x.published_at)
         order by x.published_at desc)
       from public.product_recalls x
-      where x.status in ('auto', 'approved') and coalesce(x.published_at, x.created_at) > now() - interval '30 days'
+      where x.status in ('auto', 'approved')
     ), '[]'::jsonb),
     'expansion_run', (
       select jsonb_build_object('id', r.id, 'run_day', r.run_day, 'gemini_ok', r.gemini_ok, 'summary', r.summary,
