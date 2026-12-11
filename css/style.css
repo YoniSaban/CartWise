@@ -1122,3 +1122,9 @@ button[aria-disabled="true"] { cursor: default; }
 .list-unchecked { margin: 0; padding-inline-start: 20px; color: var(--text-muted); }
 .list-saving { padding: 12px; background: #E7F4EC; border-radius: var(--radius); }
 .list-summary .list-done summary { color: var(--text); }
+
+/* דף הקרדיטים: טבלה מימין לשמאל, עם גלילה לצדדים בטלפון */
+.credits .table-wrap { overflow-x: auto; margin: 8px 0 16px; }
+.credits-table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--white); }
+.credits-table th, .credits-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+.credits-table th { font-weight: 700; background: var(--cream); }

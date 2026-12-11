@@ -834,6 +834,9 @@ const ABBREV = [
   [/(\d)\s?(קג|ק"ג)(?=\s|$)/g, '$1 ק"ג'],
   [/(\d)\s?(יח'?|יח׳)(?=\s|$)/g, "$1 יחידות"],
   [/([א-ת])(\d)/g, "$1 $2"],
+  // מספרים צמודים: פסיק לפני "8 יחידות" ואחריו, כדי שיהיה ברור מה כל מספר ("פיתה פרו 21, 8 יחידות, 560 גרם")
+  [/(\d) (\d+ יחידות)/g, "$1, $2"],
+  [/(יחידות) (?=\d)/g, "$1, "],
 ];
 function prettyName(raw) {
   let name = String(raw || "").trim().replace(/\s[א-ת]$/, "");
@@ -848,9 +851,11 @@ function subLabel(item) {
   const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
   const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
-  const extra = [sizeStr && !named && !name.includes(sizeStr) && sizeStr, maker].filter(Boolean).join(", ");
-  if (extra) return `${name} (${extra})`;
-  return sizeStr || maker ? name : `${name} (הרשת לא מציינת גודל ויצרן)`;
+  // הגודל נכתב בהמשך השם, בלי סוגריים, כמו כשהרשת כותבת אותו בשם ("לחם אחיד פרוס 750 גרם")
+  const full = sizeStr && !named && !name.includes(sizeStr) ? `${name} ${sizeStr}` : name;
+  if (maker && !full.includes(maker)) return `${full} (${maker})`;
+  // "לא מציינת גודל" רק כשאין בשם שום מספר
+  return sizeStr || maker || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
 }
 
 function sizeText({ amount, base }) {

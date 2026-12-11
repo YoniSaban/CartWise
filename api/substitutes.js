@@ -153,8 +153,15 @@ async function findCandidates(chainId, product) {
 
   const target = sizeNumber(product.size);
   const score = (row) => product.keywords.filter((w) => row.item_name.includes(w)).length;
-  const distance = (row) => {
+  // מארז שהרשת רושמת ככמות 1 ("ביצים 18יח"): מספר היחידות לוקחים מהשם
+  const amount = (row) => {
     const q = Number(row.quantity);
+    if (q > 1) return q;
+    const m = String(row.item_name).match(/(\d+)\s?(יח|יחידות)/);
+    return m ? Number(m[1]) : q;
+  };
+  const distance = (row) => {
+    const q = amount(row);
     return target && q ? Math.abs(Math.log(q / target)) : 10;
   };
   return [...rows.values()]
