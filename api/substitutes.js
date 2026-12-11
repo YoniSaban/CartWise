@@ -16,10 +16,12 @@ const GEMINI_FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL;
 
 const MAX_PAIRS = 67;
 const MAX_CANDIDATES = 30;
-const BATCH_SIZE = 10;
+// מנות קטנות שרצות במקביל (עד 4 בבת אחת): כל קריאה קצרה יותר, והבקשה כולה נגמרת בזמן של מנה אחת או שתיים
+const BATCH_SIZE = 5;
+const PARALLEL = 4;
 const MAX_REASON = 120;
 // תשובה איטית מהמודל נחשבת כשל, כדי שהמשתמש לא יחכה דקות.
-// 20 שניות למודל הראשי ועוד 20 לחלופי. אם שניהם נכשלו בשגיאה זמנית, שאר המנות לא נשלחות,
+// 20 שניות למודל הראשי ועוד 20 לחלופי. אם שניהם נכשלו בשגיאה זמנית, מנות שעוד לא נשלחו לא נשלחות,
 // כך שגם במקרה הגרוע הבקשה כולה נגמרת בפחות מדקה.
 const GEMINI_TIMEOUT_MS = 20000;
 
@@ -216,12 +218,19 @@ async function callGemini(model, input) {
   if (!res.ok) throw new Error(`Gemini ${res.status}`);
   const data = await res.json();
   const text = data.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("");
+  const why = data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || "unknown";
   if (!text) {
     // תשובה ריקה (למשל עומס או חסימה): רושמים את הסיבה ללוג ומנסים את המודל החלופי
-    console.error(`empty answer from ${model}:`, data.candidates?.[0]?.finishReason || data.promptFeedback?.blockReason || "unknown");
+    console.error(`empty answer from ${model}:`, why);
     throw new Error("Gemini empty");
   }
-  return JSON.parse(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    // תשובה שנקטעה באמצע (JSON שבור): כמו תשובה ריקה, עוברים למודל החלופי
+    console.error(`broken JSON from ${model}:`, why, text.length);
+    throw new Error("Gemini empty");
+  }
 }
 
 // שגיאות זמניות של המודל: מכסה (429), עומס או תקלה בצד של Google (5xx), או תשובה איטית מדי
@@ -351,14 +360,15 @@ export default async function handler(req, res) {
     await Promise.all(jobs.map(async (job) => (job.candidates = await findCandidates(job.chain_id, job.product))));
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
-    let downCode = null; // Gemini לא זמין: לא מחכים שוב על כל מנה
-    for (let i = 0; i < jobs.length; i += BATCH_SIZE) {
-      const batch = jobs.slice(i, i + BATCH_SIZE);
+    let downCode = null; // Gemini לא זמין: מנות שעוד לא נשלחו לא מחכות שוב
+    const batches = [];
+    for (let i = 0; i < jobs.length; i += BATCH_SIZE) batches.push(jobs.slice(i, i + BATCH_SIZE));
+    const runBatch = async (batch) => {
       if (downCode) {
         for (const j of batch) {
           results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: downCode });
         }
-        continue;
+        return;
       }
       try {
         const solved = await solveBatch(batch);
@@ -374,7 +384,12 @@ export default async function handler(req, res) {
           results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: code });
         }
       }
-    }
+    };
+    // עד PARALLEL מנות בבת אחת: כל "עובד" לוקח את המנה הבאה בתור
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(PARALLEL, batches.length) }, async () => {
+      while (next < batches.length) await runBatch(batches[next++]);
+    }));
 
     return res.status(200).json({ results });
   } catch (err) {
