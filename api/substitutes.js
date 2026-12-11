@@ -134,10 +134,11 @@ function sizeNumber(text) {
   return m ? Number(m[1]) : null;
 }
 
-// מספר היחידות במארז: מהכמות של הרשת, ואם היא 1 או חסרה, מהשם ("ביצים 18יח")
+// מספר היחידות במארז: מהכמות של הרשת רק כשהיחידה שלה היא יחידות (אחרת זה גרם או מ"ל),
+// ואם היא 1 או חסרה, מהשם ("ביצים 18יח"). לא ידוע: null
 function packCount(row) {
   const q = Number(row.quantity);
-  if (q > 1) return q;
+  if (q > 1 && /יח/.test(String(row.unit || ""))) return q;
   const m = String(row.item_name).match(/(\d+)\s?(יח|יחידות)/);
   return m ? Number(m[1]) : null;
 }
@@ -271,11 +272,11 @@ function checkAnswer(answer, jobs) {
     const a = byId.get(String(i));
     const code = typeof a?.suggested_item_code === "string" ? a.suggested_item_code.trim() : null;
     const pick = code ? job.candidates.find((c) => c.item_code === code) : null;
-    // מוצר שנמכר ביחידות ("18 יחידות"): חלופה רק עם אותה כמות בערך (עד 20% הבדל), אחרת הסל לא באמת זהה.
-    // כמות שלא ידועה גם נדחית, כי אי אפשר לבדוק אותה
-    const want = String(job.product.size || "").match(/(\d+)\s*יחידות/);
+    // מוצר שנמכר רק ביחידות ("18 יחידות", לא "8 יחידות, 500 גרם"): חלופה עם כמות ידועה ושונה ביותר מ-20% נדחית,
+    // כי הסל לא באמת זהה. כמות שלא ידועה: סומכים על המודל
+    const want = String(job.product.size || "").trim().match(/^(\d+)\s*יחידות$/);
     const count = pick && want ? packCount(pick) : null;
-    const wrongCount = Boolean(pick && want && (!count || Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2));
+    const wrongCount = Boolean(count && Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2);
     const valid = Boolean(pick) && !wrongCount;
     let reason = typeof a?.reason === "string" ? a.reason.trim().slice(0, MAX_REASON) : "";
     if (wrongCount) reason = "אין ברשת אריזה עם אותה כמות";
