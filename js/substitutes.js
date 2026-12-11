@@ -10,7 +10,18 @@ async function requestSubstitutes(pairs) {
   // הפונקציה מקבלת עד 67 זוגות בבקשה אחת: סל גדול בעיר עם הרבה סניפים נשלח בכמה בקשות
   if (pairs.length > MAX_PAIRS) {
     const parts = [];
-    for (let i = 0; i < pairs.length; i += MAX_PAIRS) parts.push(await requestSubstitutes(pairs.slice(i, i + MAX_PAIRS)));
+    let failure = null;
+    for (let i = 0; i < pairs.length; i += MAX_PAIRS) {
+      const part = pairs.slice(i, i + MAX_PAIRS);
+      try {
+        parts.push(await requestSubstitutes(part));
+      } catch (err) {
+        // חלק שנכשל לא מוחק את מה שכבר נמצא
+        failure = err;
+        parts.push(part.map((p) => ({ ...p, suggested_item_code: null, reason: null, error: true })));
+      }
+    }
+    if (failure && parts.flat().every((r) => r.error)) throw failure;
     return parts.flat();
   }
   const res = await fetch(FUNCTION_URL, {
