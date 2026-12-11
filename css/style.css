@@ -451,7 +451,7 @@ h1:focus { outline: none; }
 /* המלצת חלופות: כרטיס לכל מוצר שחסר ברשת */
 .subs { margin-top: 8px; }
 
-.card.sub { display: grid; gap: 2px; align-items: start; padding: 16px; }
+.card.sub { display: grid; grid-template-columns: 100%; gap: 2px; align-items: start; padding: 16px; }
 
 .sub-missing, .sub-reason { margin: 0; font-size: 14px; color: var(--text-muted); }
 

@@ -51,6 +51,13 @@ function matches(p, query) {
     .some((text) => text && normalize(text).includes(query));
 }
 
+// מילה שלמה: אחת המילים בשם, ביצרן או במילות המפתח היא המילה שחיפשו (גם עם ו/ה/ב/ל/מ/ש/כ לפניה).
+// "חלב" מוצא "חלב 3%" ו"משקה חלב", אבל לא "חלבון" ולא "תחליב"
+function wholeWord(p, query) {
+  return [p.name, p.manufacturer, ...(p.keywords || [])].some((text) => text
+    && normalize(text).split(/[\s,.\-()%0-9]+/).some((w) => w === query || (w.length === query.length + 1 && "והבלמשכ".includes(w[0]) && w.slice(1) === query)));
+}
+
 // סדר תוצאות החיפוש: קודם מוצר שהשם שלו מתחיל במילה או שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב)
 function rank(p, query) {
   const keys = (p.keywords || []).map(normalize);
@@ -117,9 +124,12 @@ function recallNote(p, short = false) {
 
 function renderProducts() {
   const query = normalize($("search").value);
-  const shown = products.filter(
+  let shown = products.filter(
     (p) => (!activeCategory || p.category === activeCategory) && (!query || matches(p, query))
   );
+  // כשיש מוצרים עם המילה השלמה, רק הם מוצגים. בזמן הקלדה ("חל") עדיין מוצג כל מה שמכיל את האותיות
+  const whole = query ? shown.filter((p) => wholeWord(p, query)) : [];
+  if (whole.length) shown = whole;
   if (query) shown.sort((a, b) => rank(a, query) - rank(b, query));
   const list = $("products");
   list.replaceChildren();
@@ -249,7 +259,9 @@ async function loadPopular() {
           const amount = promoAmount(price, qty, promo);
           if (amount == null) continue;
           const off = 1 - amount / (price * qty);
-          if (off > 0 && (!best || off > best.off)) best = { barcode: p.barcode, promo, chain, off };
+          // לכל מוצר: המבצע עם המחיר ליחידה הכי נמוך (לא אחוז ההנחה הכי גדול). השורה עצמה ממוינת לפי ההנחה
+          const unit = amount / qty;
+          if (off > 0 && (!best || unit < best.unit || (unit === best.unit && off > best.off))) best = { barcode: p.barcode, promo, chain, off, unit };
         }
       }
       if (best) found.push(best);
@@ -812,8 +824,24 @@ function decideAll(value) {
 // גודל להצגה: { amount: 1500, base: "ml" } -> "1.5 ליטר"
 // שם החלופה כפי שמופיע ברשת, עם הגודל והיצרן, כדי שיהיה ברור במה היא שונה מהמוצר שביקשת
 // בלי אות בודדת שנחתכה בסוף השם, ובלי גודל שכבר כתוב בשם. בלי נתונים מהרשת: אומרים את זה
+// קיצורים של שמות בקבלה ("תח.רחצה", "750מ", "6יח") למילים מלאות, כדי שיהיה ברור מה המוצר
+const ABBREV = [
+  [/(^|\s)תח\.\s?/g, "$1תחליב "],
+  [/(^|\s)דאו(?=\s)/g, "$1דאודורנט"],
+  [/(\d)\s?(מל|מ"ל|מ)(?=\s|$)/g, '$1 מ"ל'],
+  [/(\d)\s?(גר|ג)(?=\s|$)/g, "$1 גרם"],
+  [/(\d)\s?(קג|ק"ג)(?=\s|$)/g, '$1 ק"ג'],
+  [/(\d)\s?(יח'?|יח׳)(?=\s|$)/g, "$1 יחידות"],
+  [/([א-ת])(\d)/g, "$1 $2"],
+];
+function prettyName(raw) {
+  let name = String(raw || "").trim().replace(/\s[א-ת]$/, "");
+  for (const [re, to] of ABBREV) name = name.replace(re, to);
+  return name.replace(/\s+/g, " ").trim();
+}
+
 function subLabel(item) {
-  const name = String(item.item_name || "").trim().replace(/\s[א-ת]$/, "");
+  const name = prettyName(item.item_name);
   const size = parseChainSize(item.quantity, item.unit);
   const sizeStr = size ? sizeText(size) : "";
   const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";

@@ -21,9 +21,10 @@ const BATCH_SIZE = 5;
 const PARALLEL = 4;
 const MAX_REASON = 120;
 // תשובה איטית מהמודל נחשבת כשל, כדי שהמשתמש לא יחכה דקות.
-// 20 שניות למודל הראשי ועוד 20 לחלופי. אם שניהם נכשלו בשגיאה זמנית, מנות שעוד לא נשלחו לא נשלחות,
-// כך שגם במקרה הגרוע הבקשה כולה נגמרת בפחות מדקה.
+// 20 שניות למודל הראשי ועוד 20 לחלופי. אחרי שהראשי נכשל פעם אחת, שאר המנות הולכות ישר לחלופי.
+// אחרי 45 שניות לא נשלחות מנות חדשות, כך שגם במקרה הגרוע הבקשה כולה נגמרת בערך בתוך דקה וחצי.
 const GEMINI_TIMEOUT_MS = 20000;
+const REQUEST_BUDGET_MS = 45000;
 
 // הגבלת בקשות: עד 20 בקשות ל-10 דקות מכל כתובת IP, כדי שאף אחד לא יגמור את המכסה של Gemini.
 // הספירה בזיכרון של מופע הפונקציה: הגנה בסיסית, לא מושלמת (מופע חדש מתחיל מאפס).
@@ -229,7 +230,7 @@ async function callGemini(model, input) {
   } catch {
     // תשובה שנקטעה באמצע (JSON שבור): כמו תשובה ריקה, עוברים למודל החלופי
     console.error(`broken JSON from ${model}:`, why, text.length);
-    throw new Error("Gemini empty");
+    throw new Error("Gemini parse");
   }
 }
 
@@ -239,13 +240,17 @@ function isTransient(err) {
     || /^Gemini (5\d\d|empty)$/.test(err.message);
 }
 
-// קריאה אחת לכל עד 10 מוצרים. בשגיאה זמנית: ניסיון אחד עם המודל החלופי.
-async function askModel(input) {
+// קריאה אחת לכל עד BATCH_SIZE מוצרים. בשגיאה זמנית או ב-JSON שבור: ניסיון אחד עם המודל החלופי.
+// state.primaryDown: הראשי כבר נכשל בבקשה הזו בשגיאה זמנית, אז שאר המנות לא מחכות לו שוב
+async function askModel(input, state) {
   try {
+    if (state.primaryDown && GEMINI_FALLBACK_MODEL) throw Object.assign(new Error("primary down"), { skip: true });
     return { answer: await callGemini(GEMINI_MODEL, input), model: GEMINI_MODEL };
   } catch (err) {
-    if (!isTransient(err) || !GEMINI_FALLBACK_MODEL) throw err;
-    console.error(`primary model failed (${err.message}), trying fallback`);
+    if (!err.skip && !(isTransient(err) || err.message === "Gemini parse")) throw err;
+    if (!GEMINI_FALLBACK_MODEL) throw err;
+    if (isTransient(err)) state.primaryDown = true;
+    if (!err.skip) console.error(`primary model failed (${err.message}), trying fallback`);
     return { answer: await callGemini(GEMINI_FALLBACK_MODEL, input), model: GEMINI_FALLBACK_MODEL };
   }
 }
@@ -263,7 +268,7 @@ function checkAnswer(answer, jobs) {
   });
 }
 
-async function solveBatch(jobs) {
+async function solveBatch(jobs, state) {
   // מוצר בלי מועמדים לא נשלח למודל
   const ask = jobs.filter((j) => j.candidates.length);
   const results = jobs
@@ -282,7 +287,7 @@ async function solveBatch(jobs) {
       unit: c.unit,
     })),
   }));
-  const { answer, model } = await askModel(input);
+  const { answer, model } = await askModel(input, state);
   return results.concat(checkAnswer(answer, ask).map((r) => ({ ...r, model })));
 }
 
@@ -361,17 +366,20 @@ export default async function handler(req, res) {
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
     let downCode = null; // Gemini לא זמין: מנות שעוד לא נשלחו לא מחכות שוב
+    const state = { primaryDown: false };
+    const started = Date.now();
     const batches = [];
     for (let i = 0; i < jobs.length; i += BATCH_SIZE) batches.push(jobs.slice(i, i + BATCH_SIZE));
     const runBatch = async (batch) => {
-      if (downCode) {
+      const stop = downCode || (Date.now() - started > REQUEST_BUDGET_MS ? "timeout" : null);
+      if (stop) {
         for (const j of batch) {
-          results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: downCode });
+          results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: stop });
         }
         return;
       }
       try {
-        const solved = await solveBatch(batch);
+        const solved = await solveBatch(batch, state);
         await saveCache(solved);
         for (const { model, ...r } of solved) results.push({ ...r, cached: false });
       } catch (err) {
