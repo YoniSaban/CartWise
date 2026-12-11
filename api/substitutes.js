@@ -18,8 +18,10 @@ const MAX_PAIRS = 67;
 const MAX_CANDIDATES = 30;
 const BATCH_SIZE = 10;
 const MAX_REASON = 120;
-// תשובה איטית מהמודל נחשבת כשל, כדי שהמשתמש לא יחכה דקות
-const GEMINI_TIMEOUT_MS = 30000;
+// תשובה איטית מהמודל נחשבת כשל, כדי שהמשתמש לא יחכה דקות.
+// 20 שניות למודל הראשי ועוד 20 לחלופי. אם שניהם נכשלו בשגיאה זמנית, שאר המנות לא נשלחות,
+// כך שגם במקרה הגרוע הבקשה כולה נגמרת בפחות מדקה.
+const GEMINI_TIMEOUT_MS = 20000;
 
 // הגבלת בקשות: עד 20 בקשות ל-10 דקות מכל כתובת IP, כדי שאף אחד לא יגמור את המכסה של Gemini.
 // הספירה בזיכרון של מופע הפונקציה: הגנה בסיסית, לא מושלמת (מופע חדש מתחיל מאפס).
@@ -217,12 +219,19 @@ async function callGemini(model, input) {
   return JSON.parse(text);
 }
 
-// קריאה אחת לכל עד 10 מוצרים. בשגיאת מכסה: ניסיון אחד עם המודל החלופי.
+// שגיאות זמניות של המודל: מכסה (429), עומס או תקלה בצד של Google (5xx), או תשובה איטית מדי
+function isTransient(err) {
+  return err instanceof QuotaError || err.name === "TimeoutError" || err.name === "TypeError"
+    || /^Gemini 5\d\d$/.test(err.message);
+}
+
+// קריאה אחת לכל עד 10 מוצרים. בשגיאה זמנית: ניסיון אחד עם המודל החלופי.
 async function askModel(input) {
   try {
     return { answer: await callGemini(GEMINI_MODEL, input), model: GEMINI_MODEL };
   } catch (err) {
-    if (!(err instanceof QuotaError) || !GEMINI_FALLBACK_MODEL) throw err;
+    if (!isTransient(err) || !GEMINI_FALLBACK_MODEL) throw err;
+    console.error(`primary model failed (${err.message}), trying fallback`);
     return { answer: await callGemini(GEMINI_FALLBACK_MODEL, input), model: GEMINI_FALLBACK_MODEL };
   }
 }
@@ -337,8 +346,15 @@ export default async function handler(req, res) {
     await Promise.all(jobs.map(async (job) => (job.candidates = await findCandidates(job.chain_id, job.product))));
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
+    let downCode = null; // Gemini לא זמין: לא מחכים שוב על כל מנה
     for (let i = 0; i < jobs.length; i += BATCH_SIZE) {
       const batch = jobs.slice(i, i + BATCH_SIZE);
+      if (downCode) {
+        for (const j of batch) {
+          results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: downCode });
+        }
+        continue;
+      }
       try {
         const solved = await solveBatch(batch);
         await saveCache(solved);
@@ -348,6 +364,7 @@ export default async function handler(req, res) {
         // קוד שגיאה קצר שלנו (למשל "Gemini 404"), בלי ההודעה הגולמית של הספק
         const code = /^(Gemini|Supabase) \d+$/.test(err.message) ? err.message
           : err instanceof QuotaError ? "quota" : err.name === "TimeoutError" ? "timeout" : "parse";
+        if (isTransient(err)) downCode = code;
         for (const j of batch) {
           results.push({ chain_id: j.chain_id, barcode: j.barcode, suggested_item_code: null, reason: null, cached: false, error: code });
         }
