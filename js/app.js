@@ -444,14 +444,14 @@ function setupPromos() {
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
-// שתי שורות: בעליונה, ליד החיפוש, "שתייה", "מזון יבש" ו"לחם". בתחתונה שאר הקטגוריות.
+// שורה אחת שגוללת לצדדים (מיילסטון 34), כי הקטגוריות רבות. "שתייה", "מזון יבש" ו"לחם" ראשונות
 const TOP_CATEGORIES = ["שתייה", "מזון יבש", "לחם"];
 
 function renderCategories() {
-  const top = $("categories-top");
-  const bottom = $("categories-bottom");
-  top.replaceChildren();
-  bottom.replaceChildren();
+  const row = $("categories");
+  // הציור מחדש לא מחזיר את השורה להתחלה
+  const scroll = row.scrollLeft;
+  row.replaceChildren();
   const rest = [...new Set(products.map((p) => p.category))].filter((c) => !TOP_CATEGORIES.includes(c));
   const categories = [...TOP_CATEGORIES, ...rest];
   categories.forEach((category, i) => {
@@ -463,10 +463,11 @@ function renderCategories() {
       $("search-clear").hidden = true;
       renderCategories();
       renderProducts();
-      document.querySelectorAll(".chip")[i].focus();
+      row.children[i].focus({ preventScroll: true });
     });
-    (i < TOP_CATEGORIES.length ? top : bottom).append(btn);
+    row.append(btn);
   });
+  row.scrollLeft = scroll;
 }
 
 function renderBasket() {

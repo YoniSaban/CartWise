@@ -88,8 +88,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .note:empty { display: none; }
 .center { text-align: center; }
 
-/* חיפוש וקטגוריות: שתי שורות קבועות, בלי גלילה.
-   עליונה: חיפוש, "כל הסל", "מזון יבש", "לחם". תחתונה: שאר הקטגוריות */
+/* חיפוש וקטגוריות: שורת חיפוש, ומתחתיה כל הקטגוריות בשורה אחת שגוללת לצדדים (מיילסטון 34) */
 /* בחירת עיר: באותה שורה של הכותרת, בצד שמאל. ההשוואה רק מול הסניפים של העיר */
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .title-row h1 { margin-bottom: 0; }
@@ -141,10 +140,10 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 
 .categories { display: flex; gap: 8px; }
 
-/* בשורה העליונה הכפתורים ברוחב מינימלי, כדי ש"לחם" יהיה אובלי כמו השאר */
-.toolbar .chip { min-width: 64px; }
 
-.categories-bottom { display: grid; grid-template-columns: repeat(4, 1fr); }
+/* בניית סל: כל הקטגוריות בשורה אחת שגוללת לצדדים. הכפתור האחרון נחתך בקצה, כדי שיהיה ברור שיש עוד */
+.categories-row { margin: 0 -8px; padding: 0 8px 4px; overflow-x: auto; scroll-snap-type: x proximity; }
+.categories-row .chip { scroll-snap-align: start; }
 
 .chip {
   flex-shrink: 0;
@@ -166,8 +165,6 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
   border-color: var(--blue);
 }
 
-/* בטלפון השמות הארוכים בשורה התחתונה נשברים לשתי שורות בתוך הכפתור */
-.categories-bottom .chip { padding: 0 6px; font-size: 14px; white-space: normal; }
 
 /* רשימות וכרטיסים */
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
