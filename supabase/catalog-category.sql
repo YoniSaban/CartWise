@@ -45,14 +45,16 @@ $$;
 revoke execute on function public.admin_categories() from public, anon;
 grant execute on function public.admin_categories() to authenticated;
 
--- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", "בירה" ל"בירה", ותה בשקיקים ל"מזון יבש" (אפשר לשנות אחר כך בדשבורד).
+-- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", "בירה" ל"בירה", תה בשקיקים ל"מזון יבש", ומוצרי טיפוח ל"היגיינה אישית" (אפשר לשנות אחר כך בדשבורד).
 create or replace function public._suggestion_default_category()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if new.name ~ '(^|\s)ממרח(\s|$)' then
+  if new.name ~ 'שמפו|גילוח|די?אודורא?נט|סבון (גוף|רחצה|ידיים)|אל[ -]?סבון|תחליב (רחצה|גוף)|מרכך (שיער|לשיער)' and new.name !~ 'שטיח|רכב|כלב|חתול|ריפוד' then
+    new.category := 'היגיינה אישית';
+  elsif new.name ~ '(^|\s)ממרח(\s|$)' then
     new.category := 'ממרחים';
   elsif new.name ~ '(^|\s)ה?בירה(\s|$)' then
     new.category := 'בירה';
