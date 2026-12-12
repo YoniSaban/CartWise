@@ -1122,3 +1122,18 @@ main.credits { max-width: 960px; }
 .credits-table td[dir="ltr"] { text-align: right; }
 .credits-table td:nth-child(3) { min-width: 140px; }
 .to-promos { margin-top: 8px; }
+/* "מבצעים" ליד לוגו הרשת ברשימת הקניות (מיילסטון 34) */
+.btn-list-promos {
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--blue);
+  background: var(--white);
+  border: 1.5px solid var(--blue);
+  border-radius: 999px;
+}
+.list-where-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.list-where-chain .chain-logo { height: 24px; width: auto; }

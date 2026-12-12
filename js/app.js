@@ -1753,14 +1753,21 @@ function categoryBlocks(lines, free, heading = "h2") {
   return frag;
 }
 
+// כפתור "מבצעים" ליד לוגו הרשת ברשימת הקניות (מיילסטון 34): פותח את מסך המבצעים של הרשת
+function listPromosButton(g) {
+  return el("button", { type: "button", class: "btn-list-promos", "data-promos-chain": g.chain_id, "aria-label": `המבצעים ${inName(g.name)}` }, "🏷️ מבצעים");
+}
+
+function chainLogo(g) {
+  const logo = el("img", { class: "chain-logo", src: g.logo, alt: "", width: 96, height: 28 });
+  logo.addEventListener("error", () => { logo.hidden = true; });
+  return logo;
+}
+
 function groupHead(list, g, i) {
   const head = el("div", { class: "result-head list-group-head" });
-  if (g.logo) {
-    const logo = el("img", { class: "chain-logo", src: g.logo, alt: "", width: 96, height: 28 });
-    logo.addEventListener("error", () => { logo.hidden = true; });
-    head.append(logo);
-  }
-  head.append(el("h2", { class: "chain-name" }, g.name), el("span", { class: "split-subtotal" }, formatPrice(shoppingList.groupTotal(i))));
+  if (g.logo) head.append(chainLogo(g));
+  head.append(el("h2", { class: "chain-name" }, g.name), listPromosButton(g), el("span", { class: "split-subtotal" }, formatPrice(shoppingList.groupTotal(i))));
   const wrap = el("div", { class: "list-group" });
   wrap.append(head, el("p", { class: "chain-store" }, g.store));
   return wrap;
@@ -1778,7 +1785,16 @@ function renderList() {
     $("btn-list-empty-back").addEventListener("click", goBuild);
     return;
   }
-  $("list-where").textContent = listWhere(list);
+  // רשת אחת: הלוגו, השם והסניף, וכפתור "מבצעים". סל מפוצל: הכפתור בכותרת של כל רשת
+  const where = $("list-where");
+  const g0 = list.groups[0];
+  if (list.kind !== "split" && g0) {
+    where.replaceChildren(...(g0.logo ? [chainLogo(g0)] : []), el("span", { class: "list-where-text" }, listWhere(list)), listPromosButton(g0));
+    where.classList.add("list-where-chain");
+  } else {
+    where.textContent = listWhere(list);
+    where.classList.remove("list-where-chain");
+  }
   const old = Date.now() - new Date(list.created) > shoppingList.OLD_MS;
   $("list-old").hidden = !old;
   if (old) $("list-old").textContent = `הרשימה נוצרה ב-${formatDate(list.created)}. המחירים אולי השתנו`;
@@ -1852,6 +1868,17 @@ function findListItem(id) {
 
 // לחיצה בעמוד: כל השורה מסמנת, חוץ מכפתורי הכמות והמחיקה
 function handleListClick(event) {
+  const promosBtn = event.target.closest("[data-promos-chain]");
+  if (promosBtn) {
+    // רשימה מעיר אחרת: קודם עוברים לעיר שלה, כדי שהרשת תהיה במסך המבצעים
+    const city = shoppingList.get()?.city;
+    if (city && city !== $("city").value && [...$("city").options].some((o) => o.value === city)) {
+      $("city").value = city;
+      $("city").dispatchEvent(new Event("change"));
+    }
+    goPromos(promosBtn.dataset.promosChain);
+    return;
+  }
   const actBtn = event.target.closest("[data-act]");
   const row = event.target.closest(".list-row");
   if (!actBtn && !row) return;
