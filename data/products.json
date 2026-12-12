@@ -6408,5 +6408,32 @@
     ],
     "manufacturer": "אסם",
     "image": "assets/products/7290010259823.jpg?h=965b021c"
+  },
+  {
+    "barcode": "7622010001858",
+    "name": "עוגיות סנדוויץ' במילוי קרם וניל אוראו",
+    "size": "176 גרם",
+    "category": "עוגות, עוגיות וביסקוויטים",
+    "keywords": [
+      "אוראו",
+      "עוגיות",
+      "סנדוויץ",
+      "וניל"
+    ],
+    "manufacturer": "מונדלז",
+    "image": "assets/products/7622010001858.jpg?h=c90bba04"
+  },
+  {
+    "barcode": "5010677554398",
+    "name": "בריזר אבטיח בקרדי",
+    "size": "275 מ\"ל",
+    "category": "אלכוהול",
+    "keywords": [
+      "בריזר",
+      "בקרדי",
+      "אבטיח"
+    ],
+    "manufacturer": "בקרדי",
+    "image": "assets/products/5010677554398.jpg?h=82145abc"
   }
 ]
