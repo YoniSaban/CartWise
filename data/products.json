@@ -1669,5 +1669,18 @@
     ],
     "manufacturer": "שטראוס פריטו ליי",
     "image": "assets/products/7290115670899.jpg?h=5a25b87c"
+  },
+  {
+    "barcode": "7290000060903",
+    "name": "פתיתים אפויים בצורת אורז אסם",
+    "size": "500 גרם",
+    "category": "מזון יבש",
+    "keywords": [
+      "פתיתים",
+      "אורז",
+      "אסם"
+    ],
+    "manufacturer": "אסם",
+    "image": "assets/products/7290000060903.jpg?h=ed4675e6"
   }
 ]
