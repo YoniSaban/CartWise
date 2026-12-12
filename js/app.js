@@ -1,4 +1,4 @@
-// מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות" ו"הסל הזול שלכם" (התוצאות)
+// מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=19";
@@ -197,83 +197,247 @@ function trackAdd(barcode) {
   community.logBasketAdd(city, barcode).catch(() => {});
 }
 
-// "במבצע עכשיו": מוצרי הקטלוג שיש עליהם מבצע לכולם באחת הרשתות בעיר, מההנחה הגדולה לקטנה.
-// לחיצה מוסיפה לסל את כל כמות המבצע ("4 ב-15" מוסיף 4), ולחיצה נוספת מסירה
-const DEALS_COUNT = 12;
-let deals = [];
+// ---- מסך המבצעים (מיילסטון 34) ----
+// כל מוצרי הקטלוג שיש עליהם מבצע בסניף של רשת אחת בעיר, מההנחה הגדולה לקטנה.
+// לכל מוצר בכל סניף: המבצע עם המחיר ליחידה הכי נמוך. מבצע מועדון מוצג רק כשאין מבצע לכולם.
+// לחיצה מוסיפה לסל את כל כמות המבצע ("4 ב-15" מוסיף 4), ולחיצה נוספת מסירה.
+// מוצר במשקל: המחיר לק"ג, ולחיצה מוסיפה ק"ג אחד, כמו בגריד
+// promoState: המבצעים של העיר. נטענים פעם אחת לכל עיר, ומעבר בין רשתות מיידי
+let promoState = { city: null, loading: false, error: false, deals: [] };
+let promoChain = null;
+let promoCategory = null;
+let scrollToChain = false;
 
-const dealQty = (promo) => Math.min(basket.MAX_QTY, Math.max(1, Number(promo.min_qty) || 1));
+const dealQty = (deal) => (deal.kg ? 1 : Math.min(basket.MAX_QTY, Math.max(1, Number(deal.promo.min_qty) || 1)));
 
-function renderPopular() {
-  const list = $("popular");
-  list.replaceChildren();
-  const shown = deals.filter((d) => !recalls.has(d.barcode));
-  $("popular-section").hidden = !shown.length;
-  for (const { barcode: b, promo, chain } of shown) {
-    const p = byBarcode.get(b);
-    const inBasket = basket.has(b);
-    const li = el("li", { class: inBasket ? "popular-card in-basket" : "popular-card" });
-    const deal = dealText(promo);
-    const btn = el("button", {
-      type: "button",
-      class: "popular-add",
-      "data-action": "pop",
-      "data-barcode": b,
-      "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `${p.name}, ${deal}, ב${chain.name}. הוסף לסל${dealQty(promo) > 1 ? ` ${dealQty(promo)} יחידות` : ""}`,
-      "aria-pressed": String(inBasket),
-    });
-    btn.append(
-      el("img", { src: p.image, alt: "", loading: "lazy", width: 120, height: 120 }),
-      el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+"),
-      el("span", { class: "popular-name" }, p.name),
-      el("span", { class: "popular-deal" }, deal),
-      el("span", { class: "popular-chain" }, chain.name)
-    );
-    li.append(btn);
-    list.append(li);
-  }
+// "ב" לפני שם רשת: "בשופרסל", ולפני שם באנגלית עם מקף: "ב-AM:PM"
+function inName(name) {
+  return /^[\u0590-\u05FF]/.test(name) ? `ב${name}` : `ב-\u2068${name}\u2069`;
 }
 
-// טעינה שנכשלה מסתירה את השורה. החלפת עיר בזמן טעינה: רק התשובה האחרונה מוצגת
-let popularRequest = 0;
-async function loadPopular() {
-  const request = ++popularRequest;
+function shortDate(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.getDate()}.${d.getMonth() + 1}`;
+}
+
+function bestDeal(p, chain, price, list) {
+  let best = null;
+  for (const promo of list) {
+    const qty = p.unit === "kg" ? 1 : Math.max(1, Number(promo.min_qty) || 1);
+    const amount = promoAmount(price, qty, promo);
+    if (amount == null) continue;
+    const off = 1 - amount / (price * qty);
+    const unit = amount / qty;
+    if (!(off > 0)) continue;
+    const club = Boolean(promo.club_only);
+    // מבצע לכולם קודם למבצע מועדון. בין שניים מאותו סוג: המחיר ליחידה הכי נמוך
+    const better = !best || (best.club && !club) || (best.club === club && (unit < best.unit || (unit === best.unit && off > best.off)));
+    if (better) best = { barcode: p.barcode, chainId: chain.chain_id, promo, club, off, unit, shelf: price, kg: p.unit === "kg" };
+  }
+  return best;
+}
+
+let promoRequest = 0;
+async function loadPromos() {
+  const request = ++promoRequest;
+  const city = $("city").value;
+  const cityChains = chains;
+  promoState = { city, loading: true, error: false, deals: [] };
+  promoCategory = null;
+  renderPromos();
   let found = [];
+  let error = false;
   try {
     await matchesReady;
-    const items = products.filter((p) => p.unit !== "kg");
-    const codes = [...new Set(items.flatMap((p) => chains.map((c) => codeIn(c, p))))];
-    const ids = chains.map((c) => c.chain_id);
+    const codes = [...new Set(products.flatMap((p) => cityChains.map((c) => codeIn(c, p))))];
+    const ids = cityChains.map((c) => c.chain_id);
     const [rows, updates, promos] = await Promise.all([fetchPrices(codes, ids), fetchChainUpdates(ids), fetchPromos(codes, ids)]);
     // מוצר שהרשת הפסיקה למכור לא מוצג במבצע, כמו בהשוואה
-    const shelf = new Map(splitUnavailable(rows, updates).fresh.map((r) => [`${r.chain_id}:${r.item_code}`, Number(r.price)]));
-    for (const p of items) {
-      let best = null;
-      for (const chain of chains) {
+    const shelf = new Map(splitUnavailable(rows, updates).fresh.map((r) => [`${r.chain_id}:${r.item_code}`, r]));
+    for (const p of products) {
+      for (const chain of cityChains) {
         const key = `${chain.chain_id}:${codeIn(chain, p)}`;
-        const price = Math.round(shelf.get(key) * 100);
+        const row = shelf.get(key);
+        const price = Math.round(Number(p.unit === "kg" ? row?.price_per_kg : row?.price) * 100);
         if (!price) continue;
-        for (const promo of promos.get(key) || []) {
-          if (promo.club_only) continue;
-          const qty = Math.max(1, Number(promo.min_qty) || 1);
-          const amount = promoAmount(price, qty, promo);
-          if (amount == null) continue;
-          const off = 1 - amount / (price * qty);
-          // לכל מוצר: המבצע עם המחיר ליחידה הכי נמוך (לא אחוז ההנחה הכי גדול). השורה עצמה ממוינת לפי ההנחה
-          const unit = amount / qty;
-          if (off > 0 && (!best || unit < best.unit || (unit === best.unit && off > best.off))) best = { barcode: p.barcode, promo, chain, off, unit };
-        }
+        const deal = bestDeal(p, chain, price, promos.get(key) || []);
+        if (deal) found.push(deal);
       }
-      if (best) found.push(best);
     }
   } catch {
     found = [];
+    error = true;
   }
-  if (request !== popularRequest) return;
-  deals = found.sort((a, b) => b.off - a.off).slice(0, DEALS_COUNT);
-  renderPopular();
-  // עיר חדשה: השורה חוזרת להתחלה
-  $("popular").scrollLeft = 0;
+  if (request !== promoRequest) return;
+  promoState = { city, loading: false, error, deals: found.sort((a, b) => b.off - a.off) };
+  renderPromos();
+}
+
+// המבצעים שמוצגים: בלי מוצרים בריקול
+function visibleDeals(chainId) {
+  return promoState.deals.filter((d) => d.chainId === chainId && !recalls.has(d.barcode) && byBarcode.has(d.barcode));
+}
+
+function findDeal(barcode) {
+  return visibleDeals(promoChain).find((d) => d.barcode === barcode);
+}
+
+function renderPromoChains() {
+  const box = $("promos-chains");
+  box.replaceChildren();
+  for (const chain of chains) {
+    const pressed = chain.chain_id === promoChain;
+    const n = promoState.loading || promoState.error ? null : visibleDeals(chain.chain_id).length;
+    const btn = el("button", {
+      type: "button",
+      class: "promo-chain",
+      "data-chain": chain.chain_id,
+      "aria-pressed": String(pressed),
+      "aria-label": n == null ? chain.name : `${chain.name}, ${n === 1 ? "מבצע אחד" : `${n} מבצעים`}`,
+    });
+    if (chain.logo) {
+      const logo = el("img", { class: "promo-chain-logo", src: chain.logo, alt: "", width: 72, height: 22 });
+      logo.addEventListener("error", () => { logo.hidden = true; });
+      btn.append(logo);
+    }
+    btn.append(el("span", { class: "promo-chain-name" }, chain.name));
+    if (n != null) btn.append(el("span", { class: "promo-chain-count", "aria-hidden": "true" }, String(n)));
+    box.append(btn);
+  }
+}
+
+function renderPromoCats(deals) {
+  const box = $("promos-cats");
+  box.replaceChildren();
+  const cats = [...new Set(deals.map((d) => byBarcode.get(d.barcode).category))];
+  if (promoCategory && !cats.includes(promoCategory)) promoCategory = null;
+  box.hidden = cats.length < 2;
+  for (const cat of [null, ...cats]) {
+    box.append(el("button", { type: "button", class: "chip", "data-cat": cat ?? "", "aria-pressed": String(cat === promoCategory) }, cat ?? "הכל"));
+  }
+}
+
+function promoCard(deal) {
+  const p = byBarcode.get(deal.barcode);
+  const inBasket = basket.has(p.barcode);
+  const qty = dealQty(deal);
+  const per = deal.kg ? ' לק"ג' : "";
+  // מוצר במשקל: המחיר במבצע לק"ג, או אחוז ההנחה
+  const text = deal.kg && deal.promo.kind === "unit" ? `${formatPrice(Math.round(deal.unit))} לק"ג`
+    : deal.kg && deal.promo.kind === "percent" ? `${Math.round(Number(deal.promo.discount_rate))}% הנחה` : dealText(deal.promo);
+  const li = el("li", { class: ["product-card", "promo-card", inBasket && "in-basket"].filter(Boolean).join(" ") });
+  const btn = el("button", {
+    type: "button",
+    class: "product-add",
+    "data-action": "deal",
+    "data-barcode": p.barcode,
+    "aria-label": inBasket ? `${p.name} בסל. לחצו כדי להסיר`
+      : `${p.name}, ${text}${deal.club ? ", למועדון" : ""}. הוסף לסל${qty > 1 ? ` ${qty} יחידות` : ""}`,
+    "aria-pressed": String(inBasket),
+  });
+  btn.append(
+    el("img", { src: p.image, alt: "", loading: "lazy", width: 200, height: 200 }),
+    el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+")
+  );
+  const info = el("div", { class: "product-info" });
+  info.append(
+    el("span", { class: "item-name" }, p.name),
+    el("span", { class: "item-meta" }, [p.size, p.manufacturer].filter(Boolean).join(" · ")),
+    el("span", { class: "promo-deal" }, text)
+  );
+  if (deal.club) {
+    info.append(el("span", { class: "promo-tags" }, null));
+    info.lastChild.append(el("span", { class: "tag tag-club" }, "למועדון"));
+  }
+  info.append(el("span", { class: "promo-price" }, `מחיר מדף ${formatPrice(deal.shelf)}${per}`));
+  if (!deal.kg && Number(deal.promo.min_qty) > 1) info.append(el("span", { class: "promo-price" }, `${formatPrice(Math.round(deal.unit))} ליחידה במבצע`));
+  const until = deal.promo.ends_at ? shortDate(deal.promo.ends_at) : "";
+  if (until) info.append(el("span", { class: "promo-until" }, `עד ${until}`));
+  li.append(btn, info);
+  return li;
+}
+
+function renderPromos() {
+  if ($("screen-promos").hidden) return;
+  if (!chains.some((c) => c.chain_id === promoChain)) promoChain = chains[0]?.chain_id ?? null;
+  renderPromoChains();
+  // אחרי פתיחת המסך: הרשת שנבחרה נראית בשורה, גם כשהיא בסוף. בלי גלילה של הדף
+  if (scrollToChain) {
+    const btn = document.querySelector('#promos-chains [aria-pressed="true"]');
+    const box = $("promos-chains");
+    if (btn) box.scrollLeft += btn.getBoundingClientRect().left - box.getBoundingClientRect().left - (box.clientWidth - btn.offsetWidth) / 2;
+    if (!promoState.loading) scrollToChain = false;
+  }
+  const chain = chains.find((c) => c.chain_id === promoChain);
+  $("promos-store").textContent = chain ? `${chain.name}, ${chain.store_name}` : "";
+  const list = $("promos-list");
+  list.replaceChildren();
+  const status = $("promos-status");
+  if (promoState.loading) {
+    $("promos-cats").replaceChildren();
+    status.textContent = "טוענים את המבצעים...";
+    return;
+  }
+  if (promoState.error) {
+    $("promos-cats").replaceChildren();
+    status.replaceChildren("לא הצלחנו לטעון את המבצעים. ", el("button", { type: "button", class: "link-btn", id: "btn-promos-retry" }, "נסו שוב"));
+    return;
+  }
+  const deals = chain ? visibleDeals(chain.chain_id) : [];
+  renderPromoCats(deals);
+  const shown = deals.filter((d) => !promoCategory || byBarcode.get(d.barcode).category === promoCategory);
+  for (const deal of shown) list.append(promoCard(deal));
+  status.textContent = shown.length ? "" : `אין כרגע מבצעים על מוצרי הקטלוג ${chain ? inName(chain.name) : "ברשת הזו"}`;
+}
+
+// פתיחת מסך המבצעים. chainId: הרשת לפתוח (מכרטיס בתוצאות). בלי: הרשת האחרונה, או הראשונה בעיר
+function goPromos(chainId) {
+  if (chainId) promoChain = chainId;
+  scrollToChain = true;
+  promoCategory = null;
+  showScreen("screen-promos");
+  $("promos-city").value = $("city").value;
+  if (promoState.city !== $("city").value) loadPromos();
+  else renderPromos();
+  $("promos-title").focus();
+}
+
+function setupPromos() {
+  const own = $("promos-city");
+  own.replaceChildren(...[...$("city").options].map((o) => el("option", { value: o.value }, o.value)));
+  // עיר אחת לכל האתר: החלפה כאן מחליפה גם בבניית הסל
+  own.addEventListener("change", () => {
+    $("city").value = own.value;
+    $("city").dispatchEvent(new Event("change"));
+  });
+  $("btn-promos").addEventListener("click", () => goPromos());
+  $("btn-promos-back").addEventListener("click", () => {
+    if ((history.state?.depth ?? 0) > 0) history.back();
+    else goBuild();
+  });
+  $("btn-promos-basket").addEventListener("click", goBasket);
+  $("promos-list").addEventListener("click", handleClick);
+  $("promos-chains").addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-chain]");
+    if (!btn) return;
+    promoChain = btn.dataset.chain;
+    promoCategory = null;
+    renderPromos();
+    const chain = chains.find((c) => c.chain_id === promoChain);
+    const n = visibleDeals(promoChain).length;
+    announce(`${chain.name}: ${n === 1 ? "מבצע אחד" : `${n} מבצעים`}`);
+    document.querySelector(`#promos-chains [data-chain="${promoChain}"]`)?.focus({ preventScroll: true });
+  });
+  $("promos-cats").addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-cat]");
+    if (!btn) return;
+    promoCategory = btn.dataset.cat || null;
+    renderPromos();
+    document.querySelector(`#promos-cats [data-cat="${btn.dataset.cat}"]`)?.focus({ preventScroll: true });
+  });
+  $("promos-status").addEventListener("click", (event) => {
+    if (event.target.id === "btn-promos-retry") loadPromos();
+  });
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
@@ -327,8 +491,10 @@ function renderBasket() {
   const n = items.length;
   $("basket-count").textContent = n ? countText(n) : "הסל ריק";
   $("basket-empty").hidden = n > 0;
-  $("btn-to-basket").textContent = `הסל שלי (${n})`;
-  $("btn-to-basket").setAttribute("aria-label", `הסל שלי, ${n ? countText(n) : "ריק"}`);
+  for (const id of ["btn-to-basket", "btn-promos-basket"]) {
+    $(id).textContent = `הסל שלי (${n})`;
+    $(id).setAttribute("aria-label", `הסל שלי, ${n ? countText(n) : "ריק"}`);
+  }
 
   // "השווה" ו"נקה סל" רק בדף "הסל שלי"
   document.querySelectorAll(".js-compare").forEach((btn) => {
@@ -353,7 +519,7 @@ function dropRecalled() {
 
 function render() {
   dropRecalled();
-  renderPopular();
+  renderPromos();
   renderProducts();
   renderBasket();
 }
@@ -372,7 +538,7 @@ function handleClick(event) {
   const { action, barcode } = btn.dataset;
   const name = byBarcode.get(barcode)?.name;
 
-  if ((action === "add" || action === "pop") && recalls.has(barcode)) {
+  if ((action === "add" || action === "deal") && recalls.has(barcode)) {
     announce(`${name}: פורסם ריקול, אי אפשר להוסיף לסל`);
     return;
   }
@@ -380,15 +546,15 @@ function handleClick(event) {
   const removeIndex = action === "remove"
     ? [...document.querySelectorAll('#basket [data-action="remove"]')].indexOf(btn) : 0;
 
-  if (action === "add" || action === "pop") {
-    // לחיצה מוסיפה, לחיצה נוספת מסירה. המשתמש נשאר בגריד (או בשורת המבצעים), על אותו כרטיס
+  if (action === "add" || action === "deal") {
+    // לחיצה מוסיפה, לחיצה נוספת מסירה. המשתמש נשאר בגריד (או במסך המבצעים), על אותו כרטיס
     const had = basket.has(barcode);
     if (had) basket.remove(barcode);
     else {
       basket.add(barcode);
-      // משורת המבצעים נכנסת כל הכמות שהמבצע דורש
-      const deal = action === "pop" && deals.find((d) => d.barcode === barcode);
-      for (let i = deal ? dealQty(deal.promo) : 1; i > 1; i--) basket.changeQty(barcode, 1);
+      // ממסך המבצעים נכנסת כל הכמות שהמבצע דורש
+      const deal = action === "deal" && findDeal(barcode);
+      for (let i = deal ? dealQty(deal) : 1; i > 1; i--) basket.changeQty(barcode, 1);
       trackAdd(barcode);
     }
     render();
@@ -452,6 +618,12 @@ function handlePopState(event) {
     showScreen("screen-list", "none");
     renderList();
     $("list-title").focus();
+  } else if (screen === "screen-promos") {
+    showScreen("screen-promos", "none");
+    $("promos-city").value = $("city").value;
+    if (promoState.city !== $("city").value) loadPromos();
+    else renderPromos();
+    $("promos-title").focus();
   } else if (screen === "screen-basket") {
     showScreen("screen-basket", "none");
     render();
@@ -551,6 +723,8 @@ function renderResults({ results, notFound }, counted) {
       li.append(boughtButton("קניתי כאן ✓", purchase));
     }
     li.append(listButton(r.chain.name, () => chainSnapshot(r, purchase)));
+    li.append(el("div", { class: "to-promos" }, null));
+    li.lastChild.append(el("button", { type: "button", class: "btn-to-list btn-to-promos", "data-chain": r.chain.chain_id }, `🏷️ המבצעים ${inName(r.chain.name)}`));
     const at = updated.get(r.chain.chain_id);
     if (at && Date.now() - new Date(at) > STALE_MS) {
       li.append(el("p", { class: "result-updated stale" }, `⚠ מחירים ישנים: עודכנו לאחרונה ב-${formatDate(at)}`));
@@ -2437,12 +2611,14 @@ async function init() {
   setupCity();
   // "סל אוטומטי": נבנה ב-Supabase אחרי כל עדכון מחירים. אם לא נטען, קובץ גיבוי. אם גם הוא לא, הכפתור לא מופיע
   await refreshAutoBasket();
-  // המבצעים לא מעכבים את הגריד
-  loadPopular();
-  // סל אוטומטי ומבצעים נפרדים לכל עיר: החלפת עיר טוענת את אלה של העיר החדשה
+  setupPromos();
+  // סל אוטומטי ומבצעים נפרדים לכל עיר: החלפת עיר טוענת את אלה של העיר החדשה.
+  // המבצעים נטענים רק כשפותחים את המסך שלהם
   $("city").addEventListener("change", async () => {
+    $("promos-city").value = $("city").value;
+    if (!$("screen-promos").hidden) loadPromos();
+    else promoState = { city: null, loading: false, error: false, deals: [] };
     await refreshAutoBasket();
-    loadPopular();
   });
   basket.load(new Set(byBarcode.keys()), new Set(products.filter((p) => p.unit === "kg").map((p) => p.barcode)));
   renderCategories();
@@ -2465,7 +2641,10 @@ async function init() {
     $("search").focus();
   });
   $("products").addEventListener("click", handleClick);
-  $("popular").addEventListener("click", handleClick);
+  $("results").addEventListener("click", (event) => {
+    const btn = event.target.closest(".btn-to-promos");
+    if (btn) goPromos(btn.dataset.chain);
+  });
   $("basket").addEventListener("click", handleClick);
   document.querySelectorAll(".js-compare").forEach((btn) => btn.addEventListener("click", compare));
   $("btn-to-basket").addEventListener("click", goBasket);

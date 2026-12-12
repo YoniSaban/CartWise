@@ -792,56 +792,48 @@ button[aria-disabled="true"] { cursor: default; }
 .dialog > .btn-wide { margin-top: 16px; }
 .breakdown-list li:has(.breakdown-report) { flex-wrap: wrap; row-gap: 2px; }
 
-/* "במבצע עכשיו": שורה אחת בראש בניית סל, גוללת לצדדים */
-.popular { margin: 0 0 16px; }
-.popular[hidden] { display: none; }
-.popular-title { margin: 0 0 8px; font-size: 17px; }
-.popular-list {
+/* מסך המבצעים (מיילסטון 34): כפתור לכל רשת, סינון לפי קטגוריה, וגריד כמו בבניית סל */
+.btn-promos { flex: 1 1 auto; height: 48px; }
+/* שלושה כפתורים בשורה אחת גם בטלפון צר */
+.auto-row .btn-auto, .auto-row .btn-promos, .auto-row .btn-clear { padding: 0 8px; white-space: nowrap; }
+.promos-city { margin: 0 0 12px; }
+/* הרשתות והקטגוריות בשורה אחת שגוללת לצדדים, כדי שהמבצעים יופיעו כבר במסך הראשון */
+.promo-chains, .promo-cats { display: flex; gap: 8px; margin: 0 -8px; padding: 4px 8px 8px; overflow-x: auto; scroll-snap-type: x proximity; }
+.promo-chains > *, .promo-cats > * { flex-shrink: 0; scroll-snap-align: start; }
+.promo-chain {
   display: flex;
-  gap: 8px;
-  margin: 0 -8px;
-  padding: 4px 8px 8px;
-  list-style: none;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-}
-.popular-card {
-  flex: 0 0 128px;
-  scroll-snap-align: start;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--blue);
   background: var(--white);
-  border: 2px solid transparent;
+  border: 1.5px solid var(--field-border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
 }
-.popular-card.in-basket { border-color: var(--green); }
-.popular-add {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: 100%;
-  height: 100%;
-  padding: 8px;
-  background: var(--white);
-  border: 0;
-  color: var(--text);
-  text-align: right;
+.promo-chain[aria-pressed="true"] { border: 2.5px solid var(--blue); background: var(--sky); }
+.promo-chain-logo { display: block; width: auto; height: 22px; max-width: 72px; object-fit: contain; }
+.promo-chain-logo[hidden] { display: none; }
+.promo-chain-count {
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  color: var(--white);
+  background: var(--blue);
+  border-radius: 999px;
 }
-.popular-add img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.popular-add .add-badge { width: 32px; height: 32px; font-size: 20px; border-end-end-radius: 16px; }
-.popular-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-top: 4px;
-  font-size: 15px;
-  line-height: 1.35;
-  min-height: 4.05em;
-}
-.popular-deal { margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #C4320A; }
-.popular-chain { font-size: 14px; color: var(--text-muted); }
+.promos-store { margin: 0 0 4px; }
+.promo-chain { white-space: nowrap; }
+.promo-cats[hidden] { display: none; }
+.promo-deal { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.35; color: #C4320A; }
+.promo-tags { margin-top: 2px; }
+.promo-price, .promo-until { font-size: 14px; color: var(--text-muted); }
+#promos-status .link-btn { font-size: inherit; }
 
 /* "קניתי כאן": סופר את החיסכון במונה האישי */
 .bought { margin-top: 10px; }
@@ -1131,3 +1123,4 @@ button[aria-disabled="true"] { cursor: default; }
 main.credits { max-width: 960px; }
 .credits-table td[dir="ltr"] { text-align: right; }
 .credits-table td:nth-child(3) { min-width: 140px; }
+.to-promos { margin-top: 8px; }

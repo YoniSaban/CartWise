@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=51">
+  <link rel="stylesheet" href="css/style.css?v=52">
 </head>
 <body>
   <header class="topbar">
@@ -51,12 +51,9 @@
         </div>
       </div>
       <p class="subtitle">בחרו מוצרים וקבעו כמות לכל מוצר</p>
-      <section id="popular-section" class="popular" aria-labelledby="popular-title" hidden>
-        <h2 id="popular-title" class="popular-title">במבצע עכשיו</h2>
-        <ul id="popular" class="popular-list" aria-labelledby="popular-title"></ul>
-      </section>
       <div class="auto-row">
         <button id="btn-auto" type="button" class="btn-secondary btn-auto" hidden>🛒 סל אוטומטי</button>
+        <button id="btn-promos" type="button" class="btn-secondary btn-promos">🏷️ מבצעים</button>
         <button type="button" class="btn-clear js-clear" disabled>נקה סל</button>
       </div>
 
@@ -165,6 +162,27 @@
         <button id="btn-back" type="button" class="btn-secondary btn-wide">חזרה לבניית הסל</button>
       </div>
     </section>
+    <section id="screen-promos" class="screen" aria-labelledby="promos-title" hidden>
+      <div class="title-row">
+        <h1 id="promos-title" tabindex="-1">מבצעים</h1>
+        <button id="btn-promos-back" type="button" class="btn-secondary" aria-label="חזרה למסך הקודם">→ חזרה</button>
+      </div>
+      <p class="subtitle">כל המבצעים על מוצרי הקטלוג בסניף שבחרתם</p>
+      <div class="city promos-city">
+        <label for="promos-city">עיר</label>
+        <select id="promos-city"></select>
+      </div>
+      <div id="promos-chains" class="promo-chains" role="group" aria-label="בחירת רשת"></div>
+      <p id="promos-store" class="chain-store promos-store"></p>
+      <div id="promos-cats" class="promo-cats" role="group" aria-label="סינון לפי קטגוריה"></div>
+      <p id="promos-status" class="note" aria-live="polite"></p>
+      <ul id="promos-list" class="list products promo-grid" aria-labelledby="promos-title"></ul>
+
+      <div class="action-bar" role="group" aria-label="פעולות על הסל">
+        <button id="btn-promos-basket" type="button" class="btn-primary btn-to-basket">הסל שלי (0)</button>
+      </div>
+    </section>
+
     <section id="screen-list" class="screen" aria-labelledby="list-title" hidden>
       <div id="list-main">
         <div class="list-title-row">
@@ -264,6 +282,6 @@
 
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=113"></script>
+  <script type="module" src="js/app.js?v=114"></script>
 </body>
 </html>
