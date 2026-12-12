@@ -454,11 +454,26 @@ function setupPromos() {
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
-// שורה אחת שגוללת לצדדים (מיילסטון 34), כי הקטגוריות רבות, בסדר א'-ב'
+// בטלפון שורה אחת שגוללת לצדדים, ו"כל הקטגוריות" פותח את כולן ברשימה. במסך רחב כולן בכמה שורות. בסדר א'-ב'
 
 // סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים
 function categoryOrder() {
   return [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b, "he"));
+}
+
+function categoryButton(label, category, onSelect) {
+  const pressed = category === activeCategory;
+  const btn = el("button", { type: "button", class: "chip", "aria-pressed": String(pressed) }, label);
+  btn.addEventListener("click", () => onSelect(pressed));
+  return btn;
+}
+
+function selectCategory(category) {
+  activeCategory = category;
+  $("search").value = "";
+  $("search-clear").hidden = true;
+  renderCategories();
+  renderProducts();
 }
 
 function renderCategories() {
@@ -466,21 +481,28 @@ function renderCategories() {
   // הציור מחדש לא מחזיר את השורה להתחלה
   const scroll = row.scrollLeft;
   row.replaceChildren();
-  const categories = categoryOrder();
-  categories.forEach((category, i) => {
-    const pressed = category === activeCategory;
-    const btn = el("button", { type: "button", class: "chip", "aria-pressed": String(pressed) }, category);
-    btn.addEventListener("click", () => {
-      activeCategory = pressed ? null : category;
-      $("search").value = "";
-      $("search-clear").hidden = true;
-      renderCategories();
-      renderProducts();
+  categoryOrder().forEach((category, i) => {
+    row.append(categoryButton(category, category, (pressed) => {
+      selectCategory(pressed ? null : category);
       row.children[i].focus({ preventScroll: true });
-    });
-    row.append(btn);
+    }));
   });
   row.scrollLeft = scroll;
+}
+
+function openCategories() {
+  const categories = categoryOrder();
+  const pick = (category) => {
+    closeDialog("categories-dialog");
+    selectCategory(category);
+    // הקטגוריה שנבחרה נראית גם בשורה
+    const chip = category && $("categories").children[categories.indexOf(category)];
+    if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
+  };
+  const all = categoryButton("כל המוצרים", null, () => pick(null));
+  all.classList.add("chip-all");
+  $("categories-all").replaceChildren(all, ...categories.map((c) => categoryButton(c, c, (pressed) => pick(pressed ? null : c))));
+  openDialog("categories-dialog");
 }
 
 function renderBasket() {
@@ -2622,7 +2644,9 @@ async function setupAuth() {
   });
   $("btn-login-close").addEventListener("click", () => closeDialog("login-dialog"));
   $("btn-info-close").addEventListener("click", () => closeDialog("info-dialog"));
-  ["login-dialog", "info-dialog", "report-dialog", "requests-dialog", "mine-dialog"].forEach((id) => {
+  $("btn-all-categories").addEventListener("click", openCategories);
+  $("btn-categories-close").addEventListener("click", () => closeDialog("categories-dialog"));
+  ["login-dialog", "info-dialog", "report-dialog", "requests-dialog", "mine-dialog", "categories-dialog"].forEach((id) => {
     $(id).addEventListener("close", () => {
       if (id === "login-dialog") pendingAction = null;
       if (dialogOpener && document.contains(dialogOpener) && !dialogOpener.closest("[hidden]")) dialogOpener.focus();

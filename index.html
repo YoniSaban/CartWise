@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=57">
+  <link rel="stylesheet" href="css/style.css?v=58">
 </head>
 <body>
   <header class="topbar">
@@ -82,6 +82,7 @@
           <button id="search-clear" type="button" class="search-clear" aria-label="נקה חיפוש" hidden>✕</button>
         </div>
       </div>
+      <button id="btn-all-categories" type="button" class="chip btn-all-categories" aria-haspopup="dialog">☰ כל הקטגוריות</button>
       <div id="categories" class="categories categories-row"></div>
       </div>
 
@@ -291,8 +292,14 @@
     <button id="btn-info-close" type="button" class="btn-primary">הבנתי</button>
   </dialog>
 
+  <dialog id="categories-dialog" class="dialog dialog-tall" aria-labelledby="categories-title">
+    <h2 id="categories-title">כל הקטגוריות</h2>
+    <div id="categories-all" class="categories-grid"></div>
+    <button id="btn-categories-close" type="button" class="btn-secondary btn-wide">סגירה</button>
+  </dialog>
+
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=145"></script>
+  <script type="module" src="js/app.js?v=146"></script>
 </body>
 </html>

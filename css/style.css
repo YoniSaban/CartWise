@@ -145,6 +145,16 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-row { margin: 0 -8px; padding: 0 8px 4px; overflow-x: auto; scroll-snap-type: x proximity; }
 .categories-row .chip { scroll-snap-align: start; }
 
+/* טלפון: כפתור שפותח את כל הקטגוריות ברשימה. מסך רחב: כל הכפתורים בכמה שורות, בלי הכפתור */
+.btn-all-categories { justify-self: start; padding: 0 16px; }
+.categories-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.categories-grid .chip { padding: 4px 8px; white-space: normal; }
+.categories-grid .chip-all { grid-column: 1 / -1; }
+@media (min-width: 600px) {
+  .btn-all-categories { display: none; }
+  .categories-row { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
+}
+
 .chip {
   flex-shrink: 0;
   min-height: 48px;
