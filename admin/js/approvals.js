@@ -6,7 +6,7 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=5";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=3";
-import { buildToAdd } from "./toadd.js?v=10";
+import { buildToAdd } from "./toadd.js?v=11";
 import { buildBulkSuggestions } from "./bulk.js?v=2";
 
 const GROUPS = {

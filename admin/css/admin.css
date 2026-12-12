@@ -530,3 +530,5 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 
 /* כמו בפיילוט: מוצר בשורה, תמונות ברוחב מלא. בטלפון זו מתחת לזו */
 @media (max-width: 767px) { .adm-acard--review .adm-cmp { grid-template-columns: minmax(0, 1fr); } }
+/* הגלילה מתוקנת בקוד כשכרטיס יורד לתחתית (moveToEnd) */
+.adm-acards--grid { overflow-anchor: none; }

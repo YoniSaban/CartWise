@@ -89,6 +89,16 @@ function stateTag(item) {
   return h("span", { class: "adm-tag adm-tag--warning" }, "מחכה לתמונה");
 }
 
+// כרטיס שטופל יורד לסוף הרשימה, והבא בתור נשאר באותו מקום על המסך (בלי לגלול)
+function moveToEnd(card) {
+  const list = card.parentElement;
+  const next = card.nextElementSibling;
+  if (!list || !next) return;
+  const top = card.getBoundingClientRect().top;
+  list.append(card);
+  window.scrollBy(0, next.getBoundingClientRect().top - top);
+}
+
 // ציון ההתאמה האוטומטי הוא מסנן בלבד. ההחלטה תמיד של יוני
 function scoreTag(item) {
   if (item.img_score == null) return null;
@@ -142,6 +152,7 @@ function toAddCard(item, onChange) {
         toast(`${title}: ייווצר מחדש בריצה הבאה של הגרפיקאי.`);
       }
       tagBox.replaceChildren(stateTag(item));
+      moveToEnd(card);
       onChange();
     } catch (e) {
       msg.className = "adm-toadd__msg adm-error";
@@ -214,6 +225,7 @@ function toAddCard(item, onChange) {
       msg.textContent = "";
       toast(`התמונה של ${title} הועלתה. המוצר מוכן להוספה.`);
       showImage();
+      moveToEnd(card);
       onChange();
     } catch (e) {
       msg.className = "adm-toadd__msg adm-error";
