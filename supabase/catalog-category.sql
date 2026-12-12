@@ -56,6 +56,8 @@ begin
     new.category := 'היגיינה אישית';
   elsif new.name ~ 'טבעוני|(^|\s)טופו(\s|$)|משקה (שיבולת|שקדים|אורז|קוקוס)|מעדן סויה|ממרח .*צמחי' then
     new.category := 'טבעוני';
+  elsif new.name ~ '^\s*דגני בוקר' then
+    new.category := 'דגנים';
   elsif new.name ~ '(^|\s)ממרח חמאה(\s|$)' then
     new.category := 'ביצים, חלב ומוצריו';
   elsif new.name ~ '(^|\s)ממרח(\s|$)' then
