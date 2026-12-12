@@ -106,13 +106,17 @@ function toAddCard(item, onChange) {
 
   // השוואה: תמונת הרשת מול התמונה שנוצרה (מיילסטון 33)
   const genImg = h("img", { alt: `התמונה שנוצרה: ${title}`, class: "adm-cmp__img" });
+  const genLink = h("a", { target: "_blank", rel: "noopener noreferrer", title: "פתיחה בגודל מלא" }, genImg);
   const compare = h(
     "div",
-    { class: "adm-cmp", hidden: !(needsReview(item) && item.ref_image_url) },
+    { class: "adm-cmp", hidden: !needsReview(item) },
     h("figure", { class: "adm-cmp__fig" },
-      item.ref_image_url ? h("img", { src: item.ref_image_url, alt: `תמונת הרשת: ${title}`, class: "adm-cmp__img", referrerpolicy: "no-referrer" }) : null,
+      item.ref_image_url
+        ? h("a", { href: item.ref_image_url, target: "_blank", rel: "noopener noreferrer", title: "פתיחה בגודל מלא" },
+            h("img", { src: item.ref_image_url, alt: `תמונת הרשת: ${title}`, class: "adm-cmp__img", referrerpolicy: "no-referrer" }))
+        : h("p", { class: "adm-muted" }, "לא נמצאה תמונת רשת"),
       h("figcaption", {}, `תמונת הרשת (${REF_SOURCE[item.ref_source] || "מהרשת"})`)),
-    h("figure", { class: "adm-cmp__fig" }, genImg, h("figcaption", {}, "התמונה שנוצרה")),
+    h("figure", { class: "adm-cmp__fig" }, genLink, h("figcaption", {}, "התמונה שנוצרה")),
   );
   const diffs = Array.isArray(item.img_diffs) && item.img_diffs.length
     ? h("ul", { class: "adm-cmp__diffs" }, item.img_diffs.slice(0, 6).map((d) => h("li", {}, String(d))))
@@ -128,11 +132,13 @@ function toAddCard(item, onChange) {
         item.img_status = "approved";
         compare.hidden = true;
         reviewBox.hidden = true;
+        card.classList.remove("adm-acard--review");
         toast(`${title}: התמונה אושרה. המוצר מוכן להוספה.`);
       } else {
         item.img_status = "regen";
         compare.hidden = true;
         reviewBox.hidden = true;
+        card.classList.remove("adm-acard--review");
         toast(`${title}: ייווצר מחדש בריצה הבאה של הגרפיקאי.`);
       }
       tagBox.replaceChildren(stateTag(item));
@@ -152,15 +158,20 @@ function toAddCard(item, onChange) {
   });
 
   const showImage = async () => {
+    let url = null;
     try {
-      const url = await signedImageUrl(item.barcode);
-      if (url) {
-        imgBox.replaceChildren(h("img", { src: url, alt: `התמונה: ${title}`, width: 64, height: 64 }));
-        genImg.src = url;
-      }
+      url = await signedImageUrl(item.barcode);
     } catch {
-      // בלי תמונה: נשאר האייקון
+      url = null;
     }
+    if (!url) {
+      // בכרטיס השוואה הממוזערת מוסתרת, ולכן מראים הודעה במקום ריבוע ריק
+      if (genLink.isConnected) genLink.replaceWith(h("p", { class: "adm-muted" }, "לא הצלחתי לטעון את התמונה שנוצרה. רענן את הדף."));
+      return;
+    }
+    imgBox.replaceChildren(h("img", { src: url, alt: `התמונה: ${title}`, width: 64, height: 64 }));
+    genImg.src = url;
+    genLink.href = url;
   };
   // הרבה כרטיסים: כתובת התמונה נטענת רק כשהכרטיס מתקרב למסך
   const lazy = new IntersectionObserver((entries, obs) => {
@@ -169,8 +180,6 @@ function toAddCard(item, onChange) {
       showImage();
     }
   }, { rootMargin: "400px" });
-  if (item.has_image) lazy.observe(imgBox);
-
   uploadBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files?.[0];
@@ -198,6 +207,8 @@ function toAddCard(item, onChange) {
       item.img_source = "upload";
       item.img_status = "approved";
       compare.hidden = true;
+      reviewBox.hidden = true;
+      card.classList.remove("adm-acard--review");
       tagBox.replaceChildren(stateTag(item));
       uploadBtn.textContent = "החלף תמונה";
       msg.textContent = "";
@@ -213,26 +224,29 @@ function toAddCard(item, onChange) {
     }
   });
 
-  return h(
+  const card = h(
     "li",
-    { class: "adm-acard adm-acard--toadd" },
+    { class: `adm-acard adm-acard--toadd${needsReview(item) ? " adm-acard--review" : ""}` },
     imgBox,
     h(
       "div",
       { class: "adm-acard__body" },
       h("p", { class: "adm-acard__title" }, title),
+      compare,
+      reviewBox,
       item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,
       h("p", { class: "adm-acard__line" }, categoryPicker({ id: item.id, current: item.category })),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
       tagBox,
       scoreTag(item) ? h("p", { class: "adm-acard__line" }, scoreTag(item)) : null,
-      compare,
       diffs && needsReview(item) ? h("div", {}, h("p", { class: "adm-acard__line" }, "הבדלים שנמצאו מול תמונת הרשת:"), diffs) : null,
       refBox(item, title),
       msg,
     ),
-    h("div", { class: "adm-acard__actions" }, reviewBox, h("div", { class: "adm-toadd__actions" }, uploadBtn, fileInput)),
+    h("div", { class: "adm-acard__actions" }, h("div", { class: "adm-toadd__actions" }, uploadBtn, fileInput)),
   );
+  if (item.has_image) lazy.observe(card);
+  return card;
 }
 
 // הרשימה. כשמוצר אחד או יותר מחכה לתמונה: "העתק פרומפט אחד לכולם" ו"הורדת קובץ הפרומפטים" (מיילסטון 27)
