@@ -54,6 +54,8 @@ as $$
 begin
   if new.name ~ 'שמפו|גילוח|די?אודורא?נט|סבון (גוף|רחצה|ידיים)|אל[ -]?סבון|תחליב (רחצה|גוף)|מרכך (שיער|לשיער)' and new.name !~ 'שטיח|רכב|כלב|חתול|ריפוד' then
     new.category := 'היגיינה אישית';
+  elsif new.name ~ '(^|\s)ממרח חמאה(\s|$)' then
+    new.category := 'ביצים, חלב ומוצריו';
   elsif new.name ~ '(^|\s)ממרח(\s|$)' then
     new.category := 'ממרחים';
   elsif new.name ~ '(^|\s)ה?בירה(\s|$)' then
