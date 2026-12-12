@@ -620,7 +620,12 @@ function handlePopState(event) {
     $("subs-title").focus();
   } else if (screen === "screen-results" && lastItems.length) {
     // חזרה מהמבצעים אחרי שהסל השתנה: משווים מחדש, כדי שהסכום לא יהיה של הסל הקודם
-    if (JSON.stringify(basket.items()) !== JSON.stringify(lastItems) && basket.items().length) compare();
+    // הסל התרוקן: אין מה להשוות, חוזרים לבניית הסל
+    if (!basket.items().length) {
+      showScreen("screen-build", "none");
+      render();
+      $("build-title").focus({ preventScroll: true });
+    } else if (JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) compare();
     else showResults("none");
   } else if (screen === "screen-list" && shoppingList.get()) {
     showScreen("screen-list", "none");
