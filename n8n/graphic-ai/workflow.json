@@ -6,7 +6,7 @@
   "nodes": [
    {
     "id": "n1",
-    "name": "כל שעה",
+    "name": "כל 20 דקות",
     "type": "n8n-nodes-base.scheduleTrigger",
     "typeVersion": 1.2,
     "position": [
@@ -18,7 +18,7 @@
       "interval": [
        {
         "field": "cronExpression",
-        "expression": "30 * * * *"
+        "expression": "10,30,50 * * * *"
        }
       ]
      }
@@ -304,7 +304,7 @@
    }
   ],
   "connections": {
-   "כל שעה": {
+   "כל 20 דקות": {
     "main": [
      [
       {
@@ -418,7 +418,8 @@
   "settings": {
    "executionOrder": "v1",
    "timezone": "Asia/Jerusalem",
-   "binaryMode": "separate"
+   "binaryMode": "separate",
+   "executionTimeout": 1140
   }
  }
 ]

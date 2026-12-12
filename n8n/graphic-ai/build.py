@@ -16,7 +16,7 @@ def node(i, name, typ, ver, x, params, cred=None, on_error=None):
 rpc = lambda fn: {'method': 'POST', 'url': f'{SB}/rest/v1/rpc/{fn}', 'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'supabaseApi',
                   'sendBody': True, 'specifyBody': 'json', 'jsonBody': '={}', 'options': {'timeout': 30000}}
 nodes = [
-  node(1, 'כל שעה', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '30 * * * *'}]}}),
+  node(1, 'כל 20 דקות', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '10,30,50 * * * *'}]}}),
   node(2, 'הפעלה ידנית', 'n8n-nodes-base.manualTrigger', 1, 0, {}),
   node(3, 'מה ליצור', 'n8n-nodes-base.httpRequest', 4.2, 220, rpc('graphic_ai_pending'), CRED['supabase']),
   node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref.js')}),
@@ -45,9 +45,9 @@ link = lambda a, b: {a: {'main': [[{'node': b, 'type': 'main', 'index': 0}]]}}
 order = ['מה ליצור', 'ייחוס', 'OpenAI', 'המרה', 'העלאה', 'בדיקת התאמה', 'סיכום', 'שמירת ייחוס', 'שמירת תוצאות']
 # בדיקת ההתאמה: Gemini מגביל קצב (429), לכן קריאה כל 7 שניות וניסיון חוזר
 nodes[7].update({'retryOnFail': True, 'maxTries': 4, 'waitBetweenTries': 5000})
-conn = {'כל שעה': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}, 'הפעלה ידנית': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}}
+conn = {'כל 20 דקות': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}, 'הפעלה ידנית': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}}
 for a, b in zip(order, order[1:]): conn.update(link(a, b))
 wf = {'id': 'CartWiseGraphicAI', 'name': 'הגרפיקאי: תמונות', 'active': False, 'nodes': nodes, 'connections': conn,
-      'settings': {'executionOrder': 'v1', 'timezone': 'Asia/Jerusalem', 'binaryMode': 'separate'}}
+      'settings': {'executionOrder': 'v1', 'timezone': 'Asia/Jerusalem', 'binaryMode': 'separate', 'executionTimeout': 1140}}
 (D / 'workflow.json').write_text(json.dumps([wf], ensure_ascii=False, indent=1), encoding='utf-8')
 print('nodes', len(nodes))
