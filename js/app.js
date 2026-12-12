@@ -251,7 +251,10 @@ async function loadPromos() {
     await matchesReady;
     const codes = [...new Set(products.flatMap((p) => cityChains.map((c) => codeIn(c, p))))];
     const ids = cityChains.map((c) => c.chain_id);
-    const [rows, updates, promos] = await Promise.all([fetchPrices(codes, ids), fetchChainUpdates(ids), fetchPromos(codes, ids)]);
+    // קודם המבצעים, ואז מחירים רק לקודים שיש עליהם מבצע. כך הבקשה קטנה גם כשהקטלוג גדל
+    const [promos, updates] = await Promise.all([fetchPromos(codes, ids), fetchChainUpdates(ids)]);
+    const promoCodes = [...new Set([...promos.keys()].map((k) => k.slice(k.indexOf(":") + 1)))];
+    const rows = await fetchPrices(promoCodes, ids);
     // מוצר שהרשת הפסיקה למכור לא מוצג במבצע, כמו בהשוואה
     const shelf = new Map(splitUnavailable(rows, updates).fresh.map((r) => [`${r.chain_id}:${r.item_code}`, r]));
     for (const p of products) {
@@ -350,7 +353,7 @@ function promoCard(deal) {
     info.lastChild.append(el("span", { class: "tag tag-club" }, "למועדון"));
   }
   info.append(el("span", { class: "promo-price" }, `מחיר מדף ${formatPrice(deal.shelf)}${per}`));
-  if (!deal.kg && Number(deal.promo.min_qty) > 1) info.append(el("span", { class: "promo-price" }, `${formatPrice(Math.round(deal.unit))} ליחידה במבצע`));
+  if (!deal.kg && deal.promo.kind !== "unit" && Number(deal.promo.min_qty) > 1) info.append(el("span", { class: "promo-price" }, `${formatPrice(Math.round(deal.unit))} ליחידה במבצע`));
   const until = deal.promo.ends_at ? shortDate(deal.promo.ends_at) : "";
   if (until) info.append(el("span", { class: "promo-until" }, `עד ${until}`));
   li.append(btn, info);
