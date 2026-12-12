@@ -2643,7 +2643,7 @@ async function init() {
   try {
     [products, allChains] = await Promise.all([
       loadJson("data/products.json?v=72"),
-      loadJson("data/chains.json?v=16"),
+      loadJson("data/chains.json?v=17"),
     ]);
   } catch {
     $("products-status").textContent = "לא הצלחנו לטעון את רשימת המוצרים. נסו לרענן את הדף.";

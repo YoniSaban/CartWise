@@ -77,7 +77,7 @@
     "chain_id": "stop_market",
     "name": "סטופ מרקט",
     "store_id": "002",
-    "store_name": "קניון ארנה",
+    "store_name": "קניון ארנה, השונית 2",
     "city": "הרצליה",
     "chain_code": "7290639000004",
     "logo": "assets/chains/stop_market.png"
@@ -126,7 +126,7 @@
     "chain_id": "yohananof",
     "name": "יוחננוף",
     "store_id": "032",
-    "store_name": "בן צבי",
+    "store_name": "דרך בן צבי 112",
     "city": "תל אביב",
     "chain_code": "7290803800003",
     "logo": "assets/chains/yohananof.png"
