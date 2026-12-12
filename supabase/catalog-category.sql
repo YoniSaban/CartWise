@@ -45,7 +45,7 @@ $$;
 revoke execute on function public.admin_categories() from public, anon;
 grant execute on function public.admin_categories() to authenticated;
 
--- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", "בירה" ל"בירה", תה בשקיקים ואבקות קפה ל"קפה ותה", מוצרים מוקפאים ל"קפואים", ומוצרי טיפוח ל"היגיינה אישית" (אפשר לשנות אחר כך בדשבורד).
+-- ברירת מחדל לפי מילה בשם: "ממרח", ריבה וקונפיטורה נכנסים ל"ממרחים", "בירה" ל"בירה", תה בשקיקים ואבקות קפה ל"קפה ותה", מוצרים מוקפאים ל"קפואים", ומוצרי טיפוח ל"היגיינה אישית" (אפשר לשנות אחר כך בדשבורד).
 create or replace function public._suggestion_default_category()
 returns trigger
 language plpgsql
@@ -64,7 +64,7 @@ begin
     new.category := 'דגנים';
   elsif new.name ~ '(^|\s)ממרח חמאה(\s|$)' then
     new.category := 'ביצים, חלב ומוצריו';
-  elsif new.name ~ '(^|\s)ממרח(\s|$)' then
+  elsif new.name ~ '(^|\s)(ממרח|קונפיטורה|קונפיטורת|ריבה|ריבת)(\s|$)' then
     new.category := 'ממרחים';
   elsif new.name ~ '(^|\s)ה?בירה(\s|$)' then
     new.category := 'בירה';
