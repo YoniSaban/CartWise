@@ -1,6 +1,6 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
-import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
+import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=20";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=21";
 import { findSubstitutes } from "./substitutes.js?v=17";
 import * as auth from "./auth.js?v=1";

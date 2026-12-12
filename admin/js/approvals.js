@@ -6,8 +6,8 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=5";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=3";
-import { buildToAdd } from "./toadd.js?v=7";
-import { categoryPicker } from "./category-picker.js?v=1";
+import { buildToAdd } from "./toadd.js?v=8";
+import { buildBulkSuggestions } from "./bulk.js?v=1";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },
@@ -86,24 +86,6 @@ function requestCard(r, targets, onDone) {
     lines: [`${num(r.votes)} קולות · נשלחה ${whenIL(r.created_at)}`, r.duplicate_name ? `אולי כפולה של: ${r.duplicate_name}` : null],
     advice: adviceLine(r.advice, r.reason),
     actions: decisionButtons({ kind: "request", id: r.id, label: r.name, onDone, targets, defaultTarget: r.duplicate_of, size: "lg" }),
-  });
-}
-
-function suggestionCard(cat, s, onDone) {
-  const title = `${s.name}${s.size ? ` ${s.size}` : ""}`;
-  const range = s.price_min != null ? (Number(s.price_min) === Number(s.price_max) ? money(s.price_min) : `${money(s.price_min)} עד ${money(s.price_max)}`) : null;
-  return card({
-    image: cat.image(cat.product(null, s.barcode)),
-    title,
-    lines: [
-      s.manufacturer || null,
-      categoryPicker({ id: s.id, current: s.category }),
-      s.source === "request" ? `מקור: בקשת קהילה (${num(s.votes)} קולות)` : "מקור: פופולרי בסניפים",
-      [s.branches != null ? `נמכר ב-${num(s.branches)} סניפים` : null, range].filter(Boolean).join(" · "),
-      h("span", {}, "ברקוד ", h("bdi", { dir: "ltr" }, s.barcode)),
-    ],
-    advice: adviceLine(null, s.reason, "נימוק הסוכן"),
-    actions: decisionButtons({ kind: "suggestion", id: s.id, label: title, onDone, size: "lg" }),
   });
 }
 
@@ -297,17 +279,16 @@ export async function render(target, { setSub, sub = "" }) {
     list.append(li);
   };
 
-  for (const item of kind === "to_add" ? [] : data.items) {
+  for (const item of kind === "to_add" || kind === "suggestions" ? [] : data.items) {
     if (kind === "reports") add((onDone) => reportCard(cat, item, onDone));
     else if (kind === "requests") add((onDone) => requestCard(item, data.targets || [], onDone));
-    else if (kind === "suggestions") add((onDone) => suggestionCard(cat, item, onDone));
     else if (kind === "matches") add((onDone) => matchCard(cat, item, onDone));
     else if (kind === "recalls") add((onDone) => recallCard(cat, item, onDone));
   }
 
-  const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "הצעה שאושרה עוברת ל\"להוספה\": שם מכינים לה תמונה. את ההוספה לאתר עושים בשיחה עם Claude.") : null;
+  const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "מבטלים את הסימון ממה שלא מתאים ולוחצים אישור. מה שאושר עובר ל\"להוספה\", ושם נוצרת לו תמונה.") : null;
 
-  const body = kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? list : empty();
+  const body = kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? (kind === "suggestions" ? buildBulkSuggestions(data.items) : list) : empty();
   root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
   if (active) root.append(activeRecalls(cat, active.items, active.failed));
   target.append(root);

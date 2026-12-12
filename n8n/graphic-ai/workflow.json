@@ -18,7 +18,7 @@
       "interval": [
        {
         "field": "cronExpression",
-        "expression": "30 9 * * *"
+        "expression": "30 * * * *"
        }
       ]
      }
@@ -122,7 +122,13 @@
       ]
      },
      "options": {
-      "timeout": 280000
+      "timeout": 280000,
+      "batching": {
+       "batch": {
+        "batchSize": 2,
+        "batchInterval": 30000
+       }
+      }
      }
     },
     "credentials": {
@@ -206,7 +212,13 @@
      "specifyBody": "json",
      "jsonBody": "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}",
      "options": {
-      "timeout": 90000
+      "timeout": 90000,
+      "batching": {
+       "batch": {
+        "batchSize": 3,
+        "batchInterval": 5000
+       }
+      }
      }
     },
     "credentials": {

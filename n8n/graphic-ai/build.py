@@ -16,7 +16,7 @@ def node(i, name, typ, ver, x, params, cred=None, on_error=None):
 rpc = lambda fn: {'method': 'POST', 'url': f'{SB}/rest/v1/rpc/{fn}', 'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'supabaseApi',
                   'sendBody': True, 'specifyBody': 'json', 'jsonBody': '={}', 'options': {'timeout': 30000}}
 nodes = [
-  node(1, 'כל יום', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '30 9 * * *'}]}}),
+  node(1, 'כל יום', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '30 * * * *'}]}}),
   node(2, 'הפעלה ידנית', 'n8n-nodes-base.manualTrigger', 1, 0, {}),
   node(3, 'מה ליצור', 'n8n-nodes-base.httpRequest', 4.2, 220, rpc('graphic_ai_pending'), CRED['supabase']),
   node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref.js')}),
@@ -26,7 +26,7 @@ nodes = [
         {'name': 'model', 'value': 'gpt-image-2'}, {'name': 'prompt', 'value': '={{ $json.prompt }}'}, {'name': 'size', 'value': '1024x1024'},
         {'name': 'quality', 'value': 'medium'}, {'name': 'output_format', 'value': 'jpeg'},
         {'parameterType': 'formBinaryData', 'name': 'image[]', 'inputDataFieldName': 'data'}]},
-      'options': {'timeout': 280000}}, CRED['openai'], 'continueRegularOutput'),
+      'options': {'timeout': 280000, 'batching': {'batch': {'batchSize': 2, 'batchInterval': 30000}}}}, CRED['openai'], 'continueRegularOutput'),
   node(6, 'המרה', 'n8n-nodes-base.code', 2, 880, {'jsCode': code('convert.js')}),
   node(7, 'העלאה', 'n8n-nodes-base.httpRequest', 4.2, 1100, {
       'method': 'POST', 'url': f"={SB}/storage/v1/object/catalog-images/{{{{ $json.barcode }}}}.jpg",
@@ -36,7 +36,7 @@ nodes = [
   node(8, 'בדיקת התאמה', 'n8n-nodes-base.httpRequest', 4.2, 1320, {
       'method': 'POST', 'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
       'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'googlePalmApi', 'sendBody': True, 'specifyBody': 'json',
-      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 90000}}, CRED['gemini'], 'continueRegularOutput'),
+      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 90000, 'batching': {'batch': {'batchSize': 3, 'batchInterval': 5000}}}}, CRED['gemini'], 'continueRegularOutput'),
   node(9, 'סיכום', 'n8n-nodes-base.code', 2, 1540, {'jsCode': code('summary.js')}),
   node(10, 'שמירת ייחוס', 'n8n-nodes-base.httpRequest', 4.2, 1760, {**rpc('graphic_refs'), 'jsonBody': '={{ JSON.stringify({ p: $json.refs }) }}'}, CRED['supabase'], 'continueRegularOutput'),
   node(11, 'שמירת תוצאות', 'n8n-nodes-base.httpRequest', 4.2, 1980, {**rpc('graphic_ai_saved'), 'jsonBody': "={{ JSON.stringify({ p: $('סיכום').first().json.saved }) }}"}, CRED['supabase']),

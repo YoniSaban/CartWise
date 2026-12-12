@@ -2,13 +2,14 @@
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
-import { toast, errorText } from "./actions.js?v=3";
+import { toast, errorText, reloadScreen } from "./actions.js?v=3";
 import { categoryPicker } from "./category-picker.js?v=1";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIN_SIDE = 1024;
+const GOOD_SCORE = 90;
 
 function downloadBlob(blob, fileName) {
   const url = URL.createObjectURL(blob);
@@ -161,7 +162,14 @@ function toAddCard(item, onChange) {
       // בלי תמונה: נשאר האייקון
     }
   };
-  if (item.has_image) showImage();
+  // הרבה כרטיסים: כתובת התמונה נטענת רק כשהכרטיס מתקרב למסך
+  const lazy = new IntersectionObserver((entries, obs) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      obs.disconnect();
+      showImage();
+    }
+  }, { rootMargin: "400px" });
+  if (item.has_image) lazy.observe(imgBox);
 
   uploadBtn.addEventListener("click", () => fileInput.click());
   fileInput.addEventListener("change", async () => {
@@ -281,12 +289,33 @@ export function buildToAdd(items) {
     downloadBlob(new Blob([makeZip(files)], { type: "application/zip" }), `refs-catalog-${day}.zip`);
     toast(failed.length ? `ירדו ${files.length} תמונות. לא ירדו: ${failed.join(", ")}.` : `ירדו ${files.length} תמונות ייחוס. העלה את ה-ZIP ל-ChatGPT יחד עם הפרומפט.`, { error: false });
   });
-  const ul = h("ul", { class: "adm-acards" }, items.map((i) => toAddCard(i, refreshAll)));
+  // התמונות שמחכות לאישור קודם, מהציון הנמוך לגבוה: החשודות בראש
+  const rank = (i) => (needsReview(i) ? Number(i.img_score ?? 0) : 1000);
+  items.sort((a, b) => rank(a) - rank(b));
+  const good = items.filter((i) => needsReview(i) && Number(i.img_score) >= GOOD_SCORE);
+  const goodBtn = good.length ? h("button", { type: "button", class: "cw-btn cw-btn--confirm" }, `אשר את כל התמונות עם ציון ${GOOD_SCORE} ומעלה (${good.length})`) : null;
+  goodBtn?.addEventListener("click", async () => {
+    if (!window.confirm(`לאשר ${good.length} תמונות בלי לעבור עליהן אחת אחת?`)) return;
+    goodBtn.disabled = true;
+    let failed = 0;
+    for (const [n, item] of good.entries()) {
+      goodBtn.textContent = `מאשר… ${n + 1} מתוך ${good.length}`;
+      try {
+        await rpc("admin_image_decide", { p_id: item.id, p_decision: "approve" });
+      } catch {
+        failed++;
+      }
+    }
+    toast(failed ? `אושרו ${good.length - failed}, נכשלו ${failed}.` : `אושרו ${good.length} תמונות.`, { error: failed > 0 });
+    reloadScreen();
+  });
+  const ul = h("ul", { class: "adm-acards adm-acards--grid" }, items.map((i) => toAddCard(i, refreshAll)));
   refreshAll();
   return h(
     "div",
     {},
     h("p", { class: "adm-muted adm-section__sub" }, "התמונות נוצרות אוטומטית. מאשרים כל תמונה אחרי שמשווים אותה לתמונת הרשת, או מבקשים \"צור מחדש\", או מעלים תמונה משלך. כשהכול \"מוכן\", כותבים ל-Claude: \"תוסיף את המוצרים המאושרים\"."),
+    goodBtn,
     bar,
     ul,
   );

@@ -201,6 +201,9 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   overflow: hidden;
+  /* קטלוג של אלף מוצרים: הדפדפן מצייר רק את הכרטיסים שקרובים למסך */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
 }
 
 .product-card.in-basket { border-color: var(--green); }

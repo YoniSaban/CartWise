@@ -25,7 +25,7 @@ as $$
     ('price_change_pct',    'שינוי מחיר שמקפיץ התראה',                '%',      10,          1,           50,           2),
     ('branch_late_hour',    'השעה שאחריה סניף שלא עודכן נחשב באיחור', 'שעה',    18,          9,           23,           3),
     ('report_valid_days',   'תוקף מחיר מדווח באתר',                   'ימים',   3,           1,           14,           4),
-    ('catalog_max_pending', 'מקסימום הצעות קטלוג ממתינות',            'הצעות',  100,         1,           100,          5);
+    ('catalog_max_pending', 'מקסימום הצעות קטלוג ממתינות',            'הצעות',  300,         1,           500,          5);
 $$;
 
 revoke all on function public._settings_defaults() from public, anon, authenticated;
@@ -659,7 +659,7 @@ as $$
     where (i.branches >= 9 or i.ta >= 6)
       and i.item_code not in (select code from excluded)
     order by i.branches desc, (i.price_max - i.price_min) / i.price_min desc, i.item_code
-    limit 250
+    limit 1000
   ),
   reqs as (
     select q.id, q.name,

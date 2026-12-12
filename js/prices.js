@@ -1,19 +1,40 @@
 // קריאת מחירים מ-Supabase דרך ה-REST API, עם המפתח הציבורי (קריאה בלבד)
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "./config.js?v=11";
 
+// קטלוג גדול: הקודים נשלחים במנות (כדי שהכתובת לא תהיה ארוכה מדי), והתוצאות נקראות בדפים של 1,000 (התקרה של Supabase)
+const CHUNK = 100;
+const PAGE = 1000;
+
+async function fetchByCodes(table, select, codes, chainIds, order) {
+  const chunks = [];
+  for (let i = 0; i < codes.length; i += CHUNK) chunks.push(codes.slice(i, i + CHUNK));
+  const results = await Promise.all(chunks.map(async (chunk) => {
+    const all = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const params = new URLSearchParams({
+        select,
+        item_code: `in.(${chunk.join(",")})`,
+        chain_id: `in.(${chainIds.join(",")})`,
+        order,
+        limit: String(PAGE),
+        offset: String(offset),
+      });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, {
+        headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+      });
+      if (!res.ok) throw new Error(`Supabase ${res.status}`);
+      const rows = await res.json();
+      all.push(...rows);
+      if (rows.length < PAGE) return all;
+    }
+  }));
+  return results.flat();
+}
+
 // מחזיר את כל השורות של ברקודי הסל, בכל הרשתות: [{ chain_id, item_code, price, price_per_kg, loaded_at }]
 export async function fetchPrices(barcodes, chainIds) {
   if (!barcodes.length) return [];
-  const params = new URLSearchParams({
-    select: "chain_id,item_code,price,price_per_kg,loaded_at",
-    item_code: `in.(${barcodes.join(",")})`,
-    chain_id: `in.(${chainIds.join(",")})`,
-  });
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/chain_items?${params}`, {
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
-  });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
-  return res.json();
+  return fetchByCodes("chain_items", "chain_id,item_code,price,price_per_kg,loaded_at", barcodes, chainIds, "chain_id,item_code");
 }
 
 // העדכון האחרון של כל רשת: השורה החדשה ביותר שלה. בקשה קטנה לכל רשת, במקביל. מחזיר Map chain_id -> loaded_at
@@ -43,17 +64,9 @@ export async function fetchAutoBasket(city) {
 // מחזיר Map "chain_id:item_code" -> [מבצע]
 export async function fetchPromos(codes, chainIds) {
   if (!codes.length) return new Map();
-  const params = new URLSearchParams({
-    select: "chain_id,item_code,promo_id,description,kind,min_qty,bundle_price,discount_rate,max_qty,club_only,ends_at",
-    item_code: `in.(${codes.join(",")})`,
-    chain_id: `in.(${chainIds.join(",")})`,
-  });
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/chain_promos?${params}`, {
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
-  });
-  if (!res.ok) throw new Error(`Supabase ${res.status}`);
+  const rows = await fetchByCodes("chain_promos", "chain_id,item_code,promo_id,description,kind,min_qty,bundle_price,discount_rate,max_qty,club_only,ends_at", codes, chainIds, "chain_id,item_code,promo_id");
   const promos = new Map();
-  for (const p of await res.json()) {
+  for (const p of rows) {
     const key = `${p.chain_id}:${p.item_code}`;
     if (!promos.has(key)) promos.set(key, []);
     promos.get(key).push(p);

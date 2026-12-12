@@ -5056,7 +5056,13 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.gemini) }}",
         "options": {
-          "timeout": 240000
+          "timeout": 240000,
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 10000
+            }
+          }
         }
       },
       "id": "3a7023b7-0ed3-4f45-9bf8-e2f802f56abc",

@@ -53,7 +53,7 @@ as $$
            or (coalesce(c.img_source, '') <> 'upload' and not exists (
                  select 1 from storage.objects o where o.bucket_id = 'catalog-images' and o.name = c.barcode || '.jpg')))
     order by c.decided_at nulls last, c.id
-    limit 500
+    limit 30
   ) s;
 $$;
 revoke execute on function public.graphic_ai_pending() from public, anon, authenticated;
@@ -148,7 +148,7 @@ begin
       on o.bucket_id = 'catalog-images' and o.name = s.barcode || '.jpg'
     where s.status = 'approved'
     order by s.decided_at nulls last, s.id
-    limit 100
+    limit 500
   ) x;
 
   return jsonb_build_object('items', coalesce(v_items, '[]'::jsonb));

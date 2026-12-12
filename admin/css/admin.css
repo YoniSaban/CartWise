@@ -508,3 +508,16 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-catpick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .adm-catpick__label { font-weight: 600; color: var(--color-text-default); }
 .adm-catpick select { min-height: 44px; max-width: 100%; padding-inline: var(--space-2); font: inherit; }
+
+/* אישור במנות (מיילסטון 35) */
+.adm-bulk__bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding-block: var(--space-2); background: var(--color-surface-card); }
+.adm-bulk__bar select { min-height: 44px; max-width: 100%; font: inherit; }
+.adm-bulk { list-style: none; margin: 0; padding: 0; }
+.adm-bulk__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding-block: var(--space-2); border-block-end: 1px solid rgb(0 0 0 / 10%); }
+.adm-bulk__name { display: flex; flex: 1 1 260px; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; }
+.adm-bulk__check { inline-size: 22px; block-size: 22px; flex: none; }
+.adm-acards--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--space-3); align-items: start; }
+
+/* בגלריה (כמה עמודות) הכפתורים מתחת לתוכן ולא בעמודה שלישית */
+.adm-acards--grid .adm-acard { grid-template-columns: 64px 1fr; align-content: start; }
+.adm-acards--grid .adm-acard .adm-acard__actions, .adm-acards--grid .adm-acard--toadd .adm-acard__actions.adm-toadd__actions { display: flex; flex-direction: column; gap: var(--space-2); grid-column: 1 / -1; grid-row: auto; }

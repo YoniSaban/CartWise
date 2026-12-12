@@ -232,7 +232,7 @@ begin
       from public.catalog_suggestions s
       where s.status = 'pending'
       order by s.created_at
-      limit 100
+      limit 600
     ) x;
 
   elsif p_kind = 'matches' then
