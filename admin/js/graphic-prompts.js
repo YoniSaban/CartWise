@@ -5,6 +5,7 @@
 // item: { name, size, barcode, manufacturer, ref_image_url }. תמונת ייחוס רק לפרומפט, אף פעם לא לאתר.
 
 const GP_RULES = [
+  "- Never translate, transliterate or rewrite any text on the packaging: every word stays in the language and alphabet it has on the real product. English stays English, Hebrew stays Hebrew. Product names given here are only for identification.",
   "- Square image, 1:1, at least 1024x1024 pixels.",
   "- Pure white background (#FFFFFF), no gradient, no texture, no floor line.",
   "- The product alone, front view, centered, filling about 80% of the frame.",
@@ -12,7 +13,7 @@ const GP_RULES = [
   "- No hands, no props, no extra products, no text or logos added outside the packaging, no watermark.",
   "- Sharp and realistic, like a photo on a supermarket website.",
 ];
-const GP_MATCH = "Match the packaging in the reference photo exactly: same colors, logo, Hebrew text, shape and proportions. Only the background and lighting change.";
+const GP_MATCH = "Match the packaging in the reference photo exactly: same colors, logo, text, shape and proportions. Only the background and lighting change.";
 
 const gpLabel = ({ name, size }) => `${name}${size ? `, ${size}` : ""}`;
 export const refFileName = (item) => `ref-${item.barcode}.jpg`;
@@ -30,7 +31,7 @@ export function imagePrompt(item) {
     `File name: ${item.barcode}.jpg`,
     ...(item.ref_image_url ? [`Reference photo of the real packaging: ${refFileName(item)} (attached) or ${item.ref_image_url}`] : []),
     "",
-    "Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).",
+    "Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, original label text in its original language, brand colors).",
     ...(item.ref_image_url ? ["", GP_MATCH] : []),
     "",
     "Requirements:",
@@ -44,7 +45,7 @@ export function allImagesPrompt(list) {
   const n = list.length;
   const anyRef = list.some((x) => x.ref_image_url);
   return [
-    `Create ${n} separate e-commerce product photos, one image per product, of these Israeli supermarket products, each exactly as it looks on the shelf in Israel (original packaging, Hebrew label, brand colors).`,
+    `Create ${n} separate e-commerce product photos, one image per product, of these Israeli supermarket products, each exactly as it looks on the shelf in Israel (original packaging, original label text in its original language, brand colors).`,
     "",
     "Products (product, then file name):",
     ...list.map((x, i) => `${i + 1}. ${gpLabel(x)}: ${x.barcode}.jpg` + (x.ref_image_url ? ` (reference photo: ${refFileName(x)})` : "")),
@@ -52,7 +53,7 @@ export function allImagesPrompt(list) {
       ? [
           "",
           "I attached a ZIP file with reference photos of the real packaging, named ref-<barcode>.jpg. " +
-            "For each product that has one, match the packaging in its reference photo exactly: same colors, logo, Hebrew text, shape and proportions. Only the background and lighting change. " +
+            "For each product that has one, match the packaging in its reference photo exactly: same colors, logo, text, shape and proportions. Only the background and lighting change. " +
             "For a product without a reference photo, use the real packaging sold in Israel.",
         ]
       : []),

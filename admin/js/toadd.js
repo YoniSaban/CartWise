@@ -5,7 +5,7 @@ import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText, reloadScreen } from "./actions.js?v=4";
 import { categoryPicker } from "./category-picker.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
-import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
+import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=3";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIN_SIDE = 1024;
