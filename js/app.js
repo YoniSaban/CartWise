@@ -351,9 +351,12 @@ function promoCard(deal) {
     info.lastChild.append(el("span", { class: "tag tag-club" }, "למועדון"));
   }
   info.append(el("span", { class: "promo-price" }, `מחיר מדף ${formatPrice(deal.shelf)}${per}`));
+  const inQty = inBasket ? basket.items().find((it) => it.barcode === p.barcode)?.qty : null;
   if (!deal.kg && deal.promo.kind !== "unit" && Number(deal.promo.min_qty) > 1) info.append(el("span", { class: "promo-price" }, `${formatPrice(Math.round(deal.unit))} ליחידה במבצע`));
   const until = deal.promo.ends_at ? shortDate(deal.promo.ends_at) : "";
-  if (until) info.append(el("span", { class: "promo-until" }, `עד ${until}`));
+  if (until) info.append(el("span", { class: "promo-until" }, `המבצע בתוקף עד ${until}`));
+  // כמה נכנס לסל: לחיצה על "4 ב-15" מכניסה 4
+  if (inQty) info.append(el("span", { class: "promo-in-basket" }, `✓ בסל: ${deal.kg ? `${inQty} ק"ג` : `${inQty} יח'`}`));
   li.append(btn, info);
   return li;
 }
@@ -423,6 +426,7 @@ function setupPromos() {
     if (!btn) return;
     promoChain = btn.dataset.chain;
     promoCategory = null;
+    scrollToChain = true;
     renderPromos();
     const chain = chains.find((c) => c.chain_id === promoChain);
     const n = visibleDeals(promoChain).length;
@@ -615,7 +619,9 @@ function handlePopState(event) {
     renderSubs(subsPairs);
     $("subs-title").focus();
   } else if (screen === "screen-results" && lastItems.length) {
-    showResults("none");
+    // חזרה מהמבצעים אחרי שהסל השתנה: משווים מחדש, כדי שהסכום לא יהיה של הסל הקודם
+    if (JSON.stringify(basket.items()) !== JSON.stringify(lastItems) && basket.items().length) compare();
+    else showResults("none");
   } else if (screen === "screen-list" && shoppingList.get()) {
     showScreen("screen-list", "none");
     renderList();

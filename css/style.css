@@ -830,6 +830,7 @@ button[aria-disabled="true"] { cursor: default; }
 .promo-deal { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.35; color: #C4320A; }
 .promo-tags { margin-top: 2px; }
 .promo-price, .promo-until { font-size: 14px; color: var(--text-muted); }
+.promo-in-basket { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--green); }
 #promos-status .link-btn { font-size: inherit; }
 
 /* "קניתי כאן": סופר את החיסכון במונה האישי */
