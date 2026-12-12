@@ -84,7 +84,7 @@ as $$
       img_note = case when x.ok then null else s.img_note end
     from x where s.id = x.id and s.status = 'approved'
       -- תמונה שיוני העלה ואישר בזמן שהריצה פעלה לא נדרסת
-      and not (s.img_source = 'upload' and s.img_status = 'approved')
+      and (s.img_source = 'upload' and s.img_status = 'approved') is not true
     returning 1
   )
   select count(*)::integer from u;

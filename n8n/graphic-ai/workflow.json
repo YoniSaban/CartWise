@@ -6,7 +6,7 @@
   "nodes": [
    {
     "id": "n1",
-    "name": "כל יום",
+    "name": "כל שעה",
     "type": "n8n-nodes-base.scheduleTrigger",
     "typeVersion": 1.2,
     "position": [
@@ -215,8 +215,8 @@
       "timeout": 90000,
       "batching": {
        "batch": {
-        "batchSize": 3,
-        "batchInterval": 5000
+        "batchSize": 1,
+        "batchInterval": 7000
        }
       }
      }
@@ -227,7 +227,10 @@
       "name": "Gemini n8n"
      }
     },
-    "onError": "continueRegularOutput"
+    "onError": "continueRegularOutput",
+    "retryOnFail": true,
+    "maxTries": 4,
+    "waitBetweenTries": 5000
    },
    {
     "id": "n9",
@@ -301,7 +304,7 @@
    }
   ],
   "connections": {
-   "כל יום": {
+   "כל שעה": {
     "main": [
      [
       {

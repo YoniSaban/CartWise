@@ -16,7 +16,7 @@ def node(i, name, typ, ver, x, params, cred=None, on_error=None):
 rpc = lambda fn: {'method': 'POST', 'url': f'{SB}/rest/v1/rpc/{fn}', 'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'supabaseApi',
                   'sendBody': True, 'specifyBody': 'json', 'jsonBody': '={}', 'options': {'timeout': 30000}}
 nodes = [
-  node(1, 'כל יום', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '30 * * * *'}]}}),
+  node(1, 'כל שעה', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '30 * * * *'}]}}),
   node(2, 'הפעלה ידנית', 'n8n-nodes-base.manualTrigger', 1, 0, {}),
   node(3, 'מה ליצור', 'n8n-nodes-base.httpRequest', 4.2, 220, rpc('graphic_ai_pending'), CRED['supabase']),
   node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref.js')}),
@@ -36,14 +36,16 @@ nodes = [
   node(8, 'בדיקת התאמה', 'n8n-nodes-base.httpRequest', 4.2, 1320, {
       'method': 'POST', 'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
       'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'googlePalmApi', 'sendBody': True, 'specifyBody': 'json',
-      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 90000, 'batching': {'batch': {'batchSize': 3, 'batchInterval': 5000}}}}, CRED['gemini'], 'continueRegularOutput'),
+      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 90000, 'batching': {'batch': {'batchSize': 1, 'batchInterval': 7000}}}}, CRED['gemini'], 'continueRegularOutput'),
   node(9, 'סיכום', 'n8n-nodes-base.code', 2, 1540, {'jsCode': code('summary.js')}),
   node(10, 'שמירת ייחוס', 'n8n-nodes-base.httpRequest', 4.2, 1760, {**rpc('graphic_refs'), 'jsonBody': '={{ JSON.stringify({ p: $json.refs }) }}'}, CRED['supabase'], 'continueRegularOutput'),
   node(11, 'שמירת תוצאות', 'n8n-nodes-base.httpRequest', 4.2, 1980, {**rpc('graphic_ai_saved'), 'jsonBody': "={{ JSON.stringify({ p: $('סיכום').first().json.saved }) }}"}, CRED['supabase']),
 ]
 link = lambda a, b: {a: {'main': [[{'node': b, 'type': 'main', 'index': 0}]]}}
 order = ['מה ליצור', 'ייחוס', 'OpenAI', 'המרה', 'העלאה', 'בדיקת התאמה', 'סיכום', 'שמירת ייחוס', 'שמירת תוצאות']
-conn = {'כל יום': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}, 'הפעלה ידנית': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}}
+# בדיקת ההתאמה: Gemini מגביל קצב (429), לכן קריאה כל 7 שניות וניסיון חוזר
+nodes[7].update({'retryOnFail': True, 'maxTries': 4, 'waitBetweenTries': 5000})
+conn = {'כל שעה': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}, 'הפעלה ידנית': {'main': [[{'node': 'מה ליצור', 'type': 'main', 'index': 0}]]}}
 for a, b in zip(order, order[1:]): conn.update(link(a, b))
 wf = {'id': 'CartWiseGraphicAI', 'name': 'הגרפיקאי: תמונות', 'active': False, 'nodes': nodes, 'connections': conn,
       'settings': {'executionOrder': 'v1', 'timezone': 'Asia/Jerusalem', 'binaryMode': 'separate'}}

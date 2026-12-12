@@ -5059,8 +5059,8 @@
           "timeout": 240000,
           "batching": {
             "batch": {
-              "batchSize": 2,
-              "batchInterval": 10000
+              "batchSize": 1,
+              "batchInterval": 30000
             }
           }
         }
@@ -5074,7 +5074,7 @@
         51824
       ],
       "retryOnFail": true,
-      "maxTries": 3,
+      "maxTries": 5,
       "waitBetweenTries": 5000,
       "credentials": {
         "googlePalmApi": {
