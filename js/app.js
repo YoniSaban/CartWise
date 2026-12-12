@@ -596,7 +596,9 @@ function showScreen(id, nav = "push") {
   if (id === "screen-list") keepAwake();
   else releaseAwake();
   const depth = history.state?.depth ?? 0;
-  if (nav === "push" && history.state?.screen !== id) history.pushState({ screen: id, depth: depth + 1 }, "");
+  // fromSubs: מתחת לרשומה הזו יש מסך חלופות (לשימוש אחרי החלפת עיר)
+  const fromSubs = history.state?.screen === "screen-subs";
+  if (nav === "push" && history.state?.screen !== id) history.pushState({ screen: id, depth: depth + 1, fromSubs }, "");
   else if (nav === "replace") history.replaceState({ screen: id, depth }, "");
 }
 
@@ -619,7 +621,10 @@ function handlePopState(event) {
   const screen = event.state?.screen ?? "screen-build";
   // העיר הוחלפה מאז ההשוואה (במסך המבצעים): התוצאות והחלופות של העיר הקודמת לא תקפות
   const cityChanged = lastCity !== null && lastCity !== $("city").value;
-  if (screen === "screen-subs" && subsPairs.length && !cityChanged) {
+  // תוצאות מעל מסך חלופות: חוזרים אליו והוא משווה מחדש, כדי שלא יצטברו מסכי חלופות ב"אחורה"
+  if (cityChanged && screen === "screen-results" && event.state?.fromSubs) {
+    history.back();
+  } else if (screen === "screen-subs" && subsPairs.length && !cityChanged) {
     showScreen("screen-subs", "none");
     renderSubs(subsPairs);
     $("subs-title").focus();
