@@ -131,7 +131,12 @@ function renderProducts() {
   // כשיש מוצרים עם המילה השלמה, רק הם מוצגים. בזמן הקלדה ("חל") עדיין מוצג כל מה שמכיל את האותיות
   const whole = query ? shown.filter((p) => wholeWord(p, query)) : [];
   if (whole.length) shown = whole;
-  if (query) shown.sort((a, b) => rank(a, query) - rank(b, query));
+  // מוצרים מאותה קטגוריה זה ליד זה, בסדר של כפתורי הקטגוריה, ובתוך הקטגוריה לפי שם. בחיפוש, ההתאמה קודמת
+  const order = categoryOrder();
+  shown.sort((a, b) =>
+    (query ? rank(a, query) - rank(b, query) : 0) ||
+    order.indexOf(a.category) - order.indexOf(b.category) ||
+    a.name.localeCompare(b.name, "he"));
   const list = $("products");
   list.replaceChildren();
 
@@ -452,13 +457,18 @@ function setupPromos() {
 // שורה אחת שגוללת לצדדים (מיילסטון 34), כי הקטגוריות רבות. "שתייה", "מזון יבש" ו"לחם" ראשונות
 const TOP_CATEGORIES = ["שתייה", "מזון יבש", "לחם"];
 
+// סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים
+function categoryOrder() {
+  const rest = [...new Set(products.map((p) => p.category))].filter((c) => !TOP_CATEGORIES.includes(c));
+  return [...TOP_CATEGORIES, ...rest];
+}
+
 function renderCategories() {
   const row = $("categories");
   // הציור מחדש לא מחזיר את השורה להתחלה
   const scroll = row.scrollLeft;
   row.replaceChildren();
-  const rest = [...new Set(products.map((p) => p.category))].filter((c) => !TOP_CATEGORIES.includes(c));
-  const categories = [...TOP_CATEGORIES, ...rest];
+  const categories = categoryOrder();
   categories.forEach((category, i) => {
     const pressed = category === activeCategory;
     const btn = el("button", { type: "button", class: "chip", "aria-pressed": String(pressed) }, category);
