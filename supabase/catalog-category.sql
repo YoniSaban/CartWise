@@ -44,3 +44,23 @@ end;
 $$;
 revoke execute on function public.admin_categories() from public, anon;
 grant execute on function public.admin_categories() to authenticated;
+
+-- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", ו"בירה" ל"בירה" (אפשר לשנות אחר כך בדשבורד).
+create or replace function public._suggestion_default_category()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.name ~ '(^|\s)ממרח(\s|$)' then
+    new.category := 'ממרחים';
+  elsif new.name ~ '(^|\s)ה?בירה(\s|$)' then
+    new.category := 'בירה';
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function public._suggestion_default_category() from public, anon, authenticated;
+drop trigger if exists suggestion_default_category on public.catalog_suggestions;
+create trigger suggestion_default_category before insert on public.catalog_suggestions
+  for each row execute function public._suggestion_default_category();
