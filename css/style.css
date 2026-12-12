@@ -146,12 +146,18 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-row .chip { scroll-snap-align: start; }
 
 /* טלפון: כפתור שפותח את כל הקטגוריות ברשימה. מסך רחב: כל הכפתורים בכמה שורות, בלי הכפתור */
-.btn-all-categories { justify-self: start; padding: 0 16px; }
+/* הכפתור בשורה של החיפוש, באותו גובה ובאותן פינות */
+.btn-all-categories { height: 48px; padding: 0 12px; border-radius: var(--radius); }
+.categories-row .chip-all-row { display: none; }
+.dialog-head { position: sticky; top: -20px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -20px 0 8px; padding: 12px 0 8px; background: var(--white); }
+.dialog .dialog-head h2 { margin: 0; }
+.dialog-x { flex-shrink: 0; width: 48px; height: 48px; font-size: 20px; color: var(--blue); background: var(--white); border: 1.5px solid var(--field-border); border-radius: 999px; }
 .categories-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .categories-grid .chip { padding: 4px 8px; white-space: normal; }
 .categories-grid .chip-all { grid-column: 1 / -1; }
 @media (min-width: 600px) {
   .btn-all-categories { display: none; }
+  .categories-row .chip-all-row { display: block; }
   .categories-row { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
 }
 

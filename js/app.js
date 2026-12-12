@@ -481,10 +481,17 @@ function renderCategories() {
   // הציור מחדש לא מחזיר את השורה להתחלה
   const scroll = row.scrollLeft;
   row.replaceChildren();
+  // "כל המוצרים" ראשון, ונראה רק במסך רחב. הקטגוריות מתחילות במקום 1
+  const all = categoryButton("כל המוצרים", null, () => {
+    selectCategory(null);
+    row.children[0].focus({ preventScroll: true });
+  });
+  all.classList.add("chip-all-row");
+  row.append(all);
   categoryOrder().forEach((category, i) => {
     row.append(categoryButton(category, category, (pressed) => {
       selectCategory(pressed ? null : category);
-      row.children[i].focus({ preventScroll: true });
+      row.children[i + 1].focus({ preventScroll: true });
     }));
   });
   row.scrollLeft = scroll;
@@ -496,7 +503,7 @@ function openCategories() {
     closeDialog("categories-dialog");
     selectCategory(category);
     // הקטגוריה שנבחרה נראית גם בשורה
-    const chip = category && $("categories").children[categories.indexOf(category)];
+    const chip = category && $("categories").children[categories.indexOf(category) + 1];
     if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
   };
   const all = categoryButton("כל המוצרים", null, () => pick(null));
@@ -2646,6 +2653,14 @@ async function setupAuth() {
   $("btn-info-close").addEventListener("click", () => closeDialog("info-dialog"));
   $("btn-all-categories").addEventListener("click", openCategories);
   $("btn-categories-close").addEventListener("click", () => closeDialog("categories-dialog"));
+  $("btn-categories-x").addEventListener("click", () => closeDialog("categories-dialog"));
+  // לחיצה מחוץ לחלון (על הרקע הכהה) סוגרת אותו
+  $("categories-dialog").addEventListener("click", (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    // לחיצה מהמקלדת מגיעה בלי קואורדינטות, ולא סוגרת
+    if (outside && e.target === e.currentTarget) closeDialog("categories-dialog");
+  });
   ["login-dialog", "info-dialog", "report-dialog", "requests-dialog", "mine-dialog", "categories-dialog"].forEach((id) => {
     $(id).addEventListener("close", () => {
       if (id === "login-dialog") pendingAction = null;
