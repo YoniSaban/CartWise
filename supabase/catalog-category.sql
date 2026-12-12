@@ -45,7 +45,7 @@ $$;
 revoke execute on function public.admin_categories() from public, anon;
 grant execute on function public.admin_categories() to authenticated;
 
--- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", ו"בירה" ל"בירה" (אפשר לשנות אחר כך בדשבורד).
+-- ברירת מחדל לפי מילה בשם: "ממרח" נכנס ל"ממרחים", "בירה" ל"בירה", ותה בשקיקים ל"מזון יבש" (אפשר לשנות אחר כך בדשבורד).
 create or replace function public._suggestion_default_category()
 returns trigger
 language plpgsql
@@ -56,6 +56,8 @@ begin
     new.category := 'ממרחים';
   elsif new.name ~ '(^|\s)ה?בירה(\s|$)' then
     new.category := 'בירה';
+  elsif new.name ~ '(^|\s)תה(\s|$)' and concat_ws(' ', new.name, new.size) ~ 'שקי(ק|ות)' then
+    new.category := 'מזון יבש';
   end if;
   return new;
 end;
