@@ -1539,7 +1539,7 @@ async function undoFromMenu() {
 // ---- רשימת קניות (מיילסטון 28) ----
 
 // סדר הקטגוריות ברשימה, כמו המחלקות בסופר. קטגוריה שלא ברשימה: בסוף
-const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "ביצים, חלב ומוצריו", "בשר עוף ודגים", "מזון יבש", "קפה ותה", "שתייה", "טואלטיקה וניקיון"];
+const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "עוגות, עוגיות וביסקוויטים", "ביצים, חלב ומוצריו", "נקניקים ופסטרמות", "בשר עוף ודגים", "מזון יבש", "תבלינים ואפייה", "ממתקים ושוקולד", "קפה ותה", "שתייה", "תינוקות", "טואלטיקה וניקיון", "חד פעמי ונייר", "גלידות"];
 const FREE_CATEGORY = "נוספו ידנית";
 const DONE_OPEN_MAX = 5;
 // השורה שמחכה לאישור "להוציא מהרשימה?" (אחרי מינוס בכמות המינימלית)
@@ -2664,7 +2664,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=87"),
+      loadJson("data/products.json?v=88"),
       loadJson("data/chains.json?v=17"),
     ]);
   } catch {
