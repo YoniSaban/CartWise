@@ -1,7 +1,7 @@
 // קריאה ל-/api/substitutes, ואז השם והמחיר של כל חלופה מ-Supabase.
 // המחיר מגיע רק מ-chain_items, אף פעם לא מהמודל.
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, FUNCTION_URL } from "./config.js?v=11";
-import { splitUnavailable } from "./compare.js?v=20";
+import { splitUnavailable } from "./compare.js?v=21";
 
 const MAX_PAIRS = 67;
 

@@ -36,7 +36,7 @@ function toAgorot(price) {
 }
 
 // ---------- מבצעים (מיילסטון 14) ----------
-// promos: Map "chain_id:item_code" -> [מבצע], מהטבלה chain_promos. רק מבצעים בתוקף, ורק מוצרים ארוזים.
+// promos: Map "chain_id:item_code" -> [מבצע], מהטבלה chain_promos. רק מבצעים בתוקף. מוצר במשקל: מחיר לק"ג או אחוז הנחה (מיילסטון 34).
 // מבצע: { kind: "unit" | "bundle" | "percent", min_qty, bundle_price, discount_rate, max_qty, club_only, description }
 //   unit: מחיר ליחידה (כשקונים לפחות min_qty). bundle: min_qty יחידות ב-bundle_price.
 //   percent: בכל קבוצה של min_qty יחידות, האחרונה בהנחה של discount_rate אחוז ("השני ב-50%").
