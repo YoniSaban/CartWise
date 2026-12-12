@@ -25,3 +25,22 @@ end;
 $$;
 revoke execute on function public.admin_suggestion_category(bigint, text) from public, anon;
 grant execute on function public.admin_suggestion_category(bigint, text) to authenticated;
+
+-- admin_categories: הקטגוריות שכבר ניתנו להצעות, כדי שקטגוריה חדשה תופיע בכל הבוררים גם לפני שהיא באתר.
+create or replace function public.admin_categories()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_agg(distinct category) from public.catalog_suggestions
+                    where status in ('pending', 'approved') and category is not null), '[]'::jsonb);
+end;
+$$;
+revoke execute on function public.admin_categories() from public, anon;
+grant execute on function public.admin_categories() to authenticated;

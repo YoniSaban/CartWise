@@ -7,25 +7,55 @@ import { h } from "./ui.js?v=1";
 
 const NEW = "__new__";
 const NONE = "";
-// קטגוריות חדשות שנוספו בדשבורד, כדי שיופיעו גם בכרטיסים אחרים באותה פגישה
-const extra = new Set();
+// רשימה אחת לכל הבוררים: קטגוריות האתר, אלה שכבר ניתנו להצעות, וחדשות שנוספו עכשיו. שינוי ברשימה מעדכן את כולם.
+const known = new Set();
+const listeners = new Set();
+let loaded = null;
+
+export const allCategories = () => [...known].sort((a, b) => a.localeCompare(b, "he"));
+
+export function addCategories(list) {
+  const before = known.size;
+  for (const c of list || []) if (c) known.add(c);
+  if (known.size !== before) for (const fn of listeners) fn();
+}
+
+// el: הרשמה שנמחקת לבד אחרי שהאלמנט ירד מהמסך
+export function onCategories(el, fn) {
+  let shown = false;
+  const run = () => {
+    if (el.isConnected) shown = true;
+    else if (shown) return listeners.delete(run);
+    fn();
+  };
+  listeners.add(run);
+}
+
+export function loadCategories() {
+  loaded ??= Promise.all([
+    loadCatalog().then((cat) => addCategories(cat.categories)),
+    rpc("admin_categories").then(addCategories),
+  ]).catch(() => { loaded = null; });
+  return loaded;
+}
 
 export function categoryPicker({ id, current, onChange = () => {} }) {
   let value = current || NONE;
   const select = h("select", { class: "adm-select", "aria-label": "קטגוריה" });
   const msg = h("span", { class: "adm-muted", role: "status" });
 
-  function fill(options) {
+  function fill() {
     select.replaceChildren();
-    const all = [...new Set([...options, ...extra, ...(value ? [value] : [])])].sort((a, b) => a.localeCompare(b, "he"));
     select.append(h("option", { value: NONE }, "ללא קטגוריה"));
-    for (const c of all) select.append(h("option", { value: c }, c));
+    for (const c of allCategories()) select.append(h("option", { value: c }, c));
     select.append(h("option", { value: NEW }, "＋ קטגוריה חדשה…"));
     select.value = value;
   }
 
-  fill([]);
-  loadCatalog().then((cat) => fill(cat.categories)).catch(() => {});
+  addCategories([value]);
+  onCategories(select, fill);
+  fill();
+  loadCategories();
 
   async function save(next, previous) {
     select.disabled = true;
@@ -33,6 +63,8 @@ export function categoryPicker({ id, current, onChange = () => {} }) {
     try {
       await rpc("admin_suggestion_category", { p_id: id, p_category: next || null });
       value = next;
+      addCategories([next]);
+      fill();
       msg.textContent = next ? "נשמר" : "הקטגוריה הוסרה";
       onChange(next);
     } catch (e) {
@@ -54,15 +86,18 @@ export function categoryPicker({ id, current, onChange = () => {} }) {
         if (name) toast("שם קטגוריה לא תקין. עד 30 תווים, בלי סימנים מיוחדים.", { error: true });
         return;
       }
-      extra.add(name);
-      value = name;
-      fill([...select.options].map((o) => o.value).filter((v) => v && v !== NEW));
-      select.value = name;
+      select.value = previous;
       save(name, previous);
       return;
     }
     save(select.value, previous);
   });
 
-  return h("label", { class: "adm-catpick" }, h("span", { class: "adm-catpick__label" }, "קטגוריה: "), select, " ", msg);
+  const root = h("label", { class: "adm-catpick" }, h("span", { class: "adm-catpick__label" }, "קטגוריה: "), select, " ", msg);
+  root.setCategory = (c) => {
+    value = c || NONE;
+    addCategories([value]);
+    fill();
+  };
+  return root;
 }

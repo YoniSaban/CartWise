@@ -3,7 +3,7 @@
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText, reloadScreen } from "./actions.js?v=3";
-import { categoryPicker } from "./category-picker.js?v=1";
+import { categoryPicker } from "./category-picker.js?v=2";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
 

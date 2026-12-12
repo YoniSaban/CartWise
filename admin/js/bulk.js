@@ -1,8 +1,7 @@
 // אישור הצעות קטלוג במנות (מיילסטון 35): הכל מסומן מראש, מבטלים את מה שלא מתאים, ולחיצה אחת מאשרת את המסומנים
 // ודוחה את השאר (מבין המוצגים). סינון לפי קטגוריה, ושינוי קטגוריה לכל המוצגים. הנתונים מ-admin_queue('suggestions').
 import { rpc } from "./api.js?v=2";
-import { categoryPicker } from "./category-picker.js?v=1";
-import { loadCatalog } from "./catalog.js?v=5";
+import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=2";
 import { toast, errorText, reloadScreen } from "./actions.js?v=3";
 import { h, money, num } from "./ui.js?v=1";
 
@@ -14,9 +13,10 @@ export function buildBulkSuggestions(items) {
   const rows = items.map((s) => {
     const title = `${s.name}${s.size ? ` ${s.size}` : ""}`;
     const box = h("input", { type: "checkbox", class: "adm-bulk__check", "aria-label": `לאשר: ${title}`, checked: true });
-    const row = { item: s, box, li: null };
+    const row = { item: s, box, li: null, picker: null };
     const price = s.price_min == null ? null : Number(s.price_min) === Number(s.price_max) ? money(s.price_min) : `${money(s.price_min)} עד ${money(s.price_max)}`;
     const picker = categoryPicker({ id: s.id, current: s.category, onChange: (c) => { s.category = c || null; fillFilter(); } });
+    row.picker = picker;
     row.li = h(
       "li",
       { class: "adm-bulk__row" },
@@ -34,23 +34,18 @@ export function buildBulkSuggestions(items) {
   const submit = h("button", { type: "button", class: "cw-btn cw-btn--confirm" }, "");
   const status = h("p", { class: "adm-muted", role: "status" });
   const ul = h("ul", { class: "adm-bulk" }, rows.map((r) => r.li));
-  let categories = [];
 
   const shown = () => rows.filter((r) => filter === ALL || (r.item.category || NONE) === filter);
-
-  function options() {
-    return [...new Set([...categories, ...rows.map((r) => r.item.category).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "he"));
-  }
 
   function fillFilter() {
     const count = (c) => rows.filter((r) => (r.item.category || NONE) === c).length;
     filterSel.replaceChildren(h("option", { value: ALL }, `כל הקטגוריות (${rows.length})`));
-    for (const c of options()) if (count(c)) filterSel.append(h("option", { value: c }, `${c} (${count(c)})`));
+    for (const c of allCategories()) if (count(c)) filterSel.append(h("option", { value: c }, `${c} (${count(c)})`));
     if (count(NONE)) filterSel.append(h("option", { value: NONE }, `ללא קטגוריה (${count(NONE)})`));
     if (![...filterSel.options].some((o) => o.value === filter)) filter = ALL;
     filterSel.value = filter;
     bulkSel.replaceChildren(h("option", { value: "" }, "שנה קטגוריה למוצגים…"));
-    for (const c of options()) bulkSel.append(h("option", { value: c }, c));
+    for (const c of allCategories()) bulkSel.append(h("option", { value: c }, c));
     update();
   }
 
@@ -80,9 +75,7 @@ export function buildBulkSuggestions(items) {
         await rpc("admin_suggestion_category", { p_id: r.item.id, p_category: category });
         r.item.category = category;
         // מעדכנים במקום, בלי לבנות את המסך מחדש, כדי שהסימונים שבוטלו יישארו
-        const sel = r.li.querySelector("select");
-        if (![...sel.options].some((o) => o.value === category)) sel.append(h("option", { value: category }, category));
-        sel.value = category;
+        r.picker.setCategory(category);
       } catch {
         failed++;
       }
@@ -114,14 +107,14 @@ export function buildBulkSuggestions(items) {
     }
   });
 
-  fillFilter();
-  loadCatalog().then((cat) => { categories = cat.categories || []; fillFilter(); }).catch(() => {});
-
-  return h(
+  const root = h(
     "div",
     {},
     h("div", { class: "adm-bulk__bar" }, filterSel, bulkSel, allBtn, noneBtn, submit),
     status,
     ul,
   );
+  onCategories(root, fillFilter);
+  fillFilter();
+  return root;
 }
