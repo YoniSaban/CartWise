@@ -1,5 +1,6 @@
 // הכללים של סוכן המבצעים: קורא PromoFull ומחזיר מבצעים על מוצרי הקטלוג. נכנס כמו שהוא לצומת Code ב-n8n.
-// xml: הקובץ. catalog: Map item_code -> { barcode, kg }. shelf: Map item_code -> מחיר מדף. now: Date
+// xml: הקובץ. catalog: Map item_code -> { barcode, kg }. shelf: Map item_code -> מחיר מדף (למוצר במשקל: לק"ג). now: Date
+// מוצר במשקל מהקטלוג (מיילסטון 34): רק מחיר לק"ג או אחוז הנחה, בלי מינימום. השאר נספר ב-weighted
 function parsePromos(xml, catalog, shelf, now) {
   const SKIP_WORDS = /קופון|אשראי|תו זהב|למשלמים|אפליקציה|פיצוי|מתנה/;
   const skipped = { coupon: 0, suspicious: 0, unknown: 0, weighted: 0 };
@@ -47,9 +48,12 @@ function parsePromos(xml, catalog, shelf, now) {
       if (seen.has(id + ':' + code)) continue;
       seen.add(id + ':' + code);
       if (coupon) { skipped.coupon++; continue; }
-      if (catalog.get(code).kg || (tag(it, 'bIsWeighted') || tag(it, 'blsWeighted')) === '1') { skipped.weighted++; continue; }
+      const kg = catalog.get(code).kg;
+      // מוצר ארוז בקטלוג שהקובץ מסמן "במשקל": לא ברור מה המחיר, מדלגים
+      if (!kg && (tag(it, 'bIsWeighted') || tag(it, 'blsWeighted')) === '1') { skipped.weighted++; continue; }
       const rt = tag(it, 'RewardType');
       const min = Math.max(1, num(tag(it, 'MinQty')) || 1);
+      if (kg && min > 1) { skipped.weighted++; continue; } // "2 ק"ג ב-20": לא מוצג
       const max = num(tag(it, 'MaxQty')) || null;
       const price = num(tag(it, 'DiscountedPrice'));
       const rate = num(tag(it, 'DiscountRate'));

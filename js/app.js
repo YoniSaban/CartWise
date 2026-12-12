@@ -1,11 +1,11 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=19";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=19";
-import { findSubstitutes } from "./substitutes.js?v=15";
+import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=20";
+import { findSubstitutes } from "./substitutes.js?v=16";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
-import * as shoppingList from "./list.js?v=2";
+import * as shoppingList from "./list.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -224,7 +224,7 @@ function bestDeal(p, chain, price, list) {
   let best = null;
   for (const promo of list) {
     const qty = p.unit === "kg" ? 1 : Math.max(1, Number(promo.min_qty) || 1);
-    const amount = promoAmount(price, qty, promo);
+    const amount = promoAmount(price, qty, promo, p.unit === "kg");
     if (amount == null) continue;
     const off = 1 - amount / (price * qty);
     const unit = amount / qty;
@@ -325,9 +325,7 @@ function promoCard(deal) {
   const inBasket = basket.has(p.barcode);
   const qty = dealQty(deal);
   const per = deal.kg ? ' לק"ג' : "";
-  // מוצר במשקל: המחיר במבצע לק"ג, או אחוז ההנחה
-  const text = deal.kg && deal.promo.kind === "unit" ? `${formatPrice(Math.round(deal.unit))} לק"ג`
-    : deal.kg && deal.promo.kind === "percent" ? `${Math.round(Number(deal.promo.discount_rate))}% הנחה` : dealText(deal.promo);
+  const text = dealText(deal.promo, deal.kg);
   const li = el("li", { class: ["product-card", "promo-card", inBasket && "in-basket"].filter(Boolean).join(" ") });
   const btn = el("button", {
     type: "button",
@@ -810,7 +808,7 @@ function renderSplit(split, maxComplete = 0) {
         el("span", { class: "breakdown-name" }, `\u2068${byBarcode.get(barcode).name}\u2069 × ${qtyText(barcode, qty)}`),
         el("span", { class: "breakdown-price" }, formatPrice(amount))
       );
-      const tags = promoTags(promo, null, null);
+      const tags = promoTags(promo, null, null, byBarcode.get(barcode).unit === "kg");
       if (tags) li.append(tags);
       ul.append(li);
     }
@@ -824,9 +822,14 @@ function renderSplit(split, maxComplete = 0) {
 
 // תגיות המבצע של שורה: "מבצע!" עם התיאור מהקובץ, "קנו ..." למבצע כמות שעוד לא חל, ו"למועדון"
 // הטקסט נבנה מהמספרים בקובץ, ולא מהתיאור החופשי של הרשת, כדי שיהיה אחיד בכל הרשתות
-function dealText(p) {
+// kg: מוצר במשקל. "₪ 9.90 לק"ג" או "20% הנחה", ו"עד 2 ק"ג"
+function dealText(p, kg = false) {
   const n = Number(p.min_qty) || 1;
   const nis = (v) => formatPrice(Math.round(Number(v) * 100));
+  if (kg) {
+    const text = p.kind === "percent" ? `${Math.round(Number(p.discount_rate))}% הנחה` : `${nis(p.bundle_price)} לק"ג`;
+    return p.max_qty ? `${text}, עד ${Number(p.max_qty)} ק"ג` : text;
+  }
   let text = p.kind === "bundle" ? `${n} ב-${nis(p.bundle_price)}`
     : p.kind === "percent" ? (n > 1 ? `ה-${n} ב-${Math.round(Number(p.discount_rate))}% הנחה` : `${Math.round(Number(p.discount_rate))}% הנחה`)
     : n > 1 ? `${nis(p.bundle_price)} ליחידה, בקנייה של ${n}` : `${nis(p.bundle_price)} ליחידה`;
@@ -834,12 +837,12 @@ function dealText(p) {
   return text;
 }
 
-function promoTags(promo, hint, club) {
+function promoTags(promo, hint, club, kg = false) {
   if (!promo && !hint && !club) return null;
   const box = el("span", { class: "breakdown-promo" });
-  if (promo) box.append(el("span", { class: "tag tag-promo" }, "מבצע!"), ` ${dealText(promo)}`);
-  else if (hint) box.append(el("span", { class: "tag tag-promo" }, "מבצע!"), ` ${dealText(hint)}. כדאי להוסיף לסל`);
-  if (club) box.append(el("span", { class: "tag tag-club" }, "למועדון"), ` ${dealText(club)}`);
+  if (promo) box.append(el("span", { class: "tag tag-promo" }, "מבצע!"), ` ${dealText(promo, kg)}`);
+  else if (hint) box.append(el("span", { class: "tag tag-promo" }, "מבצע!"), ` ${dealText(hint, kg)}. כדאי להוסיף לסל`);
+  if (club) box.append(el("span", { class: "tag tag-club" }, "למועדון"), ` ${dealText(club, kg)}`);
   return box;
 }
 
@@ -875,7 +878,7 @@ function breakdown(r) {
       price.append(el("s", { class: "breakdown-regular" }, formatPrice(regular)), " ", formatPrice(amount));
     } else price.append(formatPrice(amount));
     li.append(el("span", { class: "breakdown-name" }, `\u2068${name}\u2069 × ${qtyText(barcode, qty)}`), price);
-    const tags = promoTags(promo, hint, club);
+    const tags = promoTags(promo, hint, club, !sub && byBarcode.get(barcode).unit === "kg");
     if (tags) li.append(tags);
     const reported = !sub && amount != null && reportedPrice(r.chain, barcode);
     if (reported) li.append(el("span", { class: "breakdown-report" }, reported));
@@ -1553,7 +1556,7 @@ function chainInfo(chain) {
 
 // מבצעים של השורה ברשת, בלי מבצעי מועדון (הם לא נכנסים למחיר)
 function listPromos(chain, product) {
-  if (product.unit === "kg" || !lastPromos) return [];
+  if (!lastPromos) return [];
   return (lastPromos.get(`${chain.chain_id}:${codeIn(chain, product)}`) || [])
     .filter((p) => !p.club_only)
     .map(({ kind, min_qty, bundle_price, discount_rate, max_qty }) => ({ kind, min_qty, bundle_price, discount_rate, max_qty }));

@@ -43,7 +43,17 @@ function toAgorot(price) {
 // max_qty: מעבר לכמות הזו, מחיר מדף. מבצע מועדון לא משנה את המחיר, רק מוצג.
 
 // הסכום באגורות לכמות qty עם מבצע אחד. shelf: מחיר מדף ליחידה באגורות. null אם המבצע לא חל על הכמות
-export function promoAmount(shelf, qty, promo) {
+// kg: מוצר במשקל (מיילסטון 34). הכמות בק"ג, shelf המחיר לק"ג. מחיר לק"ג (unit) או אחוז הנחה (percent)
+// על כל הכמות, עד max_qty ק"ג. בלי מינימום, ובלי "2 ק"ג ב-20" (bundle)
+export function promoAmount(shelf, qty, promo, kg = false) {
+  if (kg) {
+    if ((Number(promo.min_qty) || 1) > 1) return null;
+    const capped = promo.max_qty ? Math.min(qty, Number(promo.max_qty)) : qty;
+    const rest = Math.round(shelf * (qty - capped));
+    if (promo.kind === "unit") return Math.round(toAgorot(promo.bundle_price) * capped) + rest;
+    if (promo.kind === "percent") return Math.round(shelf * capped * (1 - Number(promo.discount_rate) / 100)) + rest;
+    return null;
+  }
   const min = Math.max(1, Number(promo.min_qty) || 1);
   const capped = promo.max_qty ? Math.min(qty, Number(promo.max_qty)) : qty;
   const rest = (n) => Math.round(shelf * n);
@@ -65,13 +75,13 @@ export function promoAmount(shelf, qty, promo) {
 // שורה בסל עם מבצעים: { amount, promo, hint, club }
 // amount: הזול מבין המבצעים שחלים על הכמות (לא משלבים שניים), או מחיר מדף.
 // promo: המבצע שנכנס לסכום. hint: מבצע שעוד לא חל ("קנו 2 ב-20"). club: מבצע מועדון, להצגה בלבד
-export function promoLine(shelf, qty, list = []) {
+export function promoLine(shelf, qty, list = [], kg = false) {
   const regular = Math.round(shelf * qty);
   let amount = regular, promo = null, hint = null, club = null;
   for (const p of list) {
     if (p.club_only) { club ??= p; continue; }
-    const a = promoAmount(shelf, qty, p);
-    if (a == null) { if (Number(p.min_qty) > qty) hint ??= p; continue; }
+    const a = promoAmount(shelf, qty, p, kg);
+    if (a == null) { if (!kg && Number(p.min_qty) > qty) hint ??= p; continue; }
     if (a < amount) { amount = a; promo = p; }
   }
   if (promo) hint = null;
@@ -115,10 +125,10 @@ export function compareBasket(items, products, chains, rows, approved = new Map(
       const sub = approved.get(`${chain.chain_id}:${barcode}`);
       if (p != null) {
         // חצי ק"ג יכול לתת חצי אגורה: מעגלים כל שורה לאגורה שלמה
-        // מוצר ארוז: עם המבצעים של הרשת, אם יש. מוצר במשקל: מחיר מדף
+        // עם המבצעים של הרשת, אם יש. מוצר במשקל: מבצע לק"ג (מיילסטון 34)
         const product = products.get(barcode);
-        const list = product.unit === "kg" ? [] : promos.get(`${chain.chain_id}:${codeIn(chain, product)}`) || [];
-        const line = promoLine(toAgorot(p), qty, list);
+        const list = promos.get(`${chain.chain_id}:${codeIn(chain, product)}`) || [];
+        const line = promoLine(toAgorot(p), qty, list, product.unit === "kg");
         total += line.amount;
         promoSaving += line.regular - line.amount;
         lines.push({ barcode, qty, sub: null, ...line });
