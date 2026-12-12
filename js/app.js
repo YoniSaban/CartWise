@@ -454,13 +454,11 @@ function setupPromos() {
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
-// שורה אחת שגוללת לצדדים (מיילסטון 34), כי הקטגוריות רבות. "שתייה", "מזון יבש" ו"לחם" ראשונות
-const TOP_CATEGORIES = ["שתייה", "מזון יבש", "לחם"];
+// שורה אחת שגוללת לצדדים (מיילסטון 34), כי הקטגוריות רבות, בסדר א'-ב'
 
 // סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים
 function categoryOrder() {
-  const rest = [...new Set(products.map((p) => p.category))].filter((c) => !TOP_CATEGORIES.includes(c));
-  return [...TOP_CATEGORIES, ...rest];
+  return [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b, "he"));
 }
 
 function renderCategories() {
