@@ -207,6 +207,8 @@ let promoState = { city: null, loading: false, error: false, deals: [] };
 let promoChain = null;
 let promoCategory = null;
 let scrollToChain = false;
+// המקום ברשימת הקניות לפני מעבר למבצעים, כדי לחזור אליו
+let listScrollY = null;
 
 const dealQty = (deal) => (deal.kg ? 1 : Math.min(basket.MAX_QTY, Math.max(1, Number(deal.promo.min_qty) || 1)));
 
@@ -630,7 +632,10 @@ function handlePopState(event) {
   } else if (screen === "screen-list" && shoppingList.get()) {
     showScreen("screen-list", "none");
     renderList();
-    $("list-title").focus();
+    $("list-title").focus({ preventScroll: listScrollY != null });
+    // חזרה מהמבצעים: הרשימה חוזרת לאותו מקום, גם בסל מפוצל ארוך
+    if (listScrollY != null) window.scrollTo(0, listScrollY);
+    listScrollY = null;
   } else if (screen === "screen-promos") {
     showScreen("screen-promos", "none");
     $("promos-city").value = $("city").value;
@@ -1646,6 +1651,7 @@ function listButton(name, makeSnapshot) {
 }
 
 function goList() {
+  listScrollY = null;
   showScreen("screen-list");
   renderList();
   $("list-title").focus();
@@ -1870,6 +1876,7 @@ function findListItem(id) {
 function handleListClick(event) {
   const promosBtn = event.target.closest("[data-promos-chain]");
   if (promosBtn) {
+    listScrollY = window.scrollY;
     // רשימה מעיר אחרת: קודם עוברים לעיר שלה, כדי שהרשת תהיה במסך המבצעים
     const city = shoppingList.get()?.city;
     if (city && city !== $("city").value && [...$("city").options].some((o) => o.value === city)) {
@@ -2742,6 +2749,8 @@ async function init() {
       : "כל המוצרים של הסל האוטומטי כבר בסל");
   });
   $("btn-back").addEventListener("click", goBuild);
+  // האתר קובע את הגלילה בעצמו בכל מעבר מסך. בלי זה הדפדפן מחזיר גלילה ישנה אחרי "חזרה"
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   history.replaceState({ screen: "screen-build", depth: 0 }, "");
   window.addEventListener("popstate", handlePopState);
 
