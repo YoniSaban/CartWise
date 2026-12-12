@@ -4,7 +4,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=5";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=7";
+import { promoCheck } from "./promo-check.js?v=8";
 
 const TZ = "Asia/Jerusalem";
 // סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהשרת של n8n הופעל מחדש)

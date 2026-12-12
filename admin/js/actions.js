@@ -98,17 +98,21 @@ function scheduleHide(ms) {
   }, ms);
 }
 
-// message: המשפט. undoLogId: אם יש, מוצג "בטל" ל-10 שניות
-export function toast(message, { undoLogId = null, error = false } = {}) {
+// message: המשפט. undoLogId או undo (פונקציה): אם יש, מוצג "בטל" ל-10 שניות
+export function toast(message, { undoLogId = null, undo: onUndo = null, undoLabel = "בטל", error = false } = {}) {
   const box = toastBox();
   clearTimeout(toastTimer);
   const text = h("p", { class: "adm-toast__text" }, message);
   const close = h("button", { type: "button", class: "adm-toast__close", "aria-label": "סגור את ההודעה" }, "✕");
   close.addEventListener("click", hideToast);
   const parts = [text];
-  if (undoLogId) {
-    const undo = h("button", { type: "button", class: "adm-toast__undo" }, "בטל");
-    undo.addEventListener("click", () => undoAction(undoLogId, undo));
+  if (undoLogId || onUndo) {
+    const undo = h("button", { type: "button", class: "adm-toast__undo" }, undoLabel);
+    undo.addEventListener("click", () => {
+      if (undoLogId) return undoAction(undoLogId, undo);
+      undo.disabled = true;
+      onUndo();
+    });
     parts.push(undo);
   }
   parts.push(close);

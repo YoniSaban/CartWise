@@ -3,7 +3,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=5";
 import { h, whenIL, money, num, timeNow } from "./ui.js?v=1";
-import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=3";
+import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=4";
 
 const TABLE_KIND = {
   price_reports: "report",

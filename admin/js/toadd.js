@@ -2,8 +2,8 @@
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
-import { toast, errorText, reloadScreen } from "./actions.js?v=3";
-import { categoryPicker } from "./category-picker.js?v=2";
+import { toast, errorText, reloadScreen } from "./actions.js?v=4";
+import { categoryPicker } from "./category-picker.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=2";
 
@@ -138,18 +138,21 @@ function toAddCard(item, onChange) {
     approveBtn.disabled = regenBtn.disabled = true;
     try {
       await rpc("admin_image_decide", { p_id: item.id, p_decision: decision, p_note: note || null });
+      const list = card.parentElement;
+      const next = card.nextElementSibling;
+      const undo = () => undoDecision(list, next);
       if (decision === "approve") {
         item.img_status = "approved";
         compare.hidden = true;
         reviewBox.hidden = true;
         card.classList.remove("adm-acard--review");
-        toast(`${title}: התמונה אושרה. המוצר מוכן להוספה.`);
+        toast(`${title}: התמונה אושרה. המוצר מוכן להוספה.`, { undo, undoLabel: "בטל אישור" });
       } else {
         item.img_status = "regen";
         compare.hidden = true;
         reviewBox.hidden = true;
         card.classList.remove("adm-acard--review");
-        toast(`${title}: ייווצר מחדש בריצה הבאה של הגרפיקאי.`);
+        toast(`${title}: ייווצר מחדש בריצה הבאה של הגרפיקאי.`, { undo });
       }
       tagBox.replaceChildren(stateTag(item));
       moveToEnd(card);
@@ -160,6 +163,24 @@ function toAddCard(item, onChange) {
     } finally {
       approveBtn.disabled = regenBtn.disabled = false;
     }
+  };
+  // "בטל" בהודעה: המוצר חוזר להמתנה לאישור, והכרטיס חוזר למקומו
+  const undoDecision = async (list, next) => {
+    try {
+      await rpc("admin_image_decide", { p_id: item.id, p_decision: "undo" });
+    } catch (e) {
+      toast(`הביטול נכשל: ${errorText(e)}`, { error: true });
+      return;
+    }
+    item.img_status = "pending";
+    compare.hidden = false;
+    reviewBox.hidden = false;
+    card.classList.add("adm-acard--review");
+    tagBox.replaceChildren(stateTag(item));
+    if (list) list.insertBefore(card, next && next.parentElement === list ? next : null);
+    card.scrollIntoView({ block: "start" });
+    onChange();
+    toast(`${title}: בוטל. התמונה מחכה שוב לאישור שלך.`);
   };
   approveBtn.addEventListener("click", () => decide("approve"));
   regenBtn.addEventListener("click", () => {

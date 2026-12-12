@@ -4,7 +4,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=5";
 import { h, whenIL } from "./ui.js?v=1";
-import { toast } from "./actions.js?v=3";
+import { toast } from "./actions.js?v=4";
 
 const POLL_MS = 30000;
 const OPEN = new Set(["sent", "running"]);

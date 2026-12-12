@@ -104,8 +104,18 @@ begin
   if not public.is_admin() then
     raise exception 'not_admin' using errcode = '42501';
   end if;
-  if p_decision not in ('approve', 'regen', 'upload') then
+  if p_decision not in ('approve', 'regen', 'upload', 'undo') then
     raise exception 'bad_decision' using errcode = '22023';
+  end if;
+  -- ביטול אישור או "צור מחדש": התמונה חוזרת להמתנה לאישור. מוצר שכבר נוסף לאתר לא משתנה
+  if p_decision = 'undo' then
+    update public.catalog_suggestions s set img_status = 'pending', img_note = null,
+      img_source = nullif(s.img_source, 'upload')
+    where s.id = p_id and s.status = 'approved' and s.img_status in ('approved', 'regen');
+    if not found then
+      raise exception 'stale' using errcode = 'P0001';
+    end if;
+    return;
   end if;
   update public.catalog_suggestions s set
     img_status = case p_decision when 'regen' then 'regen' else 'approved' end,

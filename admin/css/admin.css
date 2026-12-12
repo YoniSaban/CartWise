@@ -342,7 +342,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-acard__actions, .adm-acard__actions > .adm-decide { display: contents; }
   .adm-acard__actions .adm-decide__row { grid-column: 3; grid-row: 1; flex-direction: column; }
   .adm-acard__actions .adm-reasons { grid-column: 1 / -1; }
-  .adm-toast { inset-inline-start: calc(220px + var(--space-8)); inset-inline-end: var(--space-8); inset-block-end: var(--space-6);
+  /* באמצע, כדי לא להסתיר את הקטגוריה בכרטיסים */
+  .adm-toast { inset-inline: 0; margin-inline: auto; inline-size: fit-content; inset-block-end: var(--space-6);
     max-inline-size: 640px; }
 }
 
