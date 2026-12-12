@@ -22,6 +22,7 @@ let autoBarcodes = [];
 
 // ההשוואה האחרונה: הסל, המחירים מ-Supabase, וההצעות לחלופות ("chain:barcode" -> הצעה)
 let lastItems = [];
+let lastCity = null; // העיר של ההשוואה האחרונה
 let lastRows = [];
 // המבצעים בתוקף של הסל (מיילסטון 14). null: לא נטענו, ואז מחירי מדף בלבד
 let lastPromos = null;
@@ -616,18 +617,24 @@ function goBuild() {
 // כפתור "חזרה" (או "קדימה") של הדפדפן. מסך שאין לו נתונים (למשל אחרי רענון): בניית הסל
 function handlePopState(event) {
   const screen = event.state?.screen ?? "screen-build";
-  if (screen === "screen-subs" && subsPairs.length) {
+  // העיר הוחלפה מאז ההשוואה (במסך המבצעים): התוצאות והחלופות של העיר הקודמת לא תקפות
+  const cityChanged = lastCity !== null && lastCity !== $("city").value;
+  if (screen === "screen-subs" && subsPairs.length && !cityChanged) {
     showScreen("screen-subs", "none");
     renderSubs(subsPairs);
     $("subs-title").focus();
-  } else if (screen === "screen-results" && lastItems.length) {
+  } else if ((screen === "screen-results" || screen === "screen-subs") && lastItems.length && (screen === "screen-results" || cityChanged)) {
     // חזרה מהמבצעים אחרי שהסל השתנה: משווים מחדש, כדי שהסכום לא יהיה של הסל הקודם
     // הסל התרוקן: אין מה להשוות, חוזרים לבניית הסל
     if (!basket.items().length) {
       showScreen("screen-build", "none");
       render();
       $("build-title").focus({ preventScroll: true });
-    } else if (JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) compare();
+    } else if (cityChanged || JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) {
+      // compare() מציג את מסך התוצאות: ממסך החלופות מחליפים את הרשומה בהיסטוריה, בלי להוסיף אחת
+      showScreen("screen-results", "replace");
+      compare();
+    }
     else showResults("none");
   } else if (screen === "screen-list" && shoppingList.get()) {
     showScreen("screen-list", "none");
@@ -1095,6 +1102,7 @@ async function compare() {
   if (!items.length) return;
   lastSaved = null;
   compareId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const city = $("city").value;
   showScreen("screen-results");
   $("results").replaceChildren();
   $("not-found-section").hidden = true;
@@ -1128,6 +1136,7 @@ async function compare() {
     ({ fresh: lastRows, unavailable: lastUnavailable } = splitUnavailable(rows, updates));
     lastUpdates = updates;
     lastItems = items;
+    lastCity = city;
   } catch {
     $("results-loader").hidden = true;
     $("results-status").textContent = "לא הצלחנו לטעון את המחירים. בדקו את החיבור ונסו שוב.";
