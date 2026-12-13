@@ -310,7 +310,10 @@ begin
   v_scan := public.match_check_scan(p);
 
   for x in select * from jsonb_array_elements(v_scan -> 'findings') loop
-    v_fp := left(x ->> 'kind' || '|' || (x ->> 'barcode') || '|' || coalesce(x ->> 'chain_id', ''), 200);
+    -- מחיר חריג: גם הסניפים החריגים במזהה, כדי ש"מתעלמים" על סניף אחד לא יסתיר חריגה בסניף אחר
+    v_fp := left(x ->> 'kind' || '|' || (x ->> 'barcode') || '|' || coalesce(x ->> 'chain_id',
+      case when x ->> 'kind' = 'price' then (select string_agg(d ->> 'chain_id', ',' order by d ->> 'chain_id')
+        from jsonb_array_elements(x -> 'details') d) end, ''), 200);
     v_seen := v_seen || v_fp;
     -- כבר פתוח: מעדכנים לתמונה של היום. מתעלמים: לא נוגעים
     update public.match_check_findings f
@@ -332,8 +335,13 @@ begin
   end loop;
 
   -- מה שלא נמצא היום: תוקן
-  update public.match_check_findings f set status = 'fixed'
-    where f.status = 'open' and not (f.fingerprint = any (v_seen));
+  -- רק אם הבדיקה ראתה שורות של סניפים. סריקה ריקה (סניפים או מחירים שלא נטענו) לא סוגרת כלום
+  if coalesce((v_scan ->> 'rows')::integer, 0) > 0 then
+    update public.match_check_findings f set status = 'fixed'
+      where f.status = 'open' and not (f.fingerprint = any (v_seen));
+  else
+    update public.match_check_runs set error = 'לא נמצאו שורות של סניפים. שום ממצא לא נסגר' where id = v_run;
+  end if;
 
   select count(*) into v_open from public.match_check_findings where status = 'open';
   update public.match_check_runs

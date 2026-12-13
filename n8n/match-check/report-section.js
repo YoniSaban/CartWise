@@ -21,9 +21,13 @@ function matchCheckSection(mine) {
   let body = '';
   const findings = mine.filter((e) => e.ref_table === 'match_check_findings' && e.detail);
   const runs = mine.filter((e) => e.ref_table === 'match_check_runs' && e.detail);
-  const high = findings.filter((e) => e.detail.severity === 'high');
-  if (high.length) {
-    body += `<p style="color:#B42318;font-weight:bold">⚠ ${high.length === 1 ? 'התאמה אחת עם יצרן אחר' : high.length + ' התאמות עם יצרן אחר'}: כנראה מחיר של מוצר אחר באתר</p>`;
+  const maker = findings.filter((e) => e.detail.kind === 'maker');
+  const price = findings.filter((e) => e.detail.kind === 'price' && e.detail.severity === 'high');
+  if (maker.length) {
+    body += `<p style="color:#B42318;font-weight:bold">⚠ ${maker.length === 1 ? 'התאמה אחת עם יצרן אחר' : maker.length + ' התאמות עם יצרן אחר'}: כנראה מחיר של מוצר אחר באתר</p>`;
+  }
+  if (price.length) {
+    body += `<p style="color:#B42318;font-weight:bold">⚠ ${price.length === 1 ? 'מוצר אחד' : price.length + ' מוצרים'} עם מחיר רחוק פי 3 ומעלה מהחציון</p>`;
   }
   const run = runs[runs.length - 1];
   if (run) {

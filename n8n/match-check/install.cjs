@@ -77,7 +77,7 @@ const nodes = [
   status(N.working, "={{ JSON.stringify({ p_agent: 'match_check', p_state: 'working', p_task: 'בודק גדלים, מחירים והתאמות בכל הסניפים', p_progress: 0 }) }}", 0),
   { parameters: { jsCode: catalogJs }, id: uuid(), name: N.catalog, type: 'n8n-nodes-base.code', typeVersion: 2, position: at(1), onError: SOFT },
   save,
-  status(N.done, `={{ JSON.stringify($json.run_id && !$json.error ? { p_agent: 'match_check', p_state: 'done', p_progress: 1, p_message: ($json.new ? $json.new + ' ממצאים חדשים' + ($json.high ? ', ' + $json.high + ' קריטיים' : '') : 'אין ממצא חדש') + ' · ' + $json.open + ' פתוחים' } : { p_agent: 'match_check', p_state: 'failed', p_progress: 1, p_message: $json.error || 'הבדיקה ב-Supabase נכשלה' }) }}`, 3),
+  status(N.done, `={{ JSON.stringify($json.run_id && !$json.error ? { p_agent: 'match_check', p_state: 'done', p_progress: 1, p_message: ($json.new ? $json.new + ' ממצאים חדשים' + ($json.high ? ', ' + $json.high + ' קריטיים' : '') : 'אין ממצא חדש') + ' · ' + $json.open + ' פתוחים' } : { p_agent: 'match_check', p_state: 'failed', p_progress: 1, p_message: String($json.error?.message ?? $json.error ?? 'הבדיקה ב-Supabase נכשלה').slice(0, 300) }) }}`, 3),
 ];
 wf.nodes.push(...nodes);
 
@@ -118,11 +118,14 @@ if (!js.includes("agent.key === 'match_check') {")) {
   must("  } else if (agent.key === 'privacy') {\n");
   js = js.replace("  } else if (agent.key === 'privacy') {\n", "  } else if (agent.key === 'match_check') {\n    body += matchCheckSection(mine);\n  } else if (agent.key === 'privacy') {\n");
 }
-// בכותרת המייל
-if (!js.includes('התאמה עם יצרן אחר')) {
-  const s = "      + (events.some((e) => e.agent === 'privacy' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ מידע פרטי חשוף' : ''),";
+// בכותרת המייל: שורה לפני שורת שומר הפרטיות (השורה הישנה של הבודק נמחקת קודם, והפסיק חוזר לשורה שלפניה)
+{
+  const MC = "e.agent === 'match_check'";
+  js = js.replace(/\n {6}\+ \(events\.some\(\(e\) => e\.agent === 'match_check'[^\n]*?\),(\n)/, ',$1');
+  js = js.split('\n').filter((l) => !(l.startsWith('      + (events.some((e) => ') && l.includes(MC))).join('\n');
+  const s = "      + (events.some((e) => e.agent === 'privacy' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ מידע פרטי חשוף' : '')";
   must(s);
-  js = js.replace(s, s.slice(0, -1) + "\n      + (events.some((e) => e.agent === 'match_check' && e.kind === 'action' && e.detail?.severity === 'high') ? ' ⚠ התאמה עם יצרן אחר' : ''),");
+  js = js.replace(s, "      + (events.some((e) => " + MC + " && e.kind === 'action' && e.detail?.kind === 'maker') ? ' ⚠ התאמה עם יצרן אחר' : '')\n" + s);
 }
 report.parameters.jsCode = js;
 
