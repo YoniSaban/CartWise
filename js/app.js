@@ -46,28 +46,38 @@ function normalize(text) {
   return text.replace(/['"׳״`]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
-// החיפוש בודק את שם המוצר, מילות המפתח והיצרן: "מיץ" מוצא גם את פריגת
+// החיפוש בודק את שם המוצר, מילות המפתח והיצרן: "מיץ" מוצא גם את פריגת.
+// כמה מילים נמצאות בכל סדר: "פרה אגוזים" מוצא "שוקולד פרה חלב עם שברי אגוזים"
+function searchTexts(p) {
+  return [p.name, p.manufacturer, ...(p.keywords || [])].filter(Boolean).map(normalize);
+}
+
 function matches(p, query) {
-  return [p.name, p.manufacturer, ...(p.keywords || [])]
-    .some((text) => text && normalize(text).includes(query));
+  const texts = searchTexts(p);
+  return query.split(" ").every((word) => texts.some((text) => text.includes(word)));
 }
 
 // מילה שלמה: אחת המילים בשם, ביצרן או במילות המפתח היא המילה שחיפשו (גם עם ו/ה/ב/ל/מ/ש/כ לפניה).
-// "חלב" מוצא "חלב 3%" ו"משקה חלב", אבל לא "חלבון" ולא "תחליב"
+// "חלב" מוצא "חלב 3%" ו"משקה חלב", אבל לא "חלבון" ולא "תחליב". בכמה מילים כל אחת צריכה להיות שלמה, ומספר ("3%") מספיק שמופיע
 function wholeWord(p, query) {
-  return [p.name, p.manufacturer, ...(p.keywords || [])].some((text) => text
-    && normalize(text).split(/[\s,.\-()%0-9]+/).some((w) => w === query || (w.length === query.length + 1 && "והבלמשכ".includes(w[0]) && w.slice(1) === query)));
+  const texts = searchTexts(p);
+  const words = texts.flatMap((text) => text.split(/[\s,.\-()%0-9]+/));
+  return query.split(" ").every((word) => (/\d/.test(word)
+    ? texts.some((text) => text.includes(word))
+    : words.some((w) => w === word || (w.length === word.length + 1 && "והבלמשכ".includes(w[0]) && w.slice(1) === word))));
 }
 
-// סדר תוצאות החיפוש: קודם מוצר שהשם שלו מתחיל במילה או שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב)
+// סדר תוצאות החיפוש: קודם מוצר שהשם שלו מתחיל במילה או שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב).
+// בכמה מילים: קודם שם שמכיל אותן ברצף, אחר כך שם שמכיל את כולן
 function rank(p, query) {
   const keys = (p.keywords || []).map(normalize);
-  const words = normalize(p.name).split(/\s+/);
-  if (normalize(p.name) === query) return -2;
-  if (words[0] === query) return -1;
-  if (words[0].startsWith(query) || keys.includes(query)) return 0;
+  const name = normalize(p.name);
+  const words = name.split(/\s+/);
+  if (name === query) return -2;
+  if (words[0] === query || (query.includes(" ") && name.startsWith(query))) return -1;
+  if (words[0].startsWith(query) || keys.includes(query) || (query.includes(" ") && name.includes(query))) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
-  if (words.includes(query)) return 2;
+  if (query.split(" ").every((word) => words.includes(word))) return 2;
   return 3;
 }
 
