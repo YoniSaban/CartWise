@@ -90,6 +90,30 @@ as $$
               'error', r.error, 'findings', r.findings, 'high', r.high,
               'open', (select count(*) from public.security_findings f where f.status = 'open'))
             from public.security_runs r where r.id = e.ref_id)
+          -- גרשון, סוקר ה-UX/UI (ux-review.sql)
+          when e.ref_table = 'ux_findings' then (
+            select jsonb_build_object(
+              'kind', f.kind, 'severity', f.severity, 'screen', f.screen, 'text', f.text,
+              'design_ref', f.design_ref, 'fix', f.fix, 'needed_at', f.needed_at, 'status', f.status,
+              'commit', r.commit, 'run_at', r.run_at)
+            from public.ux_findings f join public.ux_runs r on r.id = f.run_id where f.id = e.ref_id)
+          when e.ref_table = 'ux_runs' then (
+            select jsonb_build_object('commit', r.commit, 'run_at', r.run_at, 'issues', r.issues, 'ideas', r.ideas,
+              'summary', r.summary, 'scale', r.scale)
+            from public.ux_runs r where r.id = e.ref_id)
+          -- בודק ההתאמות (13.12.2026, match-check.sql)
+          when e.ref_table = 'match_check_findings' then (
+            select jsonb_build_object(
+              'severity', f.severity, 'kind', f.kind, 'barcode', f.barcode, 'chain_id', f.chain_id,
+              'product', f.product, 'text', f.text, 'fix', f.fix, 'status', f.status)
+            from public.match_check_findings f where f.id = e.ref_id)
+          when e.ref_table = 'match_check_runs' then (
+            select jsonb_build_object('run_at', r.run_at, 'products', r.products, 'rows', r.rows_checked,
+              'findings', r.findings, 'high', r.high, 'error', r.error,
+              'open', (select count(*) from public.match_check_findings f where f.status = 'open'),
+              'open_by_kind', (select jsonb_object_agg(k.kind, k.n) from (
+                select f.kind, count(*) as n from public.match_check_findings f where f.status = 'open' group by f.kind) k))
+            from public.match_check_runs r where r.id = e.ref_id)
         end
       ) order by e.created_at)
       from public.agent_events e
@@ -168,6 +192,8 @@ as $$
       or (e.ref_table = 'product_recalls' and not exists (select 1 from public.product_recalls x where x.id = e.ref_id))
       or (e.ref_table = 'review_findings' and not exists (select 1 from public.review_findings f where f.id = e.ref_id))
       or (e.ref_table = 'security_findings' and not exists (select 1 from public.security_findings f where f.id = e.ref_id))
+      or (e.ref_table = 'ux_findings' and not exists (select 1 from public.ux_findings f where f.id = e.ref_id))
+      or (e.ref_table = 'match_check_findings' and not exists (select 1 from public.match_check_findings f where f.id = e.ref_id))
     );
 
   with u as (

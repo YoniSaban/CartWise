@@ -160,6 +160,8 @@ language sql
 stable
 security definer
 set search_path = ''
+-- עם 15 סניפים השאילתה לוקחת כ-12 שניות, יותר ממגבלת 8 השניות של ה-API. PostgREST מחיל את הערך הזה על הקריאה
+set statement_timeout = '60s'
 as $$
   with catalog as (
     select distinct unnest(p_barcodes) as barcode
