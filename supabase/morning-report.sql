@@ -114,6 +114,11 @@ as $$
               'open_by_kind', (select jsonb_object_agg(k.kind, k.n) from (
                 select f.kind, count(*) as n from public.match_check_findings f where f.status = 'open' group by f.kind) k))
             from public.match_check_runs r where r.id = e.ref_id)
+          -- שומר התקינות והעלויות (14.12.2026, health.sql)
+          when e.ref_table = 'health_runs' then (
+            select jsonb_build_object('run_at', r.run_at, 'problems', r.problems, 'warnings', r.warnings, 'checks', r.checks,
+              'openai_usd', r.openai_usd, 'openai_images', r.openai_images, 'db_mb', r.db_mb)
+            from public.health_runs r where r.id = e.ref_id)
         end
       ) order by e.created_at)
       from public.agent_events e

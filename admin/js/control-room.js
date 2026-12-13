@@ -1,4 +1,4 @@
-// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32, בודק ההתאמות וגרשון 13.12.2026): 12 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
+// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32, בודק ההתאמות וגרשון 13.12.2026, שומר התקינות 14.12.2026): 13 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
 // הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא, גרשון וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
@@ -12,6 +12,7 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 const PHONE = window.matchMedia("(max-width: 767px)");
 
 export const AGENTS = [
+  { id: "health", name: "שומר התקינות", desc: "רץ ב-n8n כל בוקר בבדיקה של 06:30, לפני דוח הבוקר. בודק שהאתר, הדשבורד, Supabase ו-Vercel עונים, שכל הסניפים התעדכנו, שהסוכנים רצו, ואת העלויות (OpenAI לפי הערכה, נפח Supabase). רק מדווח.", plan: "early" },
   { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
   { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
   { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },
@@ -32,6 +33,7 @@ const SEVERITY = {
   review: { high: "קריטי", medium: "חשוב", low: "שיפור" },
   privacy: { high: "קריטי", medium: "חשוב", low: "שיפור" },
   match_check: { high: "קריטי", medium: "חשוב", low: "שיפור" },
+  health: { high: "בעיה", medium: "אזהרה", low: "שיפור" },
 };
 const MATCH_KIND = { size: "גודל", price: "מחיר חריג", maker: "יצרן אחר בהתאמה", duplicate: "כפילות בקטלוג" };
 const PRIVACY_SRC = { repo: "קובץ בריפו", commit: "commit", supabase: "Supabase" };
@@ -60,7 +62,7 @@ function nextRun(agent, s, now) {
       return morning ? "היום 09:30" : "היום, בבדיקה הבאה של n8n";
     case "promos":
       return "אחרי העדכון הבא של סניף";
-    // בודק ההתאמות: כל בוקר בבדיקה של 06:30, לפני דוח הבוקר
+    // בודק ההתאמות ושומר התקינות: כל בוקר בבדיקה של 06:30, לפני דוח הבוקר
     case "early":
       if (ranToday) return "מחר 06:30";
       return n.mins < 6 * 60 + 30 ? "היום 06:30" : "היום, בבדיקה הבאה של n8n";
@@ -238,6 +240,10 @@ function runLine(id, r, cat) {
       break;
     case "review":
       text = `${num(r.findings)} ממצאים${r.blocked ? " · עצר את הדחיפה" : ""}`;
+      break;
+    case "health":
+      text = r.ok ? (r.warnings ? `תקין · ${num(r.warnings)} אזהרות` : "הכל תקין") : `${num(r.problems)} בעיות${r.warnings ? ` · ${num(r.warnings)} אזהרות` : ""}`;
+      text += ` · OpenAI כ-$${r.openai_usd ?? 0} · ${r.db_mb ?? "?"}MB`;
       break;
     case "match_check":
       text = r.ok ? `${num(r.products)} מוצרים · ${num(r.findings)} חדשים${r.high ? ` (${num(r.high)} קריטיים)` : ""} · ${num(r.open)} פתוחים` : `לא רץ${r.error ? `: ${r.error}` : ""}`;
