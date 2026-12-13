@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=59">
+  <link rel="stylesheet" href="css/style.css?v=60">
 </head>
 <body>
   <header class="topbar">
@@ -70,8 +70,7 @@
         <button type="button" class="btn-clear js-clear" disabled>נקה סל</button>
       </div>
 
-      <div class="filters" role="group" aria-label="חיפוש וסינון לפי קטגוריה">
-      <div class="toolbar">
+      <div class="toolbar" role="group" aria-label="חיפוש וסינון לפי קטגוריה">
         <div class="search">
           <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
@@ -84,12 +83,11 @@
         <button id="btn-all-categories" type="button" class="chip btn-all-categories" aria-haspopup="dialog">☰ כל הקטגוריות</button>
       </div>
       <div id="categories" class="categories categories-row"></div>
-      </div>
 
       <h2 id="products-title">מוצרים</h2>
       <p id="products-status" class="note" aria-live="polite"></p>
       <p id="request-hint" class="request-hint" hidden>לא מצאתם? <button id="btn-request-missing" type="button" class="link-btn">בקשו שנוסיף אותו</button></p>
-      <ul id="products" class="list products" aria-labelledby="products-title"></ul>
+      <ul id="products" class="list product-groups" aria-labelledby="products-title"></ul>
 
       <p class="requests-link"><button id="btn-requests" type="button" class="link-btn">בקשות מוצרים: חסר לכם מוצר? בקשו והצביעו</button></p>
 
@@ -301,8 +299,10 @@
     <button id="btn-categories-close" type="button" class="btn-secondary btn-wide">סגירה</button>
   </dialog>
 
+  <button id="btn-to-top" type="button" class="to-top" hidden>↑ למעלה</button>
+
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=171"></script>
+  <script type="module" src="js/app.js?v=172"></script>
 </body>
 </html>

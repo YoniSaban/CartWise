@@ -149,6 +149,20 @@ function renderProducts() {
     a.name.localeCompare(b.name, "he"));
   const list = $("products");
   list.replaceChildren();
+  // בלי חיפוש: כותרת לכל קטגוריה. בחיפוש הסדר לפי ההתאמה, ולכן רשימה אחת בלי כותרות
+  let group = null;
+  let grid = null;
+  const openGroup = (category) => {
+    group = category;
+    const item = el("li", { class: "category-group" });
+    grid = el("ul", { class: "list products" });
+    if (category) {
+      grid.setAttribute("aria-label", category);
+      item.append(el("h3", { class: "category-title" }, category));
+    }
+    item.append(grid);
+    list.append(item);
+  };
 
   // כרטיס לכל מוצר: תמונה גדולה עם "+" בפינה. כל התמונה היא כפתור אחד שמוסיף לסל
   for (const p of shown) {
@@ -178,7 +192,9 @@ function renderProducts() {
     const note = recallNote(p, true);
     if (note) info.append(note);
     li.append(btn, info);
-    list.append(li);
+    const category = query ? "" : p.category;
+    if (!grid || category !== group) openGroup(category);
+    grid.append(li);
   }
 
   $("products-status").textContent = shown.length ? "" : "לא נמצאו מוצרים";
@@ -485,6 +501,71 @@ function selectCategory(category) {
   $("search-clear").hidden = true;
   renderCategories();
   renderProducts();
+  scrollToResults();
+}
+
+// אחרי סינון או חיפוש מלמטה: חוזרים לתחילת התוצאות, מתחת לשורת החיפוש
+function scrollToResults() {
+  const bar = document.querySelector("#screen-build .toolbar");
+  const top = $("products-title").getBoundingClientRect().top + window.scrollY - bar.offsetHeight;
+  if (window.scrollY > top) window.scrollTo(0, top);
+}
+
+// ---- מקום בבניית הסל, וכפתור "למעלה" ----
+
+// שומרים את המוצר הראשון שרואים ולא רק מספר פיקסלים, כי הציור מחדש משנה גבהים
+let buildPlace = null;
+
+function saveBuildPlace() {
+  // מתחת לשורת החיפוש ולכותרת הקטגוריה, כדי שהכרטיס שמקבל פוקוס יהיה גלוי במלואו
+  const under = document.querySelector("#screen-build .toolbar").offsetHeight
+    + (document.querySelector("#products .category-title")?.offsetHeight ?? 0);
+  const card = window.scrollY
+    ? [...$("products").querySelectorAll(".product-add")].find((b) => {
+        const r = b.getBoundingClientRect();
+        return r.top >= under && r.top < window.innerHeight;
+      })
+    : null;
+  buildPlace = { y: window.scrollY, barcode: card?.dataset.barcode, top: card?.getBoundingClientRect().top };
+}
+
+// אחרי render(). מחזיר את כפתור המוצר שחזרו אליו, או null
+function restoreBuildPlace() {
+  if (!buildPlace?.y) return null;
+  const { y, barcode, top } = buildPlace;
+  // מוצר שעוד מתחת לשורת החיפוש הרגילה (ראש הדף): מספיק מספר הפיקסלים
+  const listTop = $("products").getBoundingClientRect().top + window.scrollY;
+  const card = barcode && y > listTop ? $("products").querySelector(`.product-add[data-barcode="${barcode}"]`) : null;
+  if (!card) {
+    window.scrollTo(0, y);
+    return null;
+  }
+  const align = () => window.scrollBy(0, card.getBoundingClientRect().top - top);
+  align();
+  // כרטיסים שהדפדפן צייר רק עכשיו יכולים להזיז מעט
+  requestAnimationFrame(align);
+  return card;
+}
+
+// אחרי חזרה לבניית הסל: אותו מקום, והפוקוס על המוצר שם. בראש הדף: על הכותרת
+function returnToBuild() {
+  const card = restoreBuildPlace();
+  (card ?? $("build-title")).focus({ preventScroll: true });
+}
+
+function updateScrollUi() {
+  const bar = document.querySelector("#screen-build .toolbar");
+  bar.classList.toggle("stuck", !$("screen-build").hidden && bar.getBoundingClientRect().top <= 0);
+  $("btn-to-top").hidden = window.scrollY < window.innerHeight * 2;
+}
+
+function setupScrollUi() {
+  window.addEventListener("scroll", updateScrollUi, { passive: true });
+  $("btn-to-top").addEventListener("click", () => {
+    window.scrollTo(0, 0);
+    document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
+    updateScrollUi();
+  });
 }
 
 function renderCategories() {
@@ -513,9 +594,10 @@ function openCategories() {
   const pick = (category) => {
     closeDialog("categories-dialog");
     selectCategory(category);
-    // הקטגוריה שנבחרה נראית גם בשורה
-    const chip = category && $("categories").children[categories.indexOf(category) + 1];
-    if (chip) chip.scrollIntoView({ block: "nearest", inline: "center" });
+    // הקטגוריה שנבחרה נראית גם בשורה. רק גלילה לצדדים, כדי שהדף לא יקפוץ לראשו
+    const row = $("categories");
+    const chip = category && row.children[categories.indexOf(category) + 1];
+    if (chip) row.scrollLeft += chip.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - chip.offsetWidth) / 2;
   };
   const all = categoryButton("כל המוצרים", null, () => pick(null));
   all.classList.add("chip-all");
@@ -638,6 +720,7 @@ function handleClick(event) {
 // כל מעבר מסך נרשם בהיסטוריה של הדפדפן, כדי שכפתור "חזרה" של הטלפון יחזור למסך הקודם
 // ולא יצא מהאתר. nav: "push" מסך חדש, "replace" במקום הנוכחי, "none" (כשחוזרים בהיסטוריה).
 function showScreen(id, nav = "push") {
+  if (id !== "screen-build" && !$("screen-build").hidden) saveBuildPlace();
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id));
   window.scrollTo(0, 0);
   // רק בעמוד רשימת הקניות המסך לא נכבה
@@ -648,6 +731,7 @@ function showScreen(id, nav = "push") {
   const fromSubs = history.state?.screen === "screen-subs";
   if (nav === "push" && history.state?.screen !== id) history.pushState({ screen: id, depth: depth + 1, fromSubs }, "");
   else if (nav === "replace") history.replaceState({ screen: id, depth }, "");
+  updateScrollUi();
 }
 
 // מעבר לדף "הסל שלי", עם רישום בהיסטוריה: "חזרה" של הטלפון מחזיר לגריד
@@ -661,7 +745,10 @@ function goBasket() {
 function goBuild() {
   const depth = history.state?.depth ?? 0;
   if (depth > 0) history.go(-depth);
-  else showScreen("screen-build", "replace");
+  else {
+    showScreen("screen-build", "replace");
+    returnToBuild();
+  }
 }
 
 // כפתור "חזרה" (או "קדימה") של הדפדפן. מסך שאין לו נתונים (למשל אחרי רענון): בניית הסל
@@ -682,7 +769,7 @@ function handlePopState(event) {
     if (!basket.items().length) {
       showScreen("screen-build", "none");
       render();
-      $("build-title").focus({ preventScroll: true });
+      returnToBuild();
     } else if (cityChanged || JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) {
       // compare() מציג את מסך התוצאות: ממסך החלופות מחליפים את הרשומה בהיסטוריה, בלי להוסיף אחת
       showScreen("screen-results", "replace");
@@ -709,7 +796,7 @@ function handlePopState(event) {
   } else {
     showScreen("screen-build", "none");
     render();
-    $("build-title").focus({ preventScroll: true });
+    returnToBuild();
   }
 }
 
@@ -2711,6 +2798,7 @@ async function init() {
   // ההתחברות לא מעכבת את טעינת האתר. אם היא נכשלת, האתר עובד כרגיל בלי חשבון
   // רשימת הקניות לא תלויה במוצרים ובמחירים: עובדת גם בלי אינטרנט
   setupList();
+  setupScrollUi();
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
@@ -2756,13 +2844,15 @@ async function init() {
     }
     $("search-clear").hidden = !$("search").value;
     renderProducts();
+    scrollToResults();
   });
   // ה-X של הדפדפן לא מופיע בכל טלפון, ולכן כפתור משלנו
   $("search-clear").addEventListener("click", () => {
     $("search").value = "";
     $("search-clear").hidden = true;
     renderProducts();
-    $("search").focus();
+    scrollToResults();
+    $("search").focus({ preventScroll: true });
   });
   $("products").addEventListener("click", handleClick);
   $("results").addEventListener("click", (event) => {
