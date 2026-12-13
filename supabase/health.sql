@@ -85,7 +85,10 @@ declare
   v_fail integer;
   v_warn integer;
 begin
-  -- 1. אתרים ושירותים (n8n בדק)
+  -- 1. אתרים ושירותים (n8n בדק). רשימה ריקה: צומת הבדיקה נכשל, וזו בעיה ולא "הכל תקין"
+  if jsonb_array_length(coalesce(p -> 'http', '[]'::jsonb)) = 0 then
+    v_checks := v_checks || jsonb_build_object('group', 'שירותים', 'name', 'n8n', 'status', 'fail', 'text', 'השירותים לא נבדקו: הצומת ב-n8n לא החזיר תוצאות');
+  end if;
   for x in select * from jsonb_array_elements(coalesce(p -> 'http', '[]'::jsonb)) loop
     v_checks := v_checks || jsonb_build_object('group', 'שירותים', 'name', left(x ->> 'name', 60),
       'status', case when (x ->> 'ok')::boolean then 'ok' else 'fail' end,
@@ -93,7 +96,10 @@ begin
         else 'לא עונה: ' || left(coalesce(nullif(x ->> 'error', ''), 'סטטוס ' || coalesce(x ->> 'status', '?')), 150) end);
   end loop;
 
-  -- 2. סניפים: ריצה מוצלחת היום
+  -- 2. סניפים: ריצה מוצלחת היום. רשימה ריקה: בעיה
+  if jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) = 0 then
+    v_checks := v_checks || jsonb_build_object('group', 'סניפים', 'name', 'רשימת הסניפים', 'status', 'fail', 'text', 'רשימת הסניפים ריקה, ולכן הסניפים והמבצעים לא נבדקו');
+  end if;
   for r in
     select c ->> 'chain_id' as chain_id, coalesce(c ->> 'name', c ->> 'chain_id') as name,
       (select max(b.run_at) from public.branch_runs b where b.chain_id = c ->> 'chain_id' and b.ok) as last_ok,
@@ -108,13 +114,13 @@ begin
     end if;
   end loop;
   select count(*) into v_n from jsonb_array_elements(v_checks) c where c ->> 'group' = 'סניפים';
-  v_checks := v_checks || jsonb_build_object('group', 'סניפים', 'name', 'מחירים', 'status', case when v_n = 0 then 'ok' else 'fail' end,
+  v_checks := v_checks || jsonb_build_object('group', 'סניפים', 'name', 'מחירים', 'status', case when v_n = 0 and jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) > 0 then 'ok' else 'fail' end,
     'text', (jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) - v_n) || ' מתוך ' || jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) || ' סניפים התעדכנו היום');
 
   -- 3. מבצעים והסל האוטומטי
   select count(distinct pr.chain_id) into v_n from public.promo_runs pr where pr.run_day = v_today and pr.ok;
   v_checks := v_checks || jsonb_build_object('group', 'סניפים', 'name', 'מבצעים',
-    'status', case when v_n >= jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) then 'ok' else 'fail' end,
+    'status', case when v_n >= jsonb_array_length(coalesce(p -> 'chains', '[]'::jsonb)) and v_n > 0 then 'ok' else 'fail' end,
     'text', v_n || ' סניפים עם עדכון מבצעים היום');
   select count(*) into v_n from public.auto_basket a where (a.built_at at time zone 'Asia/Jerusalem')::date = v_today;
   v_checks := v_checks || jsonb_build_object('group', 'סניפים', 'name', 'הסל האוטומטי',
@@ -122,7 +128,8 @@ begin
     'text', case when v_n > 0 then 'נבנה היום' else 'לא נבנה היום. נבנה לאחרונה: '
       || coalesce((select to_char(max(a.built_at) at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI') from public.auto_basket a), 'אף פעם') end);
 
-  -- 4. סוכנים: נכשל, או "עובד" יותר משעתיים. הסוכנים היומיים רצים לפני הבדיקה הזו, ולכן צריכים עדכון היום
+  -- 4. סוכנים: נכשל, או "עובד" יותר משעתיים. הסוכנים היומיים שרצים לפני הבדיקה הזו צריכים עדכון היום
+  -- (הגרפיקאי רץ אחרי נתוני הדוח, ולכן לא ברשימה)
   for r in select s.* from public.agent_status s order by s.agent loop
     if r.state = 'failed' then
       v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', r.agent, 'status', 'fail',
@@ -130,7 +137,7 @@ begin
     elsif r.state = 'working' and r.updated_at < now() - interval '2 hours' then
       v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', r.agent, 'status', 'fail',
         'text', 'תקוע ב"עובד" מאז ' || to_char(r.updated_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'));
-    elsif r.agent in ('community', 'product_match', 'catalog', 'recalls', 'graphic', 'match_check', 'promos')
+    elsif r.agent in ('community', 'product_match', 'catalog', 'recalls', 'match_check', 'promos')
       and (r.updated_at at time zone 'Asia/Jerusalem')::date < v_today then
       v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', r.agent, 'status', 'fail',
         'text', 'לא רץ היום. ריצה אחרונה: ' || to_char(r.updated_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'));
