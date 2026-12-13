@@ -10,6 +10,8 @@ for (let i = 0; i < conv.length; i++) {
   if (c.ref_new && c.ref_url) refsFound.push({ id: c.id, url: c.ref_url, source: c.ref_source });
   if (!c.ok) {
     // אין תמונת ייחוס באף מקור: מסמנים "לא נמצא" (נבדק שוב אחרי 7 ימים), כדי שלא יחסום את התור
+    // ref_failed (תקלה בחיפוש): לא שומרים כלום, כך שהמוצר חוזר בריצה הבאה בלי לבזבז ניסיון
+    if (c.error === 'ref_failed') { stats.failed++; continue; }
     if (c.error === 'no_ref') refsFound.push({ id: c.id, url: null, source: 'none' }); else saved.push({ id: c.id, ok: false });
     stats.failed++;
     continue;

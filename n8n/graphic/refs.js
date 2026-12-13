@@ -2,7 +2,7 @@
 // לכל מוצר שמחכה לתמונה וצריך חיפוש (ref_due), מחפש תמונה אמיתית של האריזה לפי ברקוד:
 //   1. Open Food Facts (מאגר פתוח, בלי מפתח): תמונת החזית בגודל מלא.
 //   2. שופרסל אונליין: דף המוצר לפי ברקוד, ומתוכו כתובת התמונה (גודל גדול, JPG).
-//   לא נמצא: "none", ונבדק שוב אחרי 7 ימים. תקלה ברשת = לא נמצא היום, בלי לעצור את הדוח.
+//   לא נמצא או תקלה ברשת: לא שומרים כלום, בלי לעצור את הדוח.
 // התוצאה: updates לשמירה ב-graphic_refs(), ו-refs (ברקוד → כתובת ומקור) לצומת "סוכנים: גרפיקאי".
 // תמונת הייחוס רק לפרומפט ל-ChatGPT. לא עולה לאתר.
 const data = $('סוכנים: נתוני הדוח').first().json;
@@ -48,22 +48,22 @@ for (const x of items) {
   if (!x.ref_due) continue;
   let url = null;
   let source = 'none';
-  let failed = false; // אתר שלא ענה: לא שומרים "לא נמצא", ומנסים שוב מחר
   try {
     url = await fromOff(x.barcode);
     if (url) source = 'off';
   } catch {
-    failed = true;
+    // אתר שלא ענה: ננסה במקור הבא
   }
   if (!url) {
     try {
       url = await fromShufersal(x.barcode);
       if (url) source = 'shufersal';
     } catch {
-      failed = true;
+      // אתר שלא ענה
     }
   }
-  if (url || !failed) updates.push({ id: x.id, url, source });
+  // "לא נמצא" לא נשמר מכאן: כאן לא בודקים ברמי לוי. את זה קובעת "הגרפיקאי: תמונות", שבודקת את כל המקורות
+  if (url) updates.push({ id: x.id, url, source });
   if (url) refs[x.barcode] = { url, source };
 }
 

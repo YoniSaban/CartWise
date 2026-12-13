@@ -9,7 +9,8 @@ const get = (url, opts = {}) => this.helpers.httpRequest({ url, timeout: 20000, 
 
 async function fromRami(bc) {
   const d = await this.helpers.httpRequest({ method: 'POST', url: 'https://www.rami-levy.co.il/api/catalog', body: { q: bc, store: 331 }, json: true, timeout: 20000, headers: { 'User-Agent': UA } });
-  const x = (d?.data || []).find((i) => String(i.barcode) === bc);
+  if (!Array.isArray(d?.data)) throw new Error('rami_bad_answer'); // תשובה לא תקינה היא תקלה, לא "לא נמצא"
+  const x = d.data.find((i) => String(i.barcode) === bc);
   const p = x?.images?.original;
   return typeof p === 'string' && p.startsWith('/product/') ? `https://img.rami-levy.co.il${p}` : null;
 }
@@ -38,15 +39,16 @@ const out = [];
 for (const it of items) {
   const x = it.json;
   const res = { id: x.id, barcode: x.barcode, name: x.name, size: x.size, ref_url: x.ref_image_url || null, ref_source: x.ref_source || null, ref_new: false, skip: false };
+  let failed = false; // אתר שלא ענה: לא רושמים "לא נמצא", ומנסים שוב בריצה הבאה
   try {
     if (!res.ref_url) {
       for (const [src, fn] of [['rami_levi', fromRami], ['shufersal', fromShufersal], ['off', fromOff]]) {
         let u = null;
-        try { u = await fn.call(this, x.barcode); } catch { u = null; }
+        try { u = await fn.call(this, x.barcode); } catch { u = null; failed = true; }
         if (u && OFF_OK.test(u)) { res.ref_url = u; res.ref_source = src; res.ref_new = true; break; }
       }
     }
-    if (!res.ref_url) { res.skip = true; res.error = 'no_ref'; out.push({ json: res }); continue; }
+    if (!res.ref_url) { res.skip = true; res.error = failed ? 'ref_failed' : 'no_ref'; out.push({ json: res }); continue; }
     const buf = await get(res.ref_url, { encoding: 'arraybuffer', returnFullResponse: false });
     const b = Buffer.from(buf);
     if (b.length < 3000) throw new Error('ref_too_small');
