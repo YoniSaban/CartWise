@@ -133,6 +133,18 @@ function recallNote(p, short = false) {
   return note;
 }
 
+// מסמן כרטיס לפי מצב הסל. נקרא גם אחרי לחיצה, בלי לצייר מחדש את כל הגריד: ציור מחדש מזיז את הרשימה
+function markCard(btn, p) {
+  const inBasket = basket.has(p.barcode);
+  const recalled = recalls.has(p.barcode);
+  btn.parentElement.classList.toggle("in-basket", inBasket);
+  // לחיצה על מוצר שכבר בסל מוציאה אותו מהסל. מוצר בריקול לא נכנס לסל
+  btn.setAttribute("aria-label", recalled ? `${p.name}. פורסם ריקול, אי אפשר להוסיף לסל` : inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`);
+  btn.setAttribute("aria-pressed", String(inBasket));
+  const badge = btn.querySelector(".add-badge");
+  if (badge) badge.textContent = inBasket ? "✓" : "+";
+}
+
 function renderProducts() {
   const query = normalize($("search").value);
   let shown = products.filter(
@@ -166,23 +178,19 @@ function renderProducts() {
 
   // כרטיס לכל מוצר: תמונה גדולה עם "+" בפינה. כל התמונה היא כפתור אחד שמוסיף לסל
   for (const p of shown) {
-    const inBasket = basket.has(p.barcode);
     const recalled = recalls.has(p.barcode);
-    const li = el("li", { class: ["product-card", inBasket && "in-basket", recalled && "recalled"].filter(Boolean).join(" ") });
+    const li = el("li", { class: recalled ? "product-card recalled" : "product-card" });
     const btn = el("button", {
       type: "button",
       class: "product-add",
       "data-action": "add",
       "data-barcode": p.barcode,
-      // לחיצה על מוצר שכבר בסל מוציאה אותו מהסל. מוצר בריקול לא נכנס לסל
-      "aria-label": recalled ? `${p.name}. פורסם ריקול, אי אפשר להוסיף לסל` : inBasket ? `${p.name} בסל. לחצו כדי להסיר` : `הוסף ${p.name} לסל`,
-      "aria-pressed": String(inBasket),
     });
     if (recalled) btn.setAttribute("aria-disabled", "true");
     btn.append(
       el("img", { src: p.image, alt: p.name, loading: "lazy", width: 200, height: 200 })
     );
-    if (!recalled) btn.append(el("span", { class: "add-badge", "aria-hidden": "true" }, inBasket ? "✓" : "+"));
+    if (!recalled) btn.append(el("span", { class: "add-badge", "aria-hidden": "true" }, "+"));
     if (recalled) btn.append(el("span", { class: "recall-badge", "aria-hidden": "true" }, "ריקול"));
     const info = el("div", { class: "product-info" });
     info.append(
@@ -192,6 +200,7 @@ function renderProducts() {
     const note = recallNote(p, true);
     if (note) info.append(note);
     li.append(btn, info);
+    markCard(btn, p);
     const category = query ? "" : p.category;
     if (!grid || category !== group) openGroup(category);
     grid.append(li);
@@ -504,10 +513,16 @@ function selectCategory(category) {
   scrollToResults();
 }
 
+// גובה מה שדבוק למעלה: שורת החיפוש, ובטלפון גם שורת הקטגוריות
+function stickyHeight() {
+  const row = $("categories");
+  const rowStuck = getComputedStyle(row).position === "sticky" ? row.offsetHeight : 0;
+  return document.querySelector("#screen-build .toolbar").offsetHeight + rowStuck;
+}
+
 // אחרי סינון או חיפוש מלמטה: חוזרים לתחילת התוצאות, מתחת לשורת החיפוש
 function scrollToResults() {
-  const bar = document.querySelector("#screen-build .toolbar");
-  const top = $("products-title").getBoundingClientRect().top + window.scrollY - bar.offsetHeight;
+  const top = $("products-title").getBoundingClientRect().top + window.scrollY - stickyHeight();
   if (window.scrollY > top) window.scrollTo(0, top);
 }
 
@@ -517,8 +532,8 @@ function scrollToResults() {
 let buildPlace = null;
 
 function saveBuildPlace() {
-  // מתחת לשורת החיפוש ולכותרת הקטגוריה, כדי שהכרטיס שמקבל פוקוס יהיה גלוי במלואו
-  const under = document.querySelector("#screen-build .toolbar").offsetHeight
+  // מתחת לשורות הדבוקות ולכותרת הקטגוריה, כדי שהכרטיס שמקבל פוקוס יהיה גלוי במלואו
+  const under = stickyHeight()
     + (document.querySelector("#products .category-title")?.offsetHeight ?? 0);
   const card = window.scrollY
     ? [...$("products").querySelectorAll(".product-add")].find((b) => {
@@ -559,8 +574,20 @@ function updateScrollUi() {
   $("btn-to-top").hidden = window.scrollY < window.innerHeight * 2;
 }
 
+// כותרות הקטגוריה נדבקות מתחת לשורות הדבוקות, שגובהן משתנה בין טלפון למחשב
+function updateStickyHeight() {
+  const screen = $("screen-build");
+  if (screen.hidden) return;
+  screen.style.setProperty("--toolbar-h", `${screen.querySelector(".toolbar").offsetHeight}px`);
+  screen.style.setProperty("--sticky-h", `${stickyHeight()}px`);
+}
+
 function setupScrollUi() {
   window.addEventListener("scroll", updateScrollUi, { passive: true });
+  // גם כשהשורות מצוירות או כשהמסך משנה גודל
+  const sizes = new ResizeObserver(updateStickyHeight);
+  sizes.observe(document.querySelector("#screen-build .toolbar"));
+  sizes.observe($("categories"));
   $("btn-to-top").addEventListener("click", () => {
     window.scrollTo(0, 0);
     document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
@@ -696,7 +723,11 @@ function handleClick(event) {
       for (let i = deal ? dealQty(deal) : 1; i > 1; i--) basket.changeQty(barcode, 1);
       trackAdd(barcode);
     }
-    render();
+    if (action === "add") {
+      markCard(btn, byBarcode.get(barcode));
+      renderPromos();
+      renderBasket();
+    } else render();
     const added = had ? 0 : basket.items().find((it) => it.barcode === barcode).qty;
     announce(`${name} ${had ? "הוסר מהסל" : "נוסף לסל"}${added > 1 ? `, ${added} יחידות` : ""}. בסל ${countText(basket.items().length)}`);
     focusButton(action, barcode);

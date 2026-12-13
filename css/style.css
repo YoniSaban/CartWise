@@ -212,12 +212,19 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 
 /* בניית סל: קבוצה לכל קטגוריה. הכותרת נשארת מתחת לשורת החיפוש עד שהקטגוריה נגמרת */
 .product-groups { gap: 16px; }
-.category-title { position: sticky; top: 64px; z-index: 1; margin: 0 -8px 8px; padding: 8px; font-size: 16px; background: var(--cream); }
+.category-title { position: sticky; top: var(--sticky-h, 64px); z-index: 1; margin: 0 -8px 8px; padding: 8px; font-size: 16px; background: var(--cream); }
 /* פוקוס מהמקלדת לא נוחת מתחת לשורות הדבוקות */
-.product-groups .product-add { scroll-margin: 112px 0 96px; }
+.product-groups .product-add { scroll-margin: calc(var(--sticky-h, 64px) + 48px) 0 96px; }
+
+/* טלפון: גם שורת הקטגוריות נשארת למעלה, מתחת לשורת החיפוש */
+@media (max-width: 599px) {
+  .categories-row { position: sticky; top: var(--toolbar-h, 64px); z-index: 3; padding-bottom: 8px; background: var(--cream); }
+  .toolbar.stuck { box-shadow: none; }
+  .toolbar.stuck + .categories-row { box-shadow: 0 8px 8px -8px rgba(31, 42, 68, 0.18); }
+}
 
 /* "למעלה": מופיע אחרי גלילה ארוכה, בצד שמאל מעל הפס התחתון */
-.to-top { position: fixed; inset-inline-end: 12px; bottom: 96px; z-index: 4; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--white); background: var(--blue-dark); border: 2px solid var(--white); border-radius: 999px; box-shadow: 0 4px 12px rgba(31, 42, 68, 0.3); }
+.to-top { position: fixed; inset-inline-end: max(12px, calc(50% - 400px)); bottom: 96px; z-index: 4; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--white); background: var(--blue-dark); border: 2px solid var(--white); border-radius: 999px; box-shadow: 0 4px 12px rgba(31, 42, 68, 0.3); }
 .to-top[hidden] { display: none; }
 body:has(#screen-basket:not([hidden]), #screen-subs:not([hidden])) .to-top { bottom: 140px; }
 
