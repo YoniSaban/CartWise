@@ -456,9 +456,10 @@ function setupPromos() {
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
 // בטלפון שורה אחת שגוללת לצדדים, ו"כל הקטגוריות" פותח את כולן ברשימה. במסך רחב כולן בכמה שורות. בסדר א'-ב'
 
-// סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים
+// סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים. "אלכוהול" בסוף, אחרי "תינוקות" (13.12.2026)
 function categoryOrder() {
-  return [...new Set(products.map((p) => p.category))].sort((a, b) => a.localeCompare(b, "he"));
+  const last = (c) => (c === "אלכוהול" ? 1 : 0);
+  return [...new Set(products.map((p) => p.category))].sort((a, b) => last(a) - last(b) || a.localeCompare(b, "he"));
 }
 
 function categoryButton(label, category, onSelect) {
