@@ -113,6 +113,12 @@ function toAddCard(item, onChange) {
   const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true" });
   const uploadBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, item.has_image ? "החלף תמונה" : "העלה תמונה");
   const msg = h("p", { class: "adm-toadd__msg", role: "status", "aria-live": "polite" });
+  // הפרומפט של המוצר הזה בלבד, להדבקה ב-ChatGPT
+  const promptBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary", "aria-label": `העתק פרומפט: ${title}` }, "העתק פרומפט");
+  promptBtn.addEventListener("click", async () => {
+    const ok = await copyText(imagePrompt(item));
+    toast(ok ? `הפרומפט של ${title} הועתק. הדבק אותו ב-ChatGPT.` : "לא הצלחתי להעתיק. נסה שוב.", { error: !ok });
+  });
 
   // השוואה: תמונת הרשת מול התמונה שנוצרה (מיילסטון 33)
   const genImg = h("img", { alt: `התמונה שנוצרה: ${title}`, class: "adm-cmp__img" });
@@ -276,7 +282,7 @@ function toAddCard(item, onChange) {
       refBox(item, title),
       msg,
     ),
-    h("div", { class: "adm-acard__actions" }, h("div", { class: "adm-toadd__actions" }, uploadBtn, fileInput)),
+    h("div", { class: "adm-acard__actions" }, h("div", { class: "adm-toadd__actions" }, uploadBtn, promptBtn, fileInput)),
   );
   if (item.has_image) lazy.observe(card);
   return card;
