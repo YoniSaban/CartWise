@@ -10,7 +10,7 @@ function healthSection(mine) {
   const runs = mine.filter((e) => e.ref_table === 'health_runs' && e.detail);
   const run = runs[runs.length - 1];
   if (!run) {
-    return '<p style="color:#B42318;font-weight:bold">⚠ שומר התקינות לא רץ היום. כדאי לבדוק את n8n בענן.</p>';
+    return '<p style="color:#B42318;font-weight:bold">⚠ האינסטלטור (שומר התקינות) לא רץ היום. כדאי לבדוק את n8n בענן.</p>';
   }
   const d = run.detail;
   const checks = Array.isArray(d.checks) ? d.checks : [];

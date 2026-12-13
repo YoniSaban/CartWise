@@ -12,7 +12,7 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 const PHONE = window.matchMedia("(max-width: 767px)");
 
 export const AGENTS = [
-  { id: "health", name: "שומר התקינות", desc: "רץ ב-n8n כל בוקר בבדיקה של 06:30, לפני דוח הבוקר. בודק שהאתר, הדשבורד, Supabase ו-Vercel עונים, שכל הסניפים התעדכנו, שהסוכנים רצו, ואת העלויות (OpenAI לפי הערכה, נפח Supabase). רק מדווח.", plan: "early" },
+  { id: "health", name: "האינסטלטור", desc: "שומר התקינות והעלויות. רץ ב-n8n כל בוקר בבדיקה של 06:30, לפני דוח הבוקר. בודק שהאתר, הדשבורד, Supabase ו-Vercel עונים, שכל הסניפים התעדכנו, שהסוכנים רצו, ואת העלויות (OpenAI לפי הערכה, נפח Supabase). רק מדווח.", plan: "early" },
   { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
   { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
   { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },

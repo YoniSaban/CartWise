@@ -105,10 +105,10 @@ const END = '// ---- סוף שומר התקינות ----\n';
 if (js.includes(START)) js = js.slice(0, js.indexOf(START)) + js.slice(js.indexOf(END) + END.length);
 const must = (s) => { if (!js.includes(s)) throw new Error('לא נמצא בדוח: ' + s); };
 
-if (!js.includes("{ key: 'health'")) {
-  must('const AGENTS = [\n');
-  js = js.replace('const AGENTS = [\n', "const AGENTS = [\n  { key: 'health', name: 'שומר התקינות והעלויות', active: true },\n");
-}
+// השורה הישנה (גם בשם הקודם) נמחקת ונכתבת מחדש
+js = js.split('\n').filter((l) => !l.startsWith("  { key: 'health',")).join('\n');
+must('const AGENTS = [\n');
+js = js.replace('const AGENTS = [\n', "const AGENTS = [\n  { key: 'health', name: 'האינסטלטור, שומר התקינות והעלויות', active: true },\n");
 must("let html = '<div dir=\"rtl\"");
 js = js.replace("let html = '<div dir=\"rtl\"", START + fs.readFileSync(path.join(__dirname, 'report-section.js'), 'utf8') + END + "\nlet html = '<div dir=\"rtl\"");
 if (!js.includes("agent.key === 'health') {")) {
