@@ -41,7 +41,7 @@ as $$
   select coalesce(jsonb_agg(jsonb_build_object(
       'id', s.id, 'barcode', s.barcode, 'name', s.name, 'size', s.size, 'manufacturer', s.manufacturer,
       'ref_image_url', s.ref_image_url, 'ref_source', s.ref_source, 'note', s.img_note, 'diffs', s.img_diffs, 'attempts', s.img_attempts)
-      order by s.decided_at nulls last, s.id), '[]'::jsonb)
+      order by (s.ref_image_url is null), s.decided_at nulls last, s.id), '[]'::jsonb)
   from (
     select * from public.catalog_suggestions c
     where c.status = 'approved'
@@ -52,7 +52,8 @@ as $$
       and (c.img_status = 'regen'
            or (coalesce(c.img_source, '') <> 'upload' and not exists (
                  select 1 from storage.objects o where o.bucket_id = 'catalog-images' and o.name = c.barcode || '.jpg')))
-    order by c.decided_at nulls last, c.id
+    -- מוצרים עם תמונת ייחוס קודם: חיפוש שנכשל שוב ושוב לא חוסם אותם
+    order by (c.ref_image_url is null), c.decided_at nulls last, c.id
     limit 30
   ) s;
 $$;
