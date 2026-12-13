@@ -528,6 +528,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-acard--review .adm-acard__img, .adm-acard--review .adm-toadd__ref img { display: none; }
 .adm-acard--review .adm-cmp__actions { flex-direction: row; flex-wrap: wrap; }
 .adm-acard--review .adm-cmp__actions .cw-btn { flex: 1 1 140px; }
+/* התמונות לאישור מוקטנות ב-10% (13.12.2026) */
+.adm-acard--review .adm-cmp__img { inline-size: 90%; margin-inline: auto; }
 
 /* כמו בפיילוט: מוצר בשורה, תמונות ברוחב מלא. בטלפון זו מתחת לזו */
 @media (max-width: 767px) { .adm-acard--review .adm-cmp { grid-template-columns: minmax(0, 1fr); } }
