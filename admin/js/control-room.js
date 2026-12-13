@@ -16,7 +16,7 @@ export const AGENTS = [
   { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
   { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
   { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },
-  { id: "match_check", name: "בודק ההתאמות", desc: "רץ ב-n8n כל בוקר בבדיקה של 06:30. בודק בכל הסניפים גודל שונה מהקטלוג, מחיר חריג, התאמה עם יצרן אחר וכפילויות בקטלוג. רק מדווח.", plan: "early" },
+  { id: "match_check", name: "Mr. OCD", desc: "בודק ההתאמות. רץ ב-n8n כל בוקר בבדיקה של 06:30. בודק בכל הסניפים גודל שונה מהקטלוג, מחיר חריג, התאמה עם יצרן אחר וכפילויות בקטלוג. רק מדווח.", plan: "early" },
   { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
   { id: "graphic", name: "הגרפיקאי", desc: "רץ ב-n8n כל בוקר ב-09:30. מכין קובץ פרומפטים ל-ChatGPT למוצרים שאושרו ומחכים לתמונה, ומצרף אותו לדוח הבוקר.", plan: "daily", approvals: "#approvals/catalog/to_add" },
   { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },

@@ -3,7 +3,7 @@
 const HG_AGENT = {
   community: 'מנהל קהילה', promos: 'מבצעים', product_match: 'התאמת מוצרים', catalog: 'הרחבת קטלוג', quality: 'סבתא',
   recalls: 'ריקולים', review: 'סוקר קוד', expansion: 'התרחבות', graphic: 'הגרפיקאי', privacy: 'שומר הפרטיות',
-  match_check: 'בודק ההתאמות', ux: 'גרשון',
+  match_check: 'Mr. OCD', ux: 'גרשון',
 };
 const HG_LINK = 'https://admin.cartwise.co.il/#agents/health';
 function healthSection(mine) {

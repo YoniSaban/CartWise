@@ -107,10 +107,12 @@ const END = '// ---- סוף בודק ההתאמות ----\n';
 if (js.includes(START)) js = js.slice(0, js.indexOf(START)) + js.slice(js.indexOf(END) + END.length);
 const must = (s) => { if (!js.includes(s)) throw new Error('לא נמצא בדוח: ' + s); };
 
-if (!js.includes("{ key: 'match_check'")) {
+// השורה הישנה (גם בשם הקודם) נמחקת ונכתבת מחדש
+js = js.split('\n').filter((l) => !l.startsWith("  { key: 'match_check',")).join('\n');
+{
   const line = "  { key: 'product_match', name: 'התאמת מוצרים', active: true },\n";
   must(line);
-  js = js.replace(line, line + "  { key: 'match_check', name: 'בודק ההתאמות', active: true },\n");
+  js = js.replace(line, line + "  { key: 'match_check', name: 'Mr. OCD, בודק ההתאמות', active: true },\n");
 }
 must("let html = '<div dir=\"rtl\"");
 js = js.replace("let html = '<div dir=\"rtl\"", START + read('report-section.js') + END + "\nlet html = '<div dir=\"rtl\"");
