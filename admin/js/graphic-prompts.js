@@ -25,17 +25,21 @@ export function refSearchUrl(item) {
   return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
 }
 
+// עמוד המוצר בחנות האונליין של טיב טעם, לפי ברקוד. קישור בלבד: שרת התמונות שלהם לא מגיש הורדה אוטומטית
+export const tivTaamUrl = (item) => `https://www.tivtaam.co.il/search/${encodeURIComponent(item.barcode)}`;
+
 export function imagePrompt(item) {
   return [
     `Product: ${gpLabel(item)}`,
     ...(item.manufacturer ? [`Manufacturer: ${item.manufacturer}`] : []),
     `File name: ${item.barcode}.jpg`,
     ...(item.ref_image_url ? [`Reference photo of the real packaging: ${refFileName(item)} (attached) or ${item.ref_image_url}`] : []),
+    `Product in the Tiv Taam online store (by barcode): ${tivTaamUrl(item)}`,
     `Reference photo search by product name, manufacturer and weight: ${refSearchUrl(item)}`,
     "",
     "Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, original label text in its original language, brand colors).",
     "",
-    item.ref_image_url ? GP_MATCH : `Before creating the image, open the search link and find a real photo of this exact product (same name, manufacturer and weight). ${GP_MATCH}`,
+    item.ref_image_url ? GP_MATCH : `Before creating the image, open the links above and find a real photo of this exact product (same name, manufacturer and weight). ${GP_MATCH}`,
     "",
     "Requirements:",
     ...GP_RULES,

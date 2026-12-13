@@ -5,7 +5,7 @@ import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText, reloadScreen } from "./actions.js?v=4";
 import { categoryPicker } from "./category-picker.js?v=3";
 import { h, icon, whenIL } from "./ui.js?v=1";
-import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, REF_SOURCE } from "./graphic-prompts.js?v=4";
+import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, tivTaamUrl, REF_SOURCE } from "./graphic-prompts.js?v=5";
 
 const MAX_BYTES = 2 * 1024 * 1024;
 const MIN_SIDE = 1024;
@@ -64,8 +64,9 @@ export async function checkImage(file) {
 // תמונת הייחוס של האריזה (מיילסטון 29): ממוזערת, עם המקור וחיפוש בגוגל לבדיקה ידנית
 function refBox(item, title) {
   const search = h("a", { href: refSearchUrl(item), target: "_blank", rel: "noopener noreferrer" }, "חיפוש בגוגל");
+  const tiv = h("a", { href: tivTaamUrl(item), target: "_blank", rel: "noopener noreferrer" }, "בטיב טעם");
   if (!item.ref_image_url) {
-    return h("p", { class: "adm-acard__line adm-toadd__ref" }, "תמונת ייחוס: לא נמצאה עדיין · ", search);
+    return h("p", { class: "adm-acard__line adm-toadd__ref" }, "תמונת ייחוס: לא נמצאה עדיין · ", search, " · ", tiv);
   }
   return h(
     "p",
@@ -74,6 +75,8 @@ function refBox(item, title) {
       h("img", { src: item.ref_image_url, alt: `תמונת ייחוס: ${title}`, width: 48, height: 48, loading: "lazy", referrerpolicy: "no-referrer" })),
     ` תמונת ייחוס (${REF_SOURCE[item.ref_source] || "מהרשת"}), רק לפרומפט · `,
     search,
+    " · ",
+    tiv,
   );
 }
 
