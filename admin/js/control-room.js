@@ -1,5 +1,5 @@
-// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32, בודק ההתאמות 13.12.2026): 11 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
-// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא וסוקר הקוד.
+// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32, בודק ההתאמות וגרשון 13.12.2026): 12 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
+// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא, גרשון וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
@@ -19,6 +19,7 @@ export const AGENTS = [
   { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
   { id: "graphic", name: "הגרפיקאי", desc: "רץ ב-n8n כל בוקר ב-09:30. מכין קובץ פרומפטים ל-ChatGPT למוצרים שאושרו ומחכים לתמונה, ומצרף אותו לדוח הבוקר.", plan: "daily", approvals: "#approvals/catalog/to_add" },
   { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },
+  { id: "ux", name: "גרשון", desc: "סוקר ה-UX/UI. בודק את האתר החי בשיחה עם Claude בימים ראשון עד חמישי ב-08:00: עקביות מול מערכת העיצוב, היררכיה, שימושיות ו-RTL, והמלצות לקראת עוד מוצרים, רשתות וערים. רק מדווח.", plan: "ux" },
   { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-09:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "daily", approvals: "#approvals/recalls" },
   { id: "review", name: "סוקר הקוד", desc: "סוקר את השינויים בשיחה עם Claude, לפני כל דחיפה של קוד.", plan: "code" },
   { id: "privacy", name: "שומר הפרטיות", desc: "רץ ב-n8n פעם בשבוע, ביום ראשון בבוקר. בודק את כל הריפו הציבורי (מיילים, טלפונים, מפתחות) ואת ההרשאות ב-Supabase. אותם כללים רצים גם בסוקר הקוד, לפני כל דחיפה.", plan: "weekly" },
@@ -27,6 +28,7 @@ export const AGENTS = [
 
 const SEVERITY = {
   quality: { high: "חמור", medium: "בינוני", low: "קל" },
+  ux: { high: "חמור", medium: "בינוני", low: "קל" },
   review: { high: "קריטי", medium: "חשוב", low: "שיפור" },
   privacy: { high: "קריטי", medium: "חשוב", low: "שיפור" },
   match_check: { high: "קריטי", medium: "חשוב", low: "שיפור" },
@@ -83,6 +85,14 @@ function nextRun(agent, s, now) {
     }
     case "push":
       return "אחרי דחיפה לאתר";
+    // גרשון: משימה קבועה של Claude במחשב, בימים ראשון עד חמישי ב-08:00
+    case "ux": {
+      const workday = n.wd <= 4;
+      if (workday && !ranToday) return n.mins < 8 * 60 ? "היום 08:00" : "היום, כש-Claude פתוח במחשב";
+      if (n.wd <= 3 || n.wd === 6) return "מחר 08:00";
+      const t = new Date(Date.UTC(n.y, n.m - 1, n.d + (7 - n.wd)));
+      return `ביום ראשון ${shortDay(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())} ב-08:00`;
+    }
     default:
       return "לפני דחיפת קוד";
   }
@@ -222,6 +232,9 @@ function runLine(id, r, cat) {
       break;
     case "quality":
       text = `${num(r.findings)} ממצאים`;
+      break;
+    case "ux":
+      text = `${num(r.issues)} בעיות · ${num(r.ideas)} המלצות`;
       break;
     case "review":
       text = `${num(r.findings)} ממצאים${r.blocked ? " · עצר את הדחיפה" : ""}`;

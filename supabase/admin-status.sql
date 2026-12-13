@@ -87,7 +87,7 @@ revoke all on function public._admin_pending() from public, anon, authenticated;
 -- ---------- agent_status ----------
 create table if not exists public.agent_status (
   agent text primary key check (agent in
-    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check')),
+    ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check', 'ux', 'health')),
   state text not null check (state in ('working', 'done', 'failed', 'idle')),
   task text check (char_length(task) <= 200),
   progress numeric check (progress between 0 and 1),
@@ -95,10 +95,10 @@ create table if not exists public.agent_status (
   updated_at timestamptz not null default now()
 );
 
--- מיילסטון 27: הגרפיקאי נוסף. מיילסטון 32: שומר הפרטיות. 13.12.2026: בודק ההתאמות (match_check). בטבלה שכבר קיימת, הבדיקה מוחלפת כאן
+-- מיילסטון 27: הגרפיקאי נוסף. מיילסטון 32: שומר הפרטיות. 13.12.2026: בודק ההתאמות (match_check) וגרשון (ux). בטבלה שכבר קיימת, הבדיקה מוחלפת כאן
 alter table public.agent_status drop constraint if exists agent_status_agent_check;
 alter table public.agent_status add constraint agent_status_agent_check check (agent in
-  ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check'));
+  ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check', 'ux', 'health'));
 
 alter table public.agent_status enable row level security;
 revoke all on public.agent_status from anon, authenticated;
@@ -115,7 +115,7 @@ set search_path = ''
 as $$
 begin
   if p_agent is null or p_agent not in
-     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check') then
+     ('community', 'promos', 'product_match', 'catalog', 'quality', 'recalls', 'review', 'expansion', 'graphic', 'privacy', 'match_check', 'ux', 'health') then
     raise exception 'bad agent';
   end if;
   if p_state is null or p_state not in ('working', 'done', 'failed', 'idle') then
@@ -233,12 +233,25 @@ begin
                                     'error', r.error, 'at', r.run_at) as x
           from public.security_runs r order by r.run_at desc limit 5) q
       ), '[]'::jsonb),
+      -- גרשון, סוקר ה-UX/UI (13.12.2026, ux-review.sql)
+      'ux', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', true, 'issues', r.issues, 'ideas', r.ideas, 'summary', r.summary, 'at', r.run_at) as x
+          from public.ux_runs r order by r.run_at desc limit 5) q
+      ), '[]'::jsonb),
       -- בודק ההתאמות (13.12.2026, match-check.sql)
       'match_check', coalesce((
         select jsonb_agg(x order by (x ->> 'at') desc) from (
           select jsonb_build_object('ok', r.error is null, 'products', r.products, 'findings', r.findings, 'high', r.high,
                                     'open', r.open, 'error', r.error, 'at', r.run_at) as x
           from public.match_check_runs r order by r.run_at desc limit 5) q
+      ), '[]'::jsonb),
+      -- שומר התקינות והעלויות (14.12.2026, health.sql)
+      'health', coalesce((
+        select jsonb_agg(x order by (x ->> 'at') desc) from (
+          select jsonb_build_object('ok', r.problems = 0, 'problems', r.problems, 'warnings', r.warnings,
+                                    'openai_usd', r.openai_usd, 'db_mb', r.db_mb, 'at', r.run_at) as x
+          from public.health_runs r order by r.run_at desc limit 5) q
       ), '[]'::jsonb)
     ),
     -- ממצאים פתוחים: סבתא, סוקר הקוד (עד 10, החמורים קודם), והמלצות ההתרחבות מהריצה האחרונה
@@ -249,6 +262,17 @@ begin
           from public.quality_findings f where f.status = 'open'
           order by case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
           limit 10) q
+      ), '[]'::jsonb),
+      -- גרשון: בעיות והמלצות פתוחות (עד 15, החמורות קודם). המלצה מסומנת ב"איפה"
+      'ux', coalesce((
+        select jsonb_agg(x) from (
+          select jsonb_build_object('severity', f.severity,
+                                    'where', concat_ws(' · ', case when f.kind = 'idea' then 'המלצה' end, nullif(f.screen, '')),
+                                    'text', f.text || coalesce(' הצעה: ' || f.fix, '') || coalesce(' (נחוץ ' || f.needed_at || ')', '')) as x
+          from public.ux_findings f where f.status = 'open'
+          order by case f.kind when 'issue' then 1 else 2 end,
+                   case f.severity when 'high' then 1 when 'medium' then 2 else 3 end, f.created_at desc
+          limit 15) q
       ), '[]'::jsonb),
       'review', coalesce((
         select jsonb_agg(x) from (
@@ -277,6 +301,14 @@ begin
           limit 60) q
       ), '[]'::jsonb),
       'match_check_open', (select count(*) from public.match_check_findings f where f.status = 'open'),
+      -- שומר התקינות: מה שלא תקין בריצה האחרונה
+      'health', coalesce((
+        select jsonb_agg(jsonb_build_object('severity', case c ->> 'status' when 'fail' then 'high' else 'medium' end,
+                                            'where', (c ->> 'group') || ' · ' || (c ->> 'name'), 'text', c ->> 'text'))
+        from (select r.checks from public.health_runs r order by r.run_at desc limit 1) r,
+             jsonb_array_elements(r.checks) c
+        where c ->> 'status' <> 'ok'
+      ), '[]'::jsonb),
       'expansion', coalesce((
         select jsonb_agg(jsonb_build_object('kind', s.kind, 'rank', s.rank, 'name', s.name) order by s.kind, s.rank)
         from public.expansion_suggestions s
