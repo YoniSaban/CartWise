@@ -35,6 +35,8 @@ export async function loadCatalog({ fresh = false } = {}) {
   const chainById = new Map(chains.map((c) => [c.chain_id, c]));
   cache = {
     chains,
+    // מספר המוצרים בקטלוג של האתר, לכרטיס בבית
+    productCount: products.length,
     codes,
     // הקטגוריות הקיימות באתר, לתפריט שינוי הקטגוריה בהצעות
     categories: [...new Set(products.map((p) => p.category).filter(Boolean))],

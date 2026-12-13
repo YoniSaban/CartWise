@@ -1,10 +1,10 @@
 // מסך הבית: פס התראות, ארבעה כרטיסי מצב, "מחכה לך היום" ודוח הבוקר.
 // הנתונים מ-admin_home(). אישור ודחייה ב"מחכה לך היום" דרך actions.js (מיילסטון 23).
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=5";
+import { loadCatalog } from "./catalog.js?v=6";
 import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=4";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
-import { agentViews } from "./control-room.js?v=12";
+import { agentViews } from "./control-room.js?v=13";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
 const KIND = {
@@ -102,6 +102,7 @@ function buildCards(cat, d) {
   return h(
     "div",
     { class: "adm-stats" },
+    statCard({ href: "#approvals", iconName: "basket", title: "מוצרים בקטלוג", value: num(cat.productCount), note: "באתר עכשיו" }),
     statCard({ href: "#prices", iconName: "store", title: "סניפים", value: `${updated}/${total}`, note: `עודכנו היום. ${branchNote}`, variant: failed || late ? "problem" : null }),
     statCard({ href: "#baskets", iconName: "basket", title: "סלים אוטומטיים", value: basketValue, note: basketNote, variant: small ? "problem" : null }),
     statCard({ href: "#approvals", iconName: "check", title: "ממתינים לאישור", value: num(p.total), note: parts.join(" · ") || "הכול מטופל" }),
