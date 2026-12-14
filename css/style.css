@@ -9,7 +9,8 @@
   --text: #1F2A44;
   --text-muted: #475467;
   --border: #E3E8EF;
-  --field-border: #CCD5E2;
+  --field-border: #848FA0; /* מסגרת של שדה או כפתור: ניגודיות 3:1 מול לבן וקרם */
+  --divider: #CCD5E2; /* קווים וקישוט בלבד, לא מסגרת של פקד */
   --warning: #B54708;
   --error: #B42318;
   --shadow: 0 2px 8px rgba(31, 42, 68, 0.06);
@@ -346,7 +347,7 @@ button:disabled { cursor: default; }
   border-radius: 10px;
 }
 
-.btn-qty:disabled { color: var(--field-border); border-color: var(--border); }
+.btn-qty:disabled { color: var(--divider); border-color: var(--border); }
 
 .qty { min-width: 20px; text-align: center; font-weight: 700; white-space: nowrap; }
 .qty-kg { min-width: 52px; }
@@ -382,7 +383,7 @@ button:disabled { cursor: default; }
 
 .btn-clear.confirming { color: var(--white); background: var(--error); }
 
-.btn-clear:disabled { color: var(--field-border); background: var(--white); border-color: var(--border); }
+.btn-clear:disabled { color: var(--divider); background: var(--white); border-color: var(--border); }
 
 /* מסך התוצאות: כרטיס לכל רשת */
 h1:focus { outline: none; }
@@ -430,7 +431,7 @@ h1:focus { outline: none; }
 .not-found {
   margin-top: 16px;
   padding: 12px 16px;
-  border: 1.5px dashed var(--field-border);
+  border: 1.5px dashed var(--divider);
   border-radius: var(--radius);
 }
 
@@ -595,7 +596,7 @@ button[aria-disabled="true"] { cursor: default; }
   bottom: 6px;
   height: 4px;
   border-radius: 2px;
-  background: repeating-linear-gradient(to right, var(--field-border) 0 14px, transparent 14px 26px);
+  background: repeating-linear-gradient(to right, var(--divider) 0 14px, transparent 14px 26px);
   animation: cl-road 0.6s linear infinite;
 }
 .cl-item {
@@ -637,7 +638,7 @@ button[aria-disabled="true"] { cursor: default; }
 .card.split[hidden] { display: none; }
 .split .result-head h2 { font-size: 17px; }
 .tag-split { color: var(--white); background: var(--green); }
-.split-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--field-border); }
+.split-part { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider); }
 .split-subtotal { margin-right: auto; font-weight: 700; direction: ltr; } /* ltr הופך את inline-start, לכן margin פיזי */
 .split .breakdown-list { margin-top: 6px; }
 
@@ -1018,7 +1019,7 @@ button[aria-disabled="true"] { cursor: default; }
 .list-progress { margin: 0; font-size: 14px; color: var(--text-muted); }
 
 /* גוף הרשימה */
-.list-group { margin-top: 16px; padding-top: 10px; border-top: 2px solid var(--field-border); }
+.list-group { margin-top: 16px; padding-top: 10px; border-top: 2px solid var(--divider); }
 .list-group-head .chain-name { font-size: 18px; }
 .list-category { margin: 16px 0 6px; font-size: 15px; font-weight: 700; color: var(--blue-dark); }
 .list-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -1124,7 +1125,7 @@ button[aria-disabled="true"] { cursor: default; }
 .list-section { margin-top: 20px; }
 .list-done summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; color: var(--green); cursor: pointer; }
 .list-done summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-.list-missing { padding: 12px 16px; border: 1.5px dashed var(--field-border); border-radius: var(--radius); }
+.list-missing { padding: 12px 16px; border: 1.5px dashed var(--divider); border-radius: var(--radius); }
 .list-missing h2 { margin: 0 0 6px; font-size: 15px; }
 .list-missing-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .list-missing-rows li { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
