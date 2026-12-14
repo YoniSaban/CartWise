@@ -191,6 +191,12 @@ as $$
     from public.chain_items i
     where i.chain_id in (select chain_id from ref)
       and i.item_code not in (select barcode from catalog)
+      -- 14.12.2026: גם לא מוצר שאושר או ממתין לקטלוג ועוד לא באתר (אחרת הוא נכנס פעמיים),
+      -- ולא פריט של הסניף שכבר מותאם למוצר אחר בקטלוג
+      and not exists (select 1 from public.catalog_suggestions s
+        where s.barcode = i.item_code and s.status <> 'rejected')
+      and not exists (select 1 from public.product_matches am
+        where am.chain_id = i.chain_id and am.item_code = i.item_code and am.status in ('auto', 'approved'))
   ),
   -- אותה כמות ואותו סוג מידה. בלי מה שכבר נבדק לאותו צירוף
   pairs as materialized (
