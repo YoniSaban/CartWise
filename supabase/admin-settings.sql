@@ -26,7 +26,7 @@ as $$
     ('branch_late_hour',    'השעה שאחריה סניף שלא עודכן נחשב באיחור', 'שעה',    18,          9,           23,           3),
     ('report_valid_days',   'תוקף מחיר מדווח באתר',                   'ימים',   3,           1,           14,           4),
     ('catalog_max_pending', 'מקסימום הצעות קטלוג ממתינות',            'הצעות',  300,         1,           500,          5),
-    ('split_min_saving',    'חיסכון מינימלי להצגת סל מפוצל באתר',     '₪',      50,          0,           200,          6);
+    ('split_min_saving',    'חיסכון מינימלי להצגת סל מפוצל באתר',     '₪',      50,          3,           200,          6);
 $$;
 
 revoke all on function public._settings_defaults() from public, anon, authenticated;
