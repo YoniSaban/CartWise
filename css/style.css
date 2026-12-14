@@ -278,12 +278,10 @@ body:has(#screen-basket:not([hidden]), #screen-subs:not([hidden])) .to-top { bot
 .in-basket .add-badge { color: var(--white); background: var(--green); font-size: 20px; }
 
 .product-info { display: grid; padding: 4px 12px 12px; }
+/* השם המלא, בלי חיתוך: השם הארוך בקטלוג (כ-48 תווים) הוא 3-4 שורות בטלפון. כרטיסים באותה שורה נמתחים לאותו גובה */
 .product-info .item-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .item-info { display: grid; min-width: 0; }
