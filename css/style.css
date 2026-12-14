@@ -389,6 +389,7 @@ button:disabled { cursor: default; }
 h1:focus { outline: none; }
 
 .results { margin-top: 8px; }
+.result-empty { padding: 0 4px; list-style: none; }
 
 .card.result { display: grid; grid-template-columns: 100%; gap: 2px; align-items: start; padding: 16px; }
 

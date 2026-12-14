@@ -894,7 +894,10 @@ function renderResults({ results, notFound }, counted) {
   const complete = results.filter((r) => r.complete);
   const saving = complete.length > 1
     ? Math.max(...complete.map((r) => r.total)) - Math.min(...complete.map((r) => r.total)) : 0;
+  // רשת שאף מוצר מהסל לא נמצא בה (גם אחרי חלופות) לא מקבלת כרטיס של ₪0.00, רק שורה אחת בסוף הרשימה
+  const empty = results.filter((r) => counted > 0 && r.missing.length >= counted);
   for (const r of results) {
+    if (empty.includes(r)) continue;
     const li = el("li", { class: r.cheapest ? "card result cheapest" : r.cheapestPartial ? "card result cheapest-partial" : "card result" });
     const head = el("div", { class: "result-head" });
     // הלוגו דקורטיבי: השם נשאר לידו. לוגו שלא נטען מוסתר
@@ -945,6 +948,11 @@ function renderResults({ results, notFound }, counted) {
     if (gone.length) li.append(el("p", { class: "result-missing" }, `לא זמין ברשת (הרשת הפסיקה למכור): ${productNames(gone)}`));
     li.append(breakdown(r));
     list.append(li);
+  }
+  if (empty.length) {
+    const names = empty.map((r) => r.chain.name).join(", ");
+    list.append(el("li", { class: "result-empty note" },
+      empty.length === 1 ? `${inName(names)} לא נמצא אף מוצר מהסל` : `ברשתות ${names} לא נמצא אף מוצר מהסל`));
   }
 
   const box = $("not-found");
