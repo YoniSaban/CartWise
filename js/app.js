@@ -18,6 +18,9 @@ let matchesReady = Promise.resolve();
 // ריקולים פעילים (מיילסטון 18): ברקוד -> { title, url, source, published_at }
 let recalls = new Map();
 let activeCategory = null;
+// כמה מוצרים מוצגים בכל קטגוריה לפני "הצג עוד", ואילו קטגוריות כבר נפתחו
+const CATEGORY_PREVIEW = 12;
+const expandedCats = new Set();
 let autoBarcodes = [];
 
 // ההשוואה האחרונה: הסל, המחירים מ-Supabase, וההצעות לחלופות ("chain:barcode" -> הצעה)
@@ -174,20 +177,37 @@ function renderProducts() {
   // בלי חיפוש: כותרת לכל קטגוריה. בחיפוש הסדר לפי ההתאמה, ולכן רשימה אחת בלי כותרות
   let group = null;
   let grid = null;
+  // בכל המוצרים (בלי חיפוש ובלי קטגוריה): עד CATEGORY_PREVIEW בכל קטגוריה, וכפתור "הצג עוד" (גרשון)
+  const preview = !query && !activeCategory;
+  const counts = new Map();
+  for (const p of shown) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+  let inGroup = 0;
   const openGroup = (category) => {
     group = category;
+    inGroup = 0;
     const item = el("li", { class: "category-group" });
     grid = el("ul", { class: "list products" });
     if (category) {
       grid.setAttribute("aria-label", category);
-      item.append(el("h3", { class: "category-title" }, category));
+      const title = el("h3", { class: "category-title" }, category);
+      title.append(" ", el("span", { class: "category-count" }, `(${counts.get(category)})`));
+      item.append(title);
     }
     item.append(grid);
+    const hidden = preview && !expandedCats.has(category) ? counts.get(category) - CATEGORY_PREVIEW : 0;
+    if (hidden > 0) {
+      item.append(el("button", { type: "button", class: "btn-secondary btn-more", "data-action": "more", "data-category": category },
+        hidden === 1 ? "הצג עוד מוצר אחד" : `הצג עוד ${hidden} מוצרים`));
+    }
     list.append(item);
   };
 
   // כרטיס לכל מוצר: תמונה גדולה עם "+" בפינה. כל התמונה היא כפתור אחד שמוסיף לסל
   for (const p of shown) {
+    const category = query ? "" : p.category;
+    if (!grid || category !== group) openGroup(category);
+    if (preview && !expandedCats.has(category) && inGroup >= CATEGORY_PREVIEW) continue;
+    inGroup++;
     const recalled = recalls.has(p.barcode);
     const li = el("li", { class: recalled ? "product-card recalled" : "product-card" });
     const btn = el("button", {
@@ -211,8 +231,6 @@ function renderProducts() {
     if (note) info.append(note);
     li.append(btn, info);
     markCard(btn, p);
-    const category = query ? "" : p.category;
-    if (!grid || category !== group) openGroup(category);
     grid.append(li);
   }
 
@@ -731,9 +749,22 @@ function focusButton(action, barcode) {
   return Boolean(btn && !btn.disabled);
 }
 
+// "הצג עוד" בקטגוריה: פותח את שאר המוצרים במקום, והפוקוס עובר לראשון שנפתח
+function showMore(btn) {
+  const group = btn.closest(".category-group");
+  const first = group.querySelectorAll(".product-card").length;
+  expandedCats.add(btn.dataset.category);
+  renderProducts();
+  const cards = [...$("products").querySelectorAll(".category-group")]
+    .find((g) => g.querySelector(".products")?.getAttribute("aria-label") === btn.dataset.category)
+    ?.querySelectorAll(".product-add");
+  cards?.[first]?.focus({ preventScroll: true });
+}
+
 function handleClick(event) {
   const btn = event.target.closest("button[data-action]");
   if (!btn) return;
+  if (btn.dataset.action === "more") return showMore(btn);
   const { action, barcode } = btn.dataset;
   const name = byBarcode.get(barcode)?.name;
 
