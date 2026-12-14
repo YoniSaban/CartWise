@@ -660,6 +660,9 @@ function openCategories() {
 }
 
 function renderBasket() {
+  // ההודעה על הסל האוטומטי נכונה רק עד השינוי הבא בסל (כל שינוי בסל עובר כאן, גם מכרטיס מוצר)
+  const autoNote = $("auto-note");
+  if (autoNote.textContent && autoNote.dataset.count !== String(basket.items().length)) autoNote.textContent = "";
   const items = basket.items();
   const list = $("basket");
   list.replaceChildren();
@@ -712,9 +715,6 @@ function dropRecalled() {
 
 function render() {
   dropRecalled();
-  // ההודעה על הסל האוטומטי נכונה רק עד השינוי הבא בסל
-  const autoNote = $("auto-note");
-  if (autoNote.textContent && autoNote.dataset.count !== String(basket.items().length)) autoNote.textContent = "";
   renderPromos();
   renderProducts();
   renderBasket();
