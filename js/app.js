@@ -212,7 +212,9 @@ function renderProducts() {
     grid.append(li);
   }
 
-  $("products-status").textContent = shown.length ? "" : "לא נמצאו מוצרים";
+  // בחיפוש: כמה מוצרים נמצאו, כדי שיהיה ברור כמה יש לגלול (גרשון)
+  $("products-status").textContent = !shown.length ? "לא נמצאו מוצרים"
+    : !query ? "" : shown.length === 1 ? "נמצא מוצר אחד" : `נמצאו ${shown.length} מוצרים`;
   $("request-hint").hidden = Boolean(shown.length) || !query;
 }
 
