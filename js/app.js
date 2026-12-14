@@ -847,7 +847,7 @@ function isUnavailable(chain, barcode) {
 
 // "חסר" או "לא זמין" לכל מוצר שאין לו מחיר ברשת
 function missingWord(chain, barcode) {
-  return isUnavailable(chain, barcode) ? "לא זמין" : "חסר ברשת";
+  return isUnavailable(chain, barcode) ? "לא זמין ברשת" : "חסר ברשת";
 }
 
 function productNames(barcodes) {
@@ -1064,7 +1064,7 @@ function breakdown(r) {
   const ul = el("ul", { class: "breakdown-list" });
   for (const { barcode, qty, amount, regular, sub, promo, hint, club } of r.lines) {
     const li = el("li", amount == null ? { class: "missing" } : {});
-    const name = sub ? `⇄ ${prettyName(sub.item_name)}` : byBarcode.get(barcode).name;
+    const name = sub ? `⇄ ${subName(sub)}` : byBarcode.get(barcode).name;
     const price = el("span", { class: "breakdown-price" });
     if (amount == null) price.append(missingWord(r.chain, barcode));
     else if (promo) {
@@ -1168,7 +1168,7 @@ function renderSubs(pairs) {
     buttons.append(
       el("button", { type: "button", class: "btn-approve", "data-sub": "approved", "data-chain": chain.chain_id,
         "data-barcode": barcode, "aria-pressed": String(value === "approved"),
-        "aria-label": `אשר ${s.item.item_name} במקום ${p.name} ב${chain.name}` }, "✓ אשר"),
+        "aria-label": `אשר ${subName(s.item)} במקום ${p.name} ב${chain.name}` }, "✓ אשר"),
       el("button", { type: "button", class: "btn-reject", "data-sub": "rejected", "data-chain": chain.chain_id,
         "data-barcode": barcode, "aria-pressed": String(value === "rejected"),
         "aria-label": `דחה את החלופה ל${p.name} ב${chain.name}` }, "דחה")
@@ -1227,8 +1227,13 @@ function prettyName(raw) {
   return name.replace(/\s+/g, " ").trim();
 }
 
+// שם החלופה: מוצר שיש בקטלוג מוצג בשם המלא שלו, כי שם הרשת קטוע או חסר מילים
+function subName(item) {
+  return byBarcode.get(item.item_code)?.name ?? prettyName(item.item_name);
+}
+
 function subLabel(item) {
-  const name = prettyName(item.item_name);
+  const name = subName(item);
   const size = parseChainSize(item.quantity, item.unit);
   const sizeStr = size ? sizeText(size) : "";
   const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
