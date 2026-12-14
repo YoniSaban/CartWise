@@ -2980,6 +2980,7 @@ async function init() {
   // כל כפתור "נקה סל" מחזיק אישור משלו
   document.querySelectorAll(".js-clear").forEach((btn) => {
     let clearTimer = null;
+    const short = Boolean(btn.closest(".auto-row"));
     const resetClear = () => {
       clearTimeout(clearTimer);
       clearTimer = null;
@@ -2988,14 +2989,15 @@ async function init() {
     };
     btn.addEventListener("click", () => {
       if (!clearTimer) {
-        btn.textContent = "בטוח? לחצו שוב";
+        // בשורת הכפתורים של בניית הסל: טקסט קצר, כדי שהכפתור יישאר באותו מקום ובאותו רוחב ללחיצה השנייה
+        btn.textContent = short ? "בטוח?" : "בטוח? לחצו שוב";
         btn.classList.add("confirming");
         announce("לחצו שוב על הכפתור כדי לנקות את הסל");
         // 10 שניות ללחיצה השנייה. כשהזמן נגמר, אומרים שהסל לא נוקה
         clearTimer = setTimeout(() => {
           resetClear();
           // ההודעה גם על הכפתור עצמו, ל-3 שניות, ולא רק בקורא מסך
-          btn.textContent = "הסל לא נוקה";
+          btn.textContent = short ? "לא נוקה" : "הסל לא נוקה";
           announce("הסל לא נוקה. כדי לנקות, לחצו שוב פעמיים");
           setTimeout(() => { if (!clearTimer) btn.textContent = "נקה סל"; }, 3000);
         }, 10000);
@@ -3020,12 +3022,12 @@ async function init() {
     // סל שלא היה ריק (למשל מעיר קודמת): אומרים גם על המסך שהמוצרים נוספו לסל הקיים, ואיך מתחילים מחדש
     const note = $("auto-note");
     note.dataset.count = String(total);
-    note.textContent = before > 0 && missing.length
-      ? `נוספו ${countText(missing.length)} לסל הקיים, ועכשיו יש בו ${countText(total)}. כדי להתחיל מחדש, נקו את הסל ולחצו שוב.`
-      : "";
-    announce(missing.length
-      ? (note.textContent || `נוספו ${countText(missing.length)} מהסל האוטומטי. בסל ${countText(total)}`)
-      : "כל המוצרים של הסל האוטומטי כבר בסל");
+    note.textContent = !missing.length
+      ? "כל המוצרים של הסל האוטומטי כבר בסל."
+      : before > 0
+        ? `נוספו ${countText(missing.length)} לסל הקיים, ועכשיו יש בו ${countText(total)}. כדי להתחיל מחדש, נקו את הסל ולחצו שוב.`
+        : "";
+    announce(note.textContent || `נוספו ${countText(missing.length)} מהסל האוטומטי. בסל ${countText(total)}`);
   });
   $("btn-back").addEventListener("click", goBuild);
   // האתר קובע את הגלילה בעצמו בכל מעבר מסך. בלי זה הדפדפן מחזיר גלילה ישנה אחרי "חזרה"

@@ -832,8 +832,6 @@ button[aria-disabled="true"] { cursor: default; }
 .btn-promos { flex: 1 1 auto; height: 48px; }
 /* שלושה כפתורים בשורה אחת גם בטלפון צר */
 .auto-row .btn-auto, .auto-row .btn-promos, .auto-row .btn-clear { padding: 0 8px; white-space: nowrap; }
-/* "בטוח? לחצו שוב" ארוך מ"נקה סל": בטלפון צר הכפתור יורד לשורה משלו, במקום לדחוס את "סל אוטומטי" */
-.auto-row { flex-wrap: wrap; }
 .auto-note { margin: -8px 0 16px; }
 .promos-city { margin: 0 0 12px; }
 /* הרשתות והקטגוריות בשורה אחת שגוללת לצדדים, כדי שהמבצעים יופיעו כבר במסך הראשון */
