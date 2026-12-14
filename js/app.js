@@ -581,7 +581,18 @@ function returnToBuild() {
 function updateScrollUi() {
   const bar = document.querySelector("#screen-build .toolbar");
   bar.classList.toggle("stuck", !$("screen-build").hidden && bar.getBoundingClientRect().top <= 0);
-  $("btn-to-top").hidden = window.scrollY < window.innerHeight * 2;
+  const top = $("btn-to-top");
+  top.hidden = window.scrollY < window.innerHeight * 2;
+  // בסוף הדף פס הכפתורים מפסיק להיות דבוק ועולה. אם הוא עובר מתחת ל"למעלה", הכפתור זז מעליו
+  top.style.bottom = "";
+  const actions = document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
+  if (top.hidden || !actions) return;
+  const rect = actions.getBoundingClientRect();
+  const bottom = parseFloat(getComputedStyle(top).bottom);
+  const btnBottom = window.innerHeight - bottom;
+  if (rect.top < btnBottom && rect.bottom > btnBottom - top.offsetHeight) {
+    top.style.bottom = `${Math.round(window.innerHeight - rect.top + 12)}px`;
+  }
 }
 
 // כותרות הקטגוריה נדבקות מתחת לשורות הדבוקות, שגובהן משתנה בין טלפון למחשב
