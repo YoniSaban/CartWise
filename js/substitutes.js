@@ -49,6 +49,33 @@ async function fetchItems(chainId, codes) {
   return res.json();
 }
 
+// רשת שחותכת שמות ב-20 תווים משאירה שם לא ברור ("פאולנר ביתר חיטה מעו"). לאותו ברקוד לוקחים שם מלא
+// מרשת אחרת: זה שיש בו הכי הרבה מהמילים של השם הקטוע, ואם שווה, הארוך. קוד פנימי של רשת (קצר) לא משווים
+const CUT_LENGTHS = [19, 20];
+
+async function completeNames(rows) {
+  const cut = rows.filter((r) => r.item_code.length >= 12 && CUT_LENGTHS.includes(r.item_name.trim().length));
+  if (!cut.length) return;
+  const params = new URLSearchParams({
+    select: "item_code,item_name",
+    item_code: `in.(${[...new Set(cut.map((r) => r.item_code))].join(",")})`,
+  });
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/chain_items?${params}`, {
+    headers: { apikey: SUPABASE_PUBLISHABLE_KEY },
+  });
+  if (!res.ok) return;
+  const names = await res.json();
+  for (const row of cut) {
+    const words = row.item_name.trim().split(/\s+/);
+    const shared = (name) => words.filter((w) => name.includes(w)).length;
+    const [best] = names
+      .filter((n) => n.item_code === row.item_code && n.item_name.trim().length > 20)
+      .map((n) => n.item_name.trim())
+      .sort((a, b) => shared(b) - shared(a) || b.length - a.length);
+    if (best) row.item_name = best;
+  }
+}
+
 // מחזיר Map "chain:barcode" -> { chain_id, barcode, item: { item_code, item_name, price, quantity, unit } | null, reason, error }
 // חלופה שאין לה מחיר ב-chain_items נחשבת "אין חלופה", וגם חלופה שהרשת הפסיקה למכור (מחיר ישן).
 // updates: Map chain_id -> loaded_at האחרון של הרשת (fetchChainUpdates)
@@ -70,6 +97,8 @@ export async function findSubstitutes(pairs, updates = new Map()) {
       }
     })
   );
+  // שם מלא הוא רק תוספת: כשל כאן משאיר את השם של הרשת
+  await completeNames([...items.values()]).catch(() => {});
 
   const found = new Map();
   for (const r of results) {

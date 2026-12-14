@@ -2,7 +2,7 @@
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=20";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=22";
-import { findSubstitutes } from "./substitutes.js?v=18";
+import { findSubstitutes } from "./substitutes.js?v=19";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=5";
@@ -52,9 +52,12 @@ function searchTexts(p) {
   return [p.name, p.manufacturer, ...(p.keywords || [])].filter(Boolean).map(normalize);
 }
 
+// גם הגודל: "קוקה קולה 1 ליטר". בגודל המילה חייבת להיות שלמה, כדי ש"1" לא ימצא "1.5"
 function matches(p, query) {
   const texts = searchTexts(p);
-  return query.split(" ").every((word) => texts.some((text) => text.includes(word)));
+  const size = normalize(String(p.size)).split(/[\s*]+/);
+  return query.replace(/(\d)(?=[א-ת])/g, "$1 ").split(" ")
+    .every((word) => size.includes(word) || texts.some((text) => text.includes(word)));
 }
 
 // מילה שלמה: אחת המילים בשם, ביצרן או במילות המפתח היא המילה שחיפשו (גם עם ו/ה/ב/ל/מ/ש/כ לפניה).
@@ -1240,7 +1243,9 @@ function subLabel(item) {
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
   const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
   // הגודל נכתב בהמשך השם, בלי סוגריים, כמו כשהרשת כותבת אותו בשם ("לחם אחיד פרוס 750 גרם")
-  const full = sizeStr && !named && !name.includes(sizeStr) ? `${name} ${sizeStr}` : name;
+  // שם שנגמר במספר של הגודל ("פחית 500"): הגודל המלא בא במקום המספר, לא אחריו
+  const bare = sizeStr && name.endsWith(` ${sizeStr.split(" ")[0]}`) ? name.slice(0, name.lastIndexOf(" ")) : name;
+  const full = sizeStr && !named && !name.includes(sizeStr) ? `${bare} ${sizeStr}` : name;
   if (maker && !full.includes(maker)) return `${full} (${maker})`;
   // "לא מציינת גודל" רק כשאין בשם שום מספר
   return sizeStr || maker || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
