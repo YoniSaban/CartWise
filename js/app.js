@@ -213,8 +213,10 @@ function renderProducts() {
   }
 
   // בחיפוש: כמה מוצרים נמצאו, כדי שיהיה ברור כמה יש לגלול (גרשון)
-  $("products-status").textContent = !shown.length ? "לא נמצאו מוצרים"
+  const status = !shown.length ? "לא נמצאו מוצרים"
     : !query ? "" : shown.length === 1 ? "נמצא מוצר אחד" : `נמצאו ${shown.length} מוצרים`;
+  // רק כשהטקסט השתנה, כדי שקורא מסך לא יכריז אותו שוב אחרי כל + או − בסל
+  if ($("products-status").textContent !== status) $("products-status").textContent = status;
   $("request-hint").hidden = Boolean(shown.length) || !query;
 }
 
