@@ -93,6 +93,15 @@ function groupCard(cat, g, onUnlink) {
   const img = cat.image(p);
   const tbody = h("tbody");
   const renumber = () => [...tbody.children].forEach((tr, i) => { tr.firstChild.textContent = i + 1; });
+  // שורה ראשונה: הברקוד של הקטלוג עצמו, כדי שיראו את שני הברקודים זה מול זה
+  tbody.append(h("tr", { class: "adm-bcard__main" },
+    cell("מס'", ""),
+    cell("רשת", "שאר הרשתות"),
+    cell("ברקוד ברשת", ltr(g.barcode)),
+    cell("השם ברשת", p?.name || g.name),
+    cell("איך קושר", "הברקוד בקטלוג"),
+    cell("מתי", "—"),
+    cell("פעולה", h("span", { class: "adm-muted" }, "—"))));
   for (const r of g.rows) {
     const chain = cat.chain(r.chain_id);
     // קוד קבוע בקטלוג תקף לכל הסניפים של הרשת, ולכן בלי עיר
@@ -128,8 +137,7 @@ function groupCard(cat, g, onUnlink) {
         "div",
         {},
         h("h3", { class: "adm-acard__title" }, g.name),
-        h("p", { class: "adm-acard__line" }, [p?.manufacturer, p?.size].filter(Boolean).map((t) => `${t} · `).join(""),
-          "ברקוד בקטלוג ", ltr(g.barcode), p ? "" : " · לא נמצא באתר"),
+        h("p", { class: "adm-acard__line" }, [p?.manufacturer, p?.size, p ? null : "לא נמצא באתר"].filter(Boolean).join(" · ")),
       ),
     ),
     h(
@@ -172,7 +180,7 @@ export function buildBarcodes(cat, links, products, { onCount } = {}) {
     total -= 1;
     agentRows -= 1;
     // כרטיס שנשאר בלי שורות נעלם
-    if (!card.querySelector("tbody tr")) {
+    if (!card.querySelector("tbody tr:not(.adm-bcard__main)")) {
       const visible = [...list.children].filter((c) => !c.hidden && c !== card);
       const after = visible.find((c) => card.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) || visible.at(-1);
       card.remove();

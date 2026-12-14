@@ -8,7 +8,7 @@ import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=4";
 import { buildToAdd } from "./toadd.js?v=18";
 import { buildBulkSuggestions } from "./bulk.js?v=4";
-import { buildBarcodes, loadProducts } from "./barcodes.js?v=1";
+import { buildBarcodes, loadProducts } from "./barcodes.js?v=2";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },

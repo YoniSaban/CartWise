@@ -547,3 +547,4 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-bcard__head { display: flex; align-items: center; gap: var(--space-3); }
 .adm-bcard__head .adm-acard__img { inline-size: 48px; block-size: 48px; flex: none; }
 .adm-table--barcodes td[data-label="ברקוד ברשת"], .adm-table--barcodes td[data-label="מתי"] { white-space: nowrap; }
+.adm-table--barcodes tr.adm-bcard__main td { font-weight: var(--font-weight-medium); background: var(--color-surface-page); }
