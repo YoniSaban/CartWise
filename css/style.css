@@ -327,7 +327,7 @@ button:disabled { cursor: default; }
 .auto-row { display: flex; gap: 8px; margin: 0 0 16px; }
 .btn-auto { display: block; flex: 1 1 auto; height: 48px; }
 .btn-auto[hidden] { display: none; }
-.auto-row .btn-clear { height: 48px; margin-inline-start: auto; }
+.auto-row .btn-clear { height: 48px; margin-inline-start: auto; min-width: 76px; } /* רוחב קבוע ל"נקה סל", "בטוח?" ו"לא נוקה" */
 
 .btn-secondary:disabled {
   color: var(--green);
