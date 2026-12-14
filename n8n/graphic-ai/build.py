@@ -36,7 +36,7 @@ nodes = [
   node(8, 'בדיקת התאמה', 'n8n-nodes-base.httpRequest', 4.2, 1320, {
       'method': 'POST', 'url': 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
       'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'googlePalmApi', 'sendBody': True, 'specifyBody': 'json',
-      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 90000, 'batching': {'batch': {'batchSize': 1, 'batchInterval': 7000}}}}, CRED['gemini'], 'continueRegularOutput'),
+      'jsonBody': "={{ JSON.stringify($('המרה').all()[$itemIndex].json.gemini) }}", 'options': {'timeout': 25000, 'batching': {'batch': {'batchSize': 1, 'batchInterval': 7000}}}}, CRED['gemini'], 'continueRegularOutput'),
   node(9, 'סיכום', 'n8n-nodes-base.code', 2, 1540, {'jsCode': code('summary.js')}),
   node(10, 'שמירת ייחוס', 'n8n-nodes-base.httpRequest', 4.2, 1760, {**rpc('graphic_refs'), 'jsonBody': '={{ JSON.stringify({ p: $json.refs }) }}'}, CRED['supabase'], 'continueRegularOutput'),
   node(11, 'שמירת תוצאות', 'n8n-nodes-base.httpRequest', 4.2, 1980, {**rpc('graphic_ai_saved'), 'jsonBody': "={{ JSON.stringify({ p: $('סיכום').first().json.saved }) }}"}, CRED['supabase']),
