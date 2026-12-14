@@ -712,6 +712,9 @@ function dropRecalled() {
 
 function render() {
   dropRecalled();
+  // ההודעה על הסל האוטומטי נכונה רק עד השינוי הבא בסל
+  const autoNote = $("auto-note");
+  if (autoNote.textContent && autoNote.dataset.count !== String(basket.items().length)) autoNote.textContent = "";
   renderPromos();
   renderProducts();
   renderBasket();
@@ -1218,8 +1221,8 @@ function renderSubs(pairs) {
     const value = basket.decision(chain.chain_id, barcode, s.item.item_code);
     li.append(el("p", { class: "sub-offer" }, `חלופה מוצעת: ${subLabel(s.item)}`));
     // חיתולים ודומיהם: ביקשתם מידה או שלב מסוימים, ובשם החלופה אין אותם. קל לאשר בטעות מידה לא נכונה
-    const step = p.name.match(/(מידה|שלב)\s*(\d+)/);
-    if (step && !new RegExp(`(מידה|שלב|מ')\\s*${step[2]}(?!\\d)`).test(subName(s.item))) {
+    const step = p.name.match(/(מידה|שלב)\s*(\d+\+?)/);
+    if (step && !new RegExp(`(מידה|שלב|מס'?|מ['׳])\\s*${step[2].replace("+", "\\+")}(?![\\d+])`).test(subName(s.item))) {
       li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
     }
     for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
@@ -3016,6 +3019,7 @@ async function init() {
     const total = basket.items().length;
     // סל שלא היה ריק (למשל מעיר קודמת): אומרים גם על המסך שהמוצרים נוספו לסל הקיים, ואיך מתחילים מחדש
     const note = $("auto-note");
+    note.dataset.count = String(total);
     note.textContent = before > 0 && missing.length
       ? `נוספו ${countText(missing.length)} לסל הקיים, ועכשיו יש בו ${countText(total)}. כדי להתחיל מחדש, נקו את הסל ולחצו שוב.`
       : "";
