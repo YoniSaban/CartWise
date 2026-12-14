@@ -986,16 +986,25 @@ function renderSplit(split, maxComplete = 0) {
   box.append(
     head,
     el("p", { class: "chain-store" }, names),
-    el("p", { class: "price" }, formatPrice(split.total)),
-    el("p", { class: "result-saving" }, split.base
-      ? `חיסכון של ${formatPrice(split.saving)} לעומת הסל הזול ברשת אחת (${split.base.name})`
-      : "משלים את כל הסל בשתי רשתות")
+    el("p", { class: "price" }, formatPrice(split.total))
   );
+  // חיסכון אחד, מצטבר: לעומת הרשת היקרה = הזולה מול היקרה + הפיצול מול הזולה. זה גם הסכום שנספר ב"קניתי"
   const vsExpensive = maxComplete - split.total;
   const purchase = vsExpensive > 0 ? { amount: vsExpensive, kind: "split", chainId: null } : null;
+  if (purchase && split.base && vsExpensive > split.saving) {
+    box.append(
+      el("p", { class: "result-saving" }, `חיסכון של ${formatPrice(vsExpensive)} לעומת הרשת היקרה`),
+      el("p", { class: "result-note" },
+        `${formatPrice(vsExpensive - split.saving)} ברשת הזולה (\u2068${split.base.name}\u2069), ועוד ${formatPrice(split.saving)} בזכות הפיצול`)
+    );
+  } else if (split.base) {
+    box.append(el("p", { class: "result-saving" }, `חיסכון של ${formatPrice(split.saving)} לעומת הסל הזול ברשת אחת (\u2068${split.base.name}\u2069)`));
+  } else {
+    box.append(el("p", { class: "result-saving" }, "משלים את כל הסל בשתי רשתות"));
+  }
   if (purchase) {
     box.append(
-      el("p", { class: "bought-note" }, `קניתם כאן? לחצו, ו-${formatPrice(vsExpensive)} (לעומת הרשת היקרה) יתווספו ל"החיסכון שלי"`),
+      el("p", { class: "bought-note" }, "קניתם כאן? לחצו, וכל החיסכון יתווסף ל\"החיסכון שלי\""),
       boughtButton("קניתי בסל המפוצל ✓", purchase)
     );
   }
