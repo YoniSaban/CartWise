@@ -98,17 +98,41 @@ create trigger match_check_findings_after
   for each row execute function public.match_check_findings_after_update();
 
 -- ---------- עזר: יצרן אמיתי ----------
--- ריק, "לא ידוע", "---" וכדומה: לא יצרן, ולא משווים לפיו
+-- מותג ויצרן האם הם אותו יצרן (14.12.2026: ג'ילט מול P&G סומן בטעות "יצרן אחר").
+-- הכינויים נשמרים אחרי pm_norm. מוסיפים שורה כשמתגלה עוד מותג
+create table if not exists public.mc_maker_alias (
+  alias text primary key,
+  maker text not null
+);
+alter table public.mc_maker_alias enable row level security;
+revoke all on public.mc_maker_alias from anon, authenticated;
+
+insert into public.mc_maker_alias (alias, maker)
+select public.pm_norm(a), m from (values
+  ('P&G', 'פרוקטר וגמבל'), ('PG', 'פרוקטר וגמבל'), ('פרוקטר & גמבל', 'פרוקטר וגמבל'), ('פרוקטר אנד גמבל', 'פרוקטר וגמבל'),
+  ('פרוקטר וגמבל', 'פרוקטר וגמבל'), ('Procter & Gamble', 'פרוקטר וגמבל'), ('גילט', 'פרוקטר וגמבל'), ('ג''ילט', 'פרוקטר וגמבל'),
+  ('Gillette', 'פרוקטר וגמבל'), ('אורל בי', 'פרוקטר וגמבל'), ('Oral B', 'פרוקטר וגמבל'), ('פנטן', 'פרוקטר וגמבל'),
+  ('Pantene', 'פרוקטר וגמבל'), ('הד אנד שולדרס', 'פרוקטר וגמבל'), ('Head & Shoulders', 'פרוקטר וגמבל'), ('אריאל', 'פרוקטר וגמבל'),
+  ('פמפרס', 'פרוקטר וגמבל'), ('Pampers', 'פרוקטר וגמבל'), ('אולוויז', 'פרוקטר וגמבל'), ('Always', 'פרוקטר וגמבל'),
+  ('פיירי', 'פרוקטר וגמבל'), ('Fairy', 'פרוקטר וגמבל'),
+  ('שטראוס', 'שטראוס עלית'), ('עלית', 'שטראוס עלית'), ('שטראוס עלית', 'שטראוס עלית'), ('שטראוס גרופ', 'שטראוס עלית'),
+  ('אסם', 'אסם נסטלה'), ('נסטלה', 'אסם נסטלה'), ('אסם נסטלה', 'אסם נסטלה'), ('Nestle', 'אסם נסטלה'),
+  ('יוניליוור', 'יוניליוור'), ('Unilever', 'יוניליוור'), ('תלמה', 'יוניליוור'), ('קנור', 'יוניליוור'),
+  ('דאב', 'יוניליוור'), ('Dove', 'יוניליוור'), ('אקס', 'יוניליוור'), ('Axe', 'יוניליוור'), ('רקסונה', 'יוניליוור')
+) v(a, m)
+on conflict (alias) do update set maker = excluded.maker;
+
+-- ריק, "לא ידוע", "---" וכדומה: לא יצרן, ולא משווים לפיו. מותג מוכר: היצרן שלו
 create or replace function public.mc_maker(s text)
 returns text
 language sql
-immutable
+stable
 set search_path = ''
 as $$
   select case
     when public.pm_norm(s) in ('', 'לא ידוע', 'לא צוין', 'כללי', 'unknown', 'none', 'null') then null
     when public.pm_norm(s) !~ '[0-9a-zא-ת]' then null
-    else public.pm_norm(s)
+    else coalesce((select a.maker from public.mc_maker_alias a where a.alias = public.pm_norm(s)), public.pm_norm(s))
   end;
 $$;
 
@@ -215,6 +239,8 @@ as $$
     select r.barcode, r.chain_id, r.cname, r.item_code, r.item_name, r.manufacturer, c.mf
     from r join cat c on c.barcode = r.barcode
     where r.via = 'match'
+      -- קוד פנימי של הסניף שהוא סוף הברקוד (פרשמרקט: 46327 מול 7290000046327): אותו מוצר. ביצרן שם הספק
+      and not (length(r.item_code) >= 4 and right(r.barcode, length(r.item_code)) = r.item_code)
       and public.mc_maker(r.manufacturer) is not null and public.mc_maker(c.mf) is not null
       and position(public.mc_maker(r.manufacturer) in public.mc_maker(c.mf)) = 0
       and position(public.mc_maker(c.mf) in public.mc_maker(r.manufacturer)) = 0
