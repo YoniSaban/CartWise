@@ -87,6 +87,9 @@ function rank(p, query) {
   return 3;
 }
 
+// בחיפוש, טואלטיקה וניקיון אחרי כל השאר: "חלב" מציג את החלב לפני סבון "חלב ודבש"
+const NOT_FOOD = new Set(["היגיינה אישית", "טואלטיקה וניקיון"]);
+
 // השם מבודד (FSI...PDI), כדי שמילה באנגלית בסוף השם ("XL") לא תקפוץ אחרי הנקודה
 function label(p) {
   // רווח קשיח לפני הנקודה: אם השורה נשברת, הנקודה נשארת בסוף השם ולא פותחת שורה חדשה ("· 150 גרם")
@@ -163,7 +166,7 @@ function renderProducts() {
   // מוצרים מאותה קטגוריה זה ליד זה, בסדר של כפתורי הקטגוריה, ובתוך הקטגוריה לפי שם. בחיפוש, ההתאמה קודמת
   const order = categoryOrder();
   shown.sort((a, b) =>
-    (query ? rank(a, query) - rank(b, query) : 0) ||
+    (query ? NOT_FOOD.has(a.category) - NOT_FOOD.has(b.category) || rank(a, query) - rank(b, query) : 0) ||
     order.indexOf(a.category) - order.indexOf(b.category) ||
     a.name.localeCompare(b.name, "he"));
   const list = $("products");
@@ -2911,7 +2914,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=120"),
+      loadJson("data/products.json?v=121"),
       loadJson("data/chains.json?v=17"),
     ]);
   } catch {
