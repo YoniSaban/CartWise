@@ -1175,3 +1175,10 @@ main.credits { max-width: 960px; }
 }
 .list-where-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .list-where-chain .chain-logo { height: 24px; width: auto; }
+
+/* "למעלה" בטלפון: עיגול של 48 בתוך הפס הדבוק בתחתית, בצד, והפס מפנה לו מקום. כך הוא לא מכסה שום כפתור או טקסט */
+@media (max-width: 839px) {
+  body.to-top-on #btn-to-top.to-top { bottom: 16px; width: 48px; padding: 0; font-size: 0; }
+  body.to-top-on #btn-to-top.to-top::after { content: "↑"; font-size: 22px; line-height: 1; }
+  body.to-top-on .screen:not([hidden]) :is(.actions, .action-bar) { padding-inline-end: 56px; }
+}

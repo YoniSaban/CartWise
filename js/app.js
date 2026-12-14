@@ -583,11 +583,13 @@ function updateScrollUi() {
   bar.classList.toggle("stuck", !$("screen-build").hidden && bar.getBoundingClientRect().top <= 0);
   const top = $("btn-to-top");
   top.hidden = window.scrollY < window.innerHeight * 2;
-  // בסוף הדף פס הכפתורים מפסיק להיות דבוק ועולה עם התוכן. מאותו רגע "למעלה" מוסתר,
-  // כדי שלא יכסה את "חזרה לבניית הסל", את "דווחו" או קישורים בתחתית. הוא חוזר כשגוללים למעלה
-  if (top.hidden) return;
+  // בטלפון "למעלה" יושב בתוך הפס הדבוק בתחתית (שמפנה לו מקום), ולא צף מעל התוכן (סבתא, גרשון).
+  // בסוף הדף הפס מפסיק להיות דבוק ועולה עם התוכן, ואז הכפתור מוסתר. הוא חוזר כשגוללים למעלה
   const actions = document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
-  if (actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
+  if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
+  // במסך הסל יש בפס שלושה כפתורים, ואין בו מקום ל"למעלה" בלי לדחוס את "השווה"
+  if (!$("screen-basket").hidden) top.hidden = true;
+  document.body.classList.toggle("to-top-on", !top.hidden && Boolean(actions));
 }
 
 // כותרות הקטגוריה נדבקות מתחת לשורות הדבוקות, שגובהן משתנה בין טלפון למחשב
