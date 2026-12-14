@@ -1229,7 +1229,8 @@ function renderSubs(pairs) {
       li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
     }
     for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
-    if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason));
+    // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
+    if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason.replace(/אותו מוצר/g, "אותו סוג מוצר")));
     const buttons = el("div", { class: "sub-actions" });
     buttons.append(
       el("button", { type: "button", class: "btn-approve", "data-sub": "approved", "data-chain": chain.chain_id,
@@ -1284,12 +1285,25 @@ const ABBREV = [
   // שגיאות כתיב חוזרות בשמות של הרשתות
   [/(^|\s)בנוני(?=\s|$)/g, "$1בינוני"],
 ];
+// כל המילים בשמות הקטלוג, כדי להבדיל בין מילה אמיתית בסוף שם קטוע לבין שארית
+let wordsFor = null, words = new Set();
+function catalogWords() {
+  if (wordsFor !== byBarcode) {
+    wordsFor = byBarcode;
+    words = new Set([...byBarcode.values()].flatMap((p) => String(p.name || "").split(/[\s,()]+/)));
+  }
+  return words;
+}
+
 function prettyName(raw) {
   let name = String(raw || "").trim();
   // רשתות שחותכות את השם ב-20 תווים משאירות בסוף שארית של מילה ("בשמן זית וז"): מורידים אותה
   // לא אחרי מספר ("750 מל", "44 יח"), ולא יחידות מידה מוכרות
   if (!/[\d.]\s[א-ת]{1,2}$/.test(name) && !/\s(מל|קג|יח|גר|גרם|לי|ל)$/.test(name)) {
     name = name.replace(name.length >= 20 ? /\s[א-ת]{1,2}$/ : /\s[א-ת]$/, "");
+    // שם שנחתך בדיוק ב-20 תווים: גם שארית של 3 אותיות ("פאולנר ביתר חיטה מעו"), אלא אם זו מילה מהקטלוג ("חלב", "לבן")
+    const tail = name.length === 20 && name.match(/(?<![\d.])\s([א-ת]{3})$/);
+    if (tail && !catalogWords().has(tail[1])) name = name.slice(0, -4);
   }
   for (const [re, to] of ABBREV) name = name.replace(re, to);
   return name.replace(/\s+/g, " ").trim();
