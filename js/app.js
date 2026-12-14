@@ -489,7 +489,7 @@ function setupPromos() {
 }
 
 // כפתור קטגוריה מסנן את הרשימה. לחיצה נוספת על אותה קטגוריה מבטלת את הסינון.
-// בטלפון שורה אחת שגוללת לצדדים, ו"כל הקטגוריות" פותח את כולן ברשימה. במסך רחב כולן בכמה שורות. בסדר א'-ב'
+// שורה אחת שגוללת לצדדים, ו"כל הקטגוריות" פותח את כולן ברשימה, בטלפון ובמחשב. בסדר א'-ב'
 
 // סדר הקטגוריות, גם בכפתורים וגם ברשת המוצרים. "אלכוהול" בסוף, אחרי "תינוקות" (13.12.2026)
 function categoryOrder() {
@@ -513,7 +513,7 @@ function selectCategory(category) {
   scrollToResults();
 }
 
-// גובה מה שדבוק למעלה: שורת החיפוש, ובטלפון גם שורת הקטגוריות
+// גובה מה שדבוק למעלה: שורת החיפוש ושורת הקטגוריות
 function stickyHeight() {
   const row = $("categories");
   const rowStuck = getComputedStyle(row).position === "sticky" ? row.offsetHeight : 0;
@@ -600,7 +600,7 @@ function renderCategories() {
   // הציור מחדש לא מחזיר את השורה להתחלה
   const scroll = row.scrollLeft;
   row.replaceChildren();
-  // "כל המוצרים" ראשון, ונראה רק במסך רחב. הקטגוריות מתחילות במקום 1
+  // "כל המוצרים" ראשון ומוסתר (הסינון מתבטל בלחיצה נוספת או ב"כל הקטגוריות"). הקטגוריות מתחילות במקום 1
   const all = categoryButton("כל המוצרים", null, () => {
     selectCategory(null);
     row.children[0].focus({ preventScroll: true });

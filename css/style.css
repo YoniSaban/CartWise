@@ -145,7 +145,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-row { margin: 0 -8px; padding: 0 8px 4px; overflow-x: auto; scroll-snap-type: x proximity; }
 .categories-row .chip { scroll-snap-align: start; }
 
-/* טלפון: כפתור שפותח את כל הקטגוריות ברשימה. מסך רחב: כל הכפתורים בכמה שורות, בלי הכפתור */
+/* כפתור שפותח את כל הקטגוריות ברשימה, בטלפון ובמחשב */
 /* הכפתור בשורה של החיפוש, באותו גובה ובאותן פינות */
 .btn-all-categories { height: 48px; padding: 0 12px; border-radius: var(--radius); }
 .categories-row .chip-all-row { display: none; }
@@ -155,12 +155,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .categories-grid .chip { padding: 4px 8px; white-space: normal; }
 .categories-grid .chip-all { grid-column: 1 / -1; }
-@media (min-width: 600px) {
-  .btn-all-categories { display: none; }
-  .toolbar.stuck .btn-all-categories { display: block; }
-  .categories-row .chip-all-row { display: block; }
-  .categories-row { flex-wrap: wrap; overflow: visible; scroll-snap-type: none; }
-}
+/* במחשב כמו בטלפון: שורה אחת שגוללת לצדדים, וכפתור "כל הקטגוריות" (14.12.2026, במקום כשבע שורות של כפתורים) */
 
 .chip {
   flex-shrink: 0;
@@ -216,12 +211,10 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 /* פוקוס מהמקלדת לא נוחת מתחת לשורות הדבוקות */
 .product-groups .product-add { scroll-margin: calc(var(--sticky-h, 64px) + 48px) 0 96px; }
 
-/* טלפון: גם שורת הקטגוריות נשארת למעלה, מתחת לשורת החיפוש */
-@media (max-width: 599px) {
-  .categories-row { position: sticky; top: var(--toolbar-h, 64px); z-index: 3; padding-bottom: 8px; background: var(--cream); }
-  .toolbar.stuck { box-shadow: none; }
-  .toolbar.stuck + .categories-row { box-shadow: 0 8px 8px -8px rgba(31, 42, 68, 0.18); }
-}
+/* גם שורת הקטגוריות נשארת למעלה, מתחת לשורת החיפוש */
+.categories-row { position: sticky; top: var(--toolbar-h, 64px); z-index: 3; padding-bottom: 8px; background: var(--cream); }
+.toolbar.stuck { box-shadow: none; }
+.toolbar.stuck + .categories-row { box-shadow: 0 8px 8px -8px rgba(31, 42, 68, 0.18); }
 
 /* "למעלה": מופיע אחרי גלילה ארוכה, בצד שמאל מעל הפס התחתון */
 .to-top { position: fixed; inset-inline-end: max(12px, calc(50% - 400px)); bottom: 96px; z-index: 4; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--white); background: var(--blue-dark); border: 2px solid var(--white); border-radius: 999px; box-shadow: 0 4px 12px rgba(31, 42, 68, 0.3); }
