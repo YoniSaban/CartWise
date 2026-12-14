@@ -482,6 +482,7 @@ h1:focus { outline: none; }
 .btn-basket-back { height: 52px; padding: 0 12px; }
 #screen-basket .action-row { gap: 8px; }
 #screen-basket .btn-compare { flex: 1 1 auto; padding: 0 8px; }
+#screen-basket .btn-clear { min-width: 76px; white-space: nowrap; } /* רוחב קבוע ל"נקה סל", "בטוח?" ו"לא נוקה" */
 
 /* המלצת חלופות: כרטיס לכל מוצר שחסר ברשת */
 .subs { margin-top: 8px; }

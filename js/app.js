@@ -1278,6 +1278,8 @@ const ABBREV = [
   // מספרים צמודים: פסיק לפני "8 יחידות" ואחריו, כדי שיהיה ברור מה כל מספר ("פיתה פרו 21, 8 יחידות, 560 גרם")
   [/(\d) (\d+ יחידות)/g, "$1, $2"],
   [/(יחידות) (?=\d)/g, "$1, "],
+  // שגיאות כתיב חוזרות בשמות של הרשתות
+  [/(^|\s)בנוני(?=\s|$)/g, "$1בינוני"],
 ];
 function prettyName(raw) {
   let name = String(raw || "").trim();
@@ -2980,7 +2982,6 @@ async function init() {
   // כל כפתור "נקה סל" מחזיק אישור משלו
   document.querySelectorAll(".js-clear").forEach((btn) => {
     let clearTimer = null;
-    const short = Boolean(btn.closest(".auto-row"));
     const resetClear = () => {
       clearTimeout(clearTimer);
       clearTimer = null;
@@ -2989,15 +2990,16 @@ async function init() {
     };
     btn.addEventListener("click", () => {
       if (!clearTimer) {
-        // בשורת הכפתורים של בניית הסל: טקסט קצר, כדי שהכפתור יישאר באותו מקום ובאותו רוחב ללחיצה השנייה
-        btn.textContent = short ? "בטוח?" : "בטוח? לחצו שוב";
+        // טקסט קצר, כדי שהכפתור יישאר באותו מקום ובאותו רוחב ללחיצה השנייה ולא ידחוס את "השווה".
+        // ההוראה המלאה ("לחצו שוב") בקורא המסך
+        btn.textContent = "בטוח?";
         btn.classList.add("confirming");
         announce("לחצו שוב על הכפתור כדי לנקות את הסל");
         // 10 שניות ללחיצה השנייה. כשהזמן נגמר, אומרים שהסל לא נוקה
         clearTimer = setTimeout(() => {
           resetClear();
           // ההודעה גם על הכפתור עצמו, ל-3 שניות, ולא רק בקורא מסך
-          btn.textContent = short ? "לא נוקה" : "הסל לא נוקה";
+          btn.textContent = "לא נוקה";
           announce("הסל לא נוקה. כדי לנקות, לחצו שוב פעמיים");
           setTimeout(() => { if (!clearTimer) btn.textContent = "נקה סל"; }, 3000);
         }, 10000);
@@ -3008,8 +3010,8 @@ async function init() {
       $("auto-note").textContent = "";
       render();
       announce("הסל רוקן");
-      // בבניית סל: לחיפוש. בדף "הסל שלי": לכותרת
-      (btn.closest("#screen-basket") ? $("basket-title") : $("search")).focus({ preventScroll: true });
+      // לכותרת של המסך, ולא לחיפוש: בטלפון פוקוס בחיפוש פותח את המקלדת בלי שביקשו (סבתא)
+      (btn.closest("#screen-basket") ? $("basket-title") : $("build-title")).focus({ preventScroll: true });
     });
   });
   // מוסיף לסל את מוצרי הסל האוטומטי שעוד לא בו. מה שכבר בסל נשאר כמו שהוא
