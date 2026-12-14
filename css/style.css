@@ -1178,7 +1178,8 @@ main.credits { max-width: 960px; }
 
 /* "למעלה" בטלפון: עיגול של 48 בתוך הפס הדבוק בתחתית, בצד, והפס מפנה לו מקום. כך הוא לא מכסה שום כפתור או טקסט */
 @media (max-width: 839px) {
-  body.to-top-on #btn-to-top.to-top { bottom: 16px; width: 48px; padding: 0; font-size: 0; }
-  body.to-top-on #btn-to-top.to-top::after { content: "↑"; font-size: 22px; line-height: 1; }
+  /* אותו specificity כמו הכלל של bottom 140 למעלה: הכלל הזה חייב להישאר אחריו בקובץ */
+  body.to-top-on #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 264px)); width: 48px; padding: 0; font-size: 0; }
+  body.to-top-on #btn-to-top.to-top::after { content: "↑" / ""; font-size: 22px; line-height: 1; }
   body.to-top-on .screen:not([hidden]) :is(.actions, .action-bar) { padding-inline-end: 56px; }
 }

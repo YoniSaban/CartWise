@@ -588,7 +588,7 @@ function updateScrollUi() {
   const actions = document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
   if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
   // במסך הסל יש בפס שלושה כפתורים, ואין בו מקום ל"למעלה" בלי לדחוס את "השווה"
-  if (!$("screen-basket").hidden) top.hidden = true;
+  if (!$("screen-basket").hidden && window.matchMedia("(max-width: 839px)").matches) top.hidden = true;
   document.body.classList.toggle("to-top-on", !top.hidden && Boolean(actions));
 }
 
