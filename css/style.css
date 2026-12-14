@@ -489,6 +489,7 @@ h1:focus { outline: none; }
 .card.sub { display: grid; grid-template-columns: 100%; gap: 2px; align-items: start; padding: 16px; }
 
 .sub-missing, .sub-reason { margin: 0; font-size: 14px; color: var(--text-muted); }
+.sub-warn { margin: 4px 0 0; font-size: 14px; font-weight: 500; color: var(--warning); }
 
 .sub-offer { margin: 4px 0 0; font-weight: 700; }
 
@@ -831,6 +832,9 @@ button[aria-disabled="true"] { cursor: default; }
 .btn-promos { flex: 1 1 auto; height: 48px; }
 /* שלושה כפתורים בשורה אחת גם בטלפון צר */
 .auto-row .btn-auto, .auto-row .btn-promos, .auto-row .btn-clear { padding: 0 8px; white-space: nowrap; }
+/* "בטוח? לחצו שוב" ארוך מ"נקה סל": בטלפון צר הכפתור יורד לשורה משלו, במקום לדחוס את "סל אוטומטי" */
+.auto-row { flex-wrap: wrap; }
+.auto-note { margin: -8px 0 16px; }
 .promos-city { margin: 0 0 12px; }
 /* הרשתות והקטגוריות בשורה אחת שגוללת לצדדים, כדי שהמבצעים יופיעו כבר במסך הראשון */
 .promo-chains, .promo-cats { display: flex; gap: 8px; margin: 0 -8px; padding: 4px 8px 8px; overflow-x: auto; scroll-snap-type: x proximity; }

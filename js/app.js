@@ -89,7 +89,8 @@ function rank(p, query) {
 
 // השם מבודד (FSI...PDI), כדי שמילה באנגלית בסוף השם ("XL") לא תקפוץ אחרי הנקודה
 function label(p) {
-  return `⁨${p.name}⁩ ·\u00a0${String(p.size).replace(/ /g, "\u00a0")}`;
+  // רווח קשיח לפני הנקודה: אם השורה נשברת, הנקודה נשארת בסוף השם ולא פותחת שורה חדשה ("· 150 גרם")
+  return `⁨${p.name}⁩\u00a0· ${String(p.size).replace(/ /g, "\u00a0")}`;
 }
 
 function announce(text) {
@@ -359,6 +360,14 @@ function renderPromoChains() {
     btn.append(el("span", { class: "promo-chain-name" }, chain.name));
     if (n != null) btn.append(el("span", { class: "promo-chain-count", "aria-hidden": "true" }, String(n)));
     box.append(btn);
+  }
+  // אחרי החלפת עיר נבחרת רשת אחרת: מגלגלים את הפס כך שהכפתור שלה נראה (רק בפס, בלי להזיז את הדף)
+  const on = box.querySelector('[aria-pressed="true"]');
+  if (on && !$("screen-promos").hidden) {
+    const b = box.getBoundingClientRect();
+    const r = on.getBoundingClientRect();
+    if (r.left < b.left) box.scrollBy({ left: r.left - b.left - 8 });
+    else if (r.right > b.right) box.scrollBy({ left: r.right - b.right + 8 });
   }
 }
 
@@ -1208,6 +1217,11 @@ function renderSubs(pairs) {
 
     const value = basket.decision(chain.chain_id, barcode, s.item.item_code);
     li.append(el("p", { class: "sub-offer" }, `חלופה מוצעת: ${subLabel(s.item)}`));
+    // חיתולים ודומיהם: ביקשתם מידה או שלב מסוימים, ובשם החלופה אין אותם. קל לאשר בטעות מידה לא נכונה
+    const step = p.name.match(/(מידה|שלב)\s*(\d+)/);
+    if (step && !new RegExp(`(מידה|שלב|מ')\\s*${step[2]}(?!\\d)`).test(subName(s.item))) {
+      li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
+    }
     for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
     if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason));
     const buttons = el("div", { class: "sub-actions" });
@@ -2917,6 +2931,7 @@ async function init() {
   // סל אוטומטי ומבצעים נפרדים לכל עיר: החלפת עיר טוענת את אלה של העיר החדשה.
   // המבצעים נטענים רק כשפותחים את המסך שלהם
   $("city").addEventListener("change", async () => {
+    $("auto-note").textContent = "";
     $("promos-city").value = $("city").value;
     if (!$("screen-promos").hidden) loadPromos();
     else promoState = { city: null, loading: false, error: false, deals: [] };
@@ -2985,6 +3000,7 @@ async function init() {
       }
       resetClear();
       basket.clear();
+      $("auto-note").textContent = "";
       render();
       announce("הסל רוקן");
       // בבניית סל: לחיפוש. בדף "הסל שלי": לכותרת
@@ -2994,10 +3010,17 @@ async function init() {
   // מוסיף לסל את מוצרי הסל האוטומטי שעוד לא בו. מה שכבר בסל נשאר כמו שהוא
   $("btn-auto").addEventListener("click", () => {
     const missing = autoBarcodes.filter((b) => !basket.has(b) && !recalls.has(b));
+    const before = basket.items().length;
     missing.forEach((b) => basket.add(b));
     render();
+    const total = basket.items().length;
+    // סל שלא היה ריק (למשל מעיר קודמת): אומרים גם על המסך שהמוצרים נוספו לסל הקיים, ואיך מתחילים מחדש
+    const note = $("auto-note");
+    note.textContent = before > 0 && missing.length
+      ? `נוספו ${countText(missing.length)} לסל הקיים, ועכשיו יש בו ${countText(total)}. כדי להתחיל מחדש, נקו את הסל ולחצו שוב.`
+      : "";
     announce(missing.length
-      ? `נוספו ${countText(missing.length)} מהסל האוטומטי. בסל ${countText(basket.items().length)}`
+      ? (note.textContent || `נוספו ${countText(missing.length)} מהסל האוטומטי. בסל ${countText(total)}`)
       : "כל המוצרים של הסל האוטומטי כבר בסל");
   });
   $("btn-back").addEventListener("click", goBuild);
