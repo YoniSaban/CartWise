@@ -266,6 +266,9 @@ as $$
           else 'לבדוק אם הסניף מוכר אריזה אחרת באותו ברקוד, או שהנתון בקובץ של הרשת שגוי.' end,
       'details', s.details) as x
     from f_size s join cat c on c.barcode = s.barcode join n_size n on n.barcode = s.barcode
+    -- 14.12.2026: רק כשרוב הסניפים חולקים על הקטלוג (אז הקטלוג כנראה שגוי), או כשיש התאמה בגודל אחר.
+    -- מיעוט של סניפים עם אותו ברקוד וגודל אחר הוא רעש בקובץ של הסניף, ולא משנה את האתר
+    where jsonb_array_length(s.details) * 2 > n.n_all or s.details @> '[{"via": "match"}]'
     union all
     select jsonb_build_object('kind', 'price', 'severity', s.severity, 'barcode', s.barcode, 'chain_id', null,
       'product', c.name || coalesce(' ' || nullif(c.size, ''), ''),
