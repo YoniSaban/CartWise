@@ -1,6 +1,6 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
-import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=20";
+import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
 import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=22";
 import { findSubstitutes } from "./substitutes.js?v=19";
 import * as auth from "./auth.js?v=1";
@@ -26,6 +26,9 @@ let lastCity = null; // העיר של ההשוואה האחרונה
 let lastRows = [];
 // המבצעים בתוקף של הסל (מיילסטון 14). null: לא נטענו, ואז מחירי מדף בלבד
 let lastPromos = null;
+// סל מפוצל מוצג רק כשהוא חוסך לפחות כך (₪) מול הסל הזול ברשת אחת. נקבע בהגדרות הדשבורד (split_min_saving)
+let splitMinSaving = 50;
+fetchSetting("split_min_saving", 50).then((v) => { splitMinSaving = v; });
 // מוצרים שהרשת הפסיקה למכור ("chain_id:item_code"), והעדכון האחרון של כל רשת (chain_id -> loaded_at)
 let lastUnavailable = new Set();
 let lastUpdates = new Map();
@@ -895,7 +898,7 @@ function renderResults({ results, notFound }, counted) {
   const saving = complete.length > 1
     ? Math.max(...complete.map((r) => r.total)) - Math.min(...complete.map((r) => r.total)) : 0;
   // רשת שאף מוצר מהסל לא נמצא בה (גם אחרי חלופות) לא מקבלת כרטיס של ₪0.00, רק שורה אחת בסוף הרשימה
-  const empty = results.filter((r) => counted > 0 && r.missing.length >= counted);
+  const empty = results.filter((r) => counted === 0 || r.missing.length >= counted);
   for (const r of results) {
     if (empty.includes(r)) continue;
     const li = el("li", { class: r.cheapest ? "card result cheapest" : r.cheapestPartial ? "card result cheapest-partial" : "card result" });
@@ -950,9 +953,9 @@ function renderResults({ results, notFound }, counted) {
     list.append(li);
   }
   if (empty.length) {
-    const names = empty.map((r) => r.chain.name).join(", ");
+    const names = empty.map((r) => `\u2068${r.chain.name}\u2069`).join(", ");
     list.append(el("li", { class: "result-empty note" },
-      empty.length === 1 ? `${inName(names)} לא נמצא אף מוצר מהסל` : `ברשתות ${names} לא נמצא אף מוצר מהסל`));
+      empty.length === 1 ? `${inName(empty[0].chain.name)} לא נמצא אף מוצר מהסל` : `ברשתות ${names} לא נמצא אף מוצר מהסל`));
   }
 
   const box = $("not-found");
@@ -1116,7 +1119,9 @@ function showResults(nav = "push") {
   const { results, notFound } = comparison;
   lastNotFound = notFound;
   renderResults(comparison, lastItems.length - notFound.length);
-  const split = splitBasket(lastItems, byBarcode, chains, lastRows, lastPromos ?? new Map(), approvedSubstitutes());
+  const splitAny = splitBasket(lastItems, byBarcode, chains, lastRows, lastPromos ?? new Map(), approvedSubstitutes());
+  // חיסכון קטן מהסף: לא מציגים סל מפוצל, והרשת הזולה נשארת "הזול ביותר". סל שאין לו רשת אחת שלמה (base ריק) מוצג תמיד
+  const split = splitAny && (!splitAny.base || splitAny.saving >= splitMinSaving * 100) ? splitAny : null;
   $("price-note").textContent = lastPromos
     ? "כולל מבצעים לכל הלקוחות. מבצעי מועדון מסומנים ולא נכללים במחיר"
     : "מחירי מדף, לא כולל מבצעים";

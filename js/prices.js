@@ -100,3 +100,20 @@ export async function fetchRecalls() {
   for (const r of await res.json()) if (!recalls.has(r.barcode)) recalls.set(r.barcode, r);
   return recalls;
 }
+
+// סף מהגדרות הדשבורד (public.setting, פתוחה למפתח הציבורי). אם הבקשה נכשלת, או שהמפתח עוד לא קיים: fallback
+export async function fetchSetting(key, fallback) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/setting`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_key: key }),
+    });
+    if (!res.ok) return fallback;
+    const raw = await res.json();
+    const value = Number(raw);
+    return raw !== null && Number.isFinite(value) && value >= 0 ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}

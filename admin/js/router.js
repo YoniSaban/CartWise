@@ -8,7 +8,7 @@ export const SCREENS = {
   baskets: { title: "סלים אוטומטיים", nav: "סלים אוטומטיים", milestone: 24, load: () => import("./baskets.js?v=5") },
   agents: { title: "חדר בקרה", nav: "חדר בקרה", milestone: 25, load: () => import("./control-room.js?v=16") },
   usage: { title: "משתמשים וחיסכון", nav: "משתמשים וחיסכון", milestone: 24, load: () => import("./usage.js?v=5") },
-  settings: { title: "הגדרות", nav: "הגדרות", milestone: 26, load: () => import("./settings.js?v=9") },
+  settings: { title: "הגדרות", nav: "הגדרות", milestone: 26, load: () => import("./settings.js?v=10") },
 };
 
 export const DEFAULT_SCREEN = "home";

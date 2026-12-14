@@ -21,6 +21,7 @@ const STATUS = { pending: "ממתין", approved: "מאושר", rejected: "נד�
 function unitText(s, v) {
   if (s.key === "branch_late_hour") return `${String(v).padStart(2, "0")}:00`;
   if (s.key === "price_change_pct") return `${v}%`;
+  if (s.unit === "₪") return `₪${v}`;
   return `${v} ${s.unit}`;
 }
 
