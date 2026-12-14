@@ -351,7 +351,8 @@ button:disabled { cursor: default; }
 .btn-qty:disabled { color: var(--divider); border-color: var(--border); }
 /* אזור לחיצה של 44 על 44 סביב הכפתור של 36 (גרשון). ה-gap של 8 בין הכפתורים משאיר אותם בלי חפיפה */
 .btn-qty::before { content: ""; position: absolute; inset: -5px; }
-.qty-controls .btn-link { min-width: 44px; min-height: 44px; }
+.qty-controls .btn-link { min-width: 44px; min-height: 44px; margin-top: 0; }
+#results-updated { margin-bottom: 8px; }
 
 .qty { min-width: 20px; text-align: center; font-weight: 700; white-space: nowrap; }
 .qty-kg { min-width: 52px; }
@@ -904,7 +905,7 @@ button[aria-disabled="true"] { cursor: default; }
 .savings-undo { margin-top: 4px; min-height: 32px; font-size: 14px; color: var(--error); }
 
 /* מיילסטון 14: מבצעים */
-.tag-promo { color: var(--text); background: var(--gold); }
+.tag-promo { color: var(--text); background: var(--gold); box-shadow: inset 0 0 0 1px #D9A21B; }
 .tag-club { color: #6941C6; background: #F4F3FF; }
 .result-promo { margin: 2px 0 0; font-size: 14px; font-weight: 500; color: var(--promo-text); }
 .breakdown-regular { color: var(--text-muted); font-weight: 400; }
