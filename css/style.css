@@ -533,6 +533,7 @@ h1:focus { outline: none; }
 
 /* סניף אונליין (מיילסטון 35): המחיר בלי דמי משלוח. השורה "הזמנה באתר הרשת, לא כולל משלוח" מתחת לשם */
 .tag-online { color: var(--blue); background: #EEF3FA; border: 1px solid var(--blue); }
+.split-part .tag-online { margin-inline-start: 0; }
 
 .tag-missing { color: var(--error); background: #FEECEB; }
 

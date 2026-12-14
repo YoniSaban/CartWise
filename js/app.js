@@ -1219,7 +1219,7 @@ function showResults(nav = "push") {
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
   else announce("אף מוצר בסל לא נמצא ברשתות");
-  if (split) announce(`סל מפוצל: ${split.parts.map((p) => p.chain.name).join(" ו")}, ${formatPrice(split.total)}`);
+  if (split) announce(`סל מפוצל: ${split.parts.map((p) => p.chain.name + (p.chain.online ? " (לא כולל משלוח)" : "")).join(" ו")}, ${formatPrice(split.total)}`);
 }
 
 function decisionText(value) {
