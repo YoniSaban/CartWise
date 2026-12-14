@@ -1,17 +1,18 @@
 // מסך האישורים: לשוניות קהילה, קטלוג וריקולים, צ'יפים בתוך לשונית, וכרטיס אישור לכל פריט.
 // הנתונים מ-admin_queue(kind). הפעולות ב-actions.js. אחרי פעולה הכרטיס נעלם, והמספרים מתעדכנים.
 // כתובות: #approvals/community/reports, #approvals/community/requests, #approvals/catalog/suggestions,
-//          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/recalls
+//          #approvals/catalog/matches, #approvals/catalog/to_add (מיילסטון 24), #approvals/catalog/barcodes, #approvals/recalls
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=4";
 import { buildToAdd } from "./toadd.js?v=18";
 import { buildBulkSuggestions } from "./bulk.js?v=4";
+import { buildBarcodes, loadProducts } from "./barcodes.js?v=1";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },
-  catalog: { title: "קטלוג", kinds: [["suggestions", "הצעות"], ["matches", "התאמות"], ["to_add", "להוספה"]] },
+  catalog: { title: "קטלוג", kinds: [["suggestions", "הצעות"], ["matches", "התאמות"], ["to_add", "להוספה"], ["barcodes", "ברקודים כפולים"]] },
   recalls: { title: "ריקולים", kinds: [["recalls", "ריקולים"]] },
 };
 
@@ -28,9 +29,10 @@ function shortDate(d) {
   return new Date(d).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "2-digit" });
 }
 
-// "להוספה" לא נספר בתג של הלשונית: זה לא אישור שמחכה, אלא עבודה אחרי האישור
+// "להוספה" ו"ברקודים כפולים" לא נספרים בתג של הלשונית: הם לא אישור שמחכה
+const NOT_PENDING = new Set(["to_add", "barcodes"]);
 function groupCount(p, group) {
-  return GROUPS[group].kinds.reduce((s, [k]) => s + (k === "to_add" ? 0 : Number(p[k] || 0)), 0);
+  return GROUPS[group].kinds.reduce((s, [k]) => s + (NOT_PENDING.has(k) ? 0 : Number(p[k] || 0)), 0);
 }
 
 // ---------- כרטיס אישור ----------
@@ -191,7 +193,7 @@ export async function render(target, { setSub, sub = "" }) {
     if (kind !== "recalls") data = await rpc("admin_queue", { p_kind: kind });
   } else {
     if (!GROUPS[group].kinds.some(([k]) => k === kind)) kind = GROUPS[group].kinds[0][0];
-    data = await rpc("admin_queue", { p_kind: kind === "to_add" ? "suggestions" : kind });
+    data = await rpc("admin_queue", { p_kind: kind === "to_add" ? "suggestions" : kind === "barcodes" ? "matches" : kind });
   }
 
   const pending = { ...data.pending };
@@ -205,6 +207,18 @@ export async function render(target, { setSub, sub = "" }) {
       toAdd = { items: [], failed: true };
     }
     pending.to_add = toAdd.items.length;
+  }
+  // "ברקודים כפולים": הקישורים הפעילים, ו-products.json בשביל הקודים הקבועים בקטלוג
+  // נטען רק בצ'יפ עצמו (עד 5000 שורות ועוד products.json). בשאר הצ'יפים אין מספר בסוגריים
+  let links = null;
+  if (kind === "barcodes") {
+    try {
+      const [items, products] = await Promise.all([rpc("admin_barcode_links"), loadProducts()]);
+      links = { items, products, failed: false };
+    } catch {
+      links = { items: [], products: [], failed: true };
+    }
+    pending.barcodes = links.items.length;
   }
   // כשל כאן (למשל לפני שה-SQL הורץ) לא שובר את הממתינים
   let active = null;
@@ -240,6 +254,8 @@ export async function render(target, { setSub, sub = "" }) {
           { class: "adm-chips", "aria-label": GROUPS[group].title },
           GROUPS[group].kinds.map(([k, title]) => {
             const count = h("span", { class: "adm-chips__count" }, `(${num(pending[k])})`);
+            // "ברקודים כפולים" נספר רק כשהוא פתוח
+            if (pending[k] == null) count.hidden = true;
             chipCounts[k] = count;
             return h("a", { class: "adm-chips__item", href: `#approvals/${group}/${k}`, "aria-current": k === kind ? "page" : null }, title, count);
           }),
@@ -255,7 +271,7 @@ export async function render(target, { setSub, sub = "" }) {
       tabCounts[g].textContent = num(n);
       tabCounts[g].hidden = !n;
     }
-    for (const [k, el] of Object.entries(chipCounts)) el.textContent = `(${num(pending[k])})`;
+    for (const [k, el] of Object.entries(chipCounts)) if (pending[k] != null) el.textContent = `(${num(pending[k])})`;
     setPendingBadge(pending.total);
     setSub(`${num(pending.total)} ממתינים בסך הכול · נטען ב-${timeNow()}`);
   };
@@ -279,7 +295,7 @@ export async function render(target, { setSub, sub = "" }) {
     list.append(li);
   };
 
-  for (const item of kind === "to_add" || kind === "suggestions" ? [] : data.items) {
+  for (const item of kind === "to_add" || kind === "suggestions" || kind === "barcodes" ? [] : data.items) {
     if (kind === "reports") add((onDone) => reportCard(cat, item, onDone));
     else if (kind === "requests") add((onDone) => requestCard(item, data.targets || [], onDone));
     else if (kind === "matches") add((onDone) => matchCard(cat, item, onDone));
@@ -288,7 +304,12 @@ export async function render(target, { setSub, sub = "" }) {
 
   const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "מבטלים את הסימון ממה שלא מתאים ולוחצים אישור. מה שאושר עובר ל\"להוספה\", ושם נוצרת לו תמונה.") : null;
 
-  const body = kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? (kind === "suggestions" ? buildBulkSuggestions(data.items) : list) : empty();
+  const onBarcodes = (n) => {
+    pending.barcodes = n;
+    updateCounts();
+  };
+  const body = kind === "barcodes" ? (links.failed ? errorBox() : buildBarcodes(cat, links.items, links.products, { onCount: onBarcodes }))
+    : kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? (kind === "suggestions" ? buildBulkSuggestions(data.items) : list) : empty();
   root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
   if (active) root.append(activeRecalls(cat, active.items, active.failed));
   target.append(root);

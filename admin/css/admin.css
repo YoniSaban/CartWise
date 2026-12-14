@@ -535,3 +535,15 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 @media (max-width: 767px) { .adm-acard--review .adm-cmp { grid-template-columns: minmax(0, 1fr); } }
 /* הגלילה מתוקנת בקוד כשכרטיס יורד לתחתית (moveToEnd) */
 .adm-acards--grid { overflow-anchor: none; }
+
+/* ברקודים כפולים (אישורים ← קטלוג ← ברקודים כפולים) */
+.adm-barcodes { display: flex; flex-direction: column; gap: var(--space-3); }
+.adm-barcodes__field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-medium); }
+.adm-barcodes__search { inline-size: min(100%, 22rem); }
+.adm-bcards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.adm-bcard { padding: var(--space-4); background: var(--color-surface-card); border-radius: var(--radius-md); box-shadow: var(--shadow-raised);
+  border: var(--border-width-hairline) solid var(--color-border-default); display: flex; flex-direction: column; gap: var(--space-3); min-inline-size: 0; }
+.adm-bcard[hidden] { display: none; }
+.adm-bcard__head { display: flex; align-items: center; gap: var(--space-3); }
+.adm-bcard__head .adm-acard__img { inline-size: 48px; block-size: 48px; flex: none; }
+.adm-table--barcodes td[data-label="ברקוד ברשת"], .adm-table--barcodes td[data-label="מתי"] { white-space: nowrap; }
