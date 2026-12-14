@@ -163,7 +163,7 @@ revoke all on public.admin_requests from anon, authenticated;
 
 comment on table public.admin_requests is 'בקשות "מבצעים: בדיקה ידנית" מהדשבורד (מיילסטון 26). n8n אוסף אותן כל 5 דקות';
 
--- 15 הסניפים, כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
+-- 18 הסניפים (כולל 3 סניפי אונליין, מיילסטון 35), כמו ברשימה של n8n ("בין 06:00 ל-20:00?")
 create or replace function public._promo_chains()
 returns text[]
 language sql
@@ -173,7 +173,8 @@ as $$
   select array['shufersal', 'wolt', 'tiv_taam', 'rami_levi', 'ampm', 'carrefour',
                'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market',
                'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya',
-               'yohananof', 'freshmarket'];
+               'yohananof', 'freshmarket',
+               'shufersal_online', 'rami_levi_online', 'carrefour_online'];
 $$;
 
 revoke all on function public._promo_chains() from public, anon, authenticated;

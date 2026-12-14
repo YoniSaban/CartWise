@@ -108,6 +108,13 @@ insert into public.auto_basket_branches (chain_id, city) values
 ('wolt_herzliya','הרצליה'),
 ('rami_levi_herzliya','הרצליה'),
 ('yohananof','תל אביב'),
-('freshmarket','תל אביב');
+('freshmarket','תל אביב'),
+-- סניפי אונליין (מיילסטון 35): בשתי הערים
+('shufersal_online','תל אביב'),
+('shufersal_online','הרצליה'),
+('rami_levi_online','תל אביב'),
+('rami_levi_online','הרצליה'),
+('carrefour_online','תל אביב'),
+('carrefour_online','הרצליה');
 
 select public.refresh_auto_basket();

@@ -975,6 +975,7 @@ function renderResults({ results, notFound }, counted) {
       head.append(logo);
     }
     head.append(el("h3", { class: "chain-name" }, r.chain.name));
+    if (r.chain.online) head.append(el("span", { class: "tag tag-online" }, "אונליין"));
     if (r.cheapest) head.append(el("span", { class: "tag tag-cheapest" }, "✓ הזול ביותר"));
     if (r.substituted.length) head.append(el("span", { class: "tag tag-sub" }, "⇄ חלופה"));
     if (promoTag && r.promoSaving > 0) head.append(el("span", { class: "tag tag-promo" }, "מבצע!"));
@@ -1084,7 +1085,9 @@ function renderSplit(split, maxComplete = 0) {
       logo.addEventListener("error", () => { logo.hidden = true; });
       ph.append(logo);
     }
-    ph.append(el("h3", { class: "chain-name" }, part.chain.name), el("span", { class: "split-subtotal" }, formatPrice(part.total)));
+    ph.append(el("h3", { class: "chain-name" }, part.chain.name));
+    if (part.chain.online) ph.append(el("span", { class: "tag tag-online" }, "אונליין"));
+    ph.append(el("span", { class: "split-subtotal" }, formatPrice(part.total)));
     const ul = el("ul", { class: "breakdown-list" });
     for (const { barcode, qty, amount, promo } of part.lines) {
       const li = el("li");
@@ -1212,7 +1215,7 @@ function showResults(nav = "push") {
   const bestPartial = results.find((r) => r.cheapestPartial);
   const partialText = !bestPartial ? ""
     : `. הזול מבין החלקיים: ${bestPartial.chain.name}, ${formatPrice(bestPartial.total)}, ${statusText(bestPartial, 0).replace("חלקי, ", "")}`;
-  if (best) announce(`הזול ביותר: ${best.chain.name}, ${formatPrice(best.total)}${partialText}${lost}`);
+  if (best) announce(`הזול ביותר: ${best.chain.name}${best.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(best.total)}${partialText}${lost}`);
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
   else announce("אף מוצר בסל לא נמצא ברשתות");
@@ -1549,7 +1552,8 @@ function setupCity() {
   select.replaceChildren(...cities.map((city) => el("option", { value: city }, city)));
   select.value = cities.includes(saved) ? saved : cities[0];
   const apply = () => {
-    chains = allChains.filter((c) => c.city === select.value);
+    // סניף אונליין (מיילסטון 35) מופיע בכמה ערים: cities. סניף רגיל: city
+    chains = allChains.filter((c) => (c.cities ?? [c.city]).includes(select.value));
   };
   apply();
   select.addEventListener("change", () => {

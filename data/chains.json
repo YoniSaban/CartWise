@@ -139,5 +139,50 @@
     "city": "תל אביב",
     "chain_code": "7290876100000",
     "logo": "assets/chains/freshmarket.png"
+  },
+  {
+    "chain_id": "shufersal_online",
+    "name": "שופרסל אונליין",
+    "store_id": "413",
+    "store_name": "הזמנה באתר הרשת, לא כולל משלוח",
+    "city": "תל אביב",
+    "cities": [
+      "תל אביב",
+      "הרצליה"
+    ],
+    "online": true,
+    "chain_code": "7290027600007",
+    "codes_from": "shufersal",
+    "logo": "assets/chains/shufersal.png"
+  },
+  {
+    "chain_id": "rami_levi_online",
+    "name": "רמי לוי אונליין",
+    "store_id": "039",
+    "store_name": "הזמנה באתר הרשת, לא כולל משלוח",
+    "city": "תל אביב",
+    "cities": [
+      "תל אביב",
+      "הרצליה"
+    ],
+    "online": true,
+    "chain_code": "7290058140886",
+    "codes_from": "rami_levi",
+    "logo": "assets/chains/rami_levi.png"
+  },
+  {
+    "chain_id": "carrefour_online",
+    "name": "קרפור אונליין",
+    "store_id": "471",
+    "store_name": "הזמנה באתר הרשת, לא כולל משלוח",
+    "city": "תל אביב",
+    "cities": [
+      "תל אביב",
+      "הרצליה"
+    ],
+    "online": true,
+    "chain_code": "7290055700007",
+    "codes_from": "carrefour",
+    "logo": "assets/chains/carrefour.png"
   }
 ]
