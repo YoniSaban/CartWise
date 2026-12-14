@@ -583,16 +583,11 @@ function updateScrollUi() {
   bar.classList.toggle("stuck", !$("screen-build").hidden && bar.getBoundingClientRect().top <= 0);
   const top = $("btn-to-top");
   top.hidden = window.scrollY < window.innerHeight * 2;
-  // בסוף הדף פס הכפתורים מפסיק להיות דבוק ועולה. אם הוא עובר מתחת ל"למעלה", הכפתור זז מעליו
-  top.style.bottom = "";
+  // בסוף הדף פס הכפתורים מפסיק להיות דבוק ועולה עם התוכן. מאותו רגע "למעלה" מוסתר,
+  // כדי שלא יכסה את "חזרה לבניית הסל", את "דווחו" או קישורים בתחתית. הוא חוזר כשגוללים למעלה
+  if (top.hidden) return;
   const actions = document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
-  if (top.hidden || !actions) return;
-  const rect = actions.getBoundingClientRect();
-  const bottom = parseFloat(getComputedStyle(top).bottom);
-  const btnBottom = window.innerHeight - bottom;
-  if (rect.top < btnBottom && rect.bottom > btnBottom - top.offsetHeight) {
-    top.style.bottom = `${Math.round(window.innerHeight - rect.top + 12)}px`;
-  }
+  if (actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
 }
 
 // כותרות הקטגוריה נדבקות מתחת לשורות הדבוקות, שגובהן משתנה בין טלפון למחשב
