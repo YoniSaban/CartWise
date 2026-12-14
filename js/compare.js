@@ -93,7 +93,7 @@ export function promoLine(shelf, qty, list = [], kg = false) {
 // מחזיר { results, notFound }:
 // - notFound: ברקודים שלא נמצאו באף רשת. הם לא נכנסים לאף סכום ולא לספירת החסרים.
 // - results: לכל רשת הסכום והמוצרים החסרים בה. רשת שחסר בה מוצר היא חלקית.
-//   weighted: המוצרים במשקל שנכנסו לסכום, עם המחיר לק"ג ברשת.
+//   weighted: המוצרים במשקל שנכנסו לסכום, עם המחיר לק"ג ברשת (אחרי מבצע, ו-shelf הרגיל כשיש מבצע).
 //   חלופה שאושרה נכנסת לסכום במחיר שלה כפול הכמות, והמוצר לא נספר כחסר (substituted).
 //   "הזול ביותר" רק בין רשתות שהסל מלא בהן. אם אין כזו, אף רשת לא מקבלת אותה.
 //   cheapestPartial: "הזול מבין החלקיים", בין הרשתות החלקיות שחסרים בהן הכי מעט מוצרים, הזולה מהן.
@@ -132,7 +132,10 @@ export function compareBasket(items, products, chains, rows, approved = new Map(
         total += line.amount;
         promoSaving += line.regular - line.amount;
         lines.push({ barcode, qty, sub: null, ...line });
-        if (products.get(barcode).unit === "kg") weighted.push({ barcode, qty, perKg: toAgorot(p) });
+        // במבצע: המחיר לק"ג אחרי המבצע, כדי שיתאים לפירוט ולסכום (shelf: המחיר הרגיל)
+        if (products.get(barcode).unit === "kg") {
+          weighted.push({ barcode, qty, perKg: line.promo ? Math.round(line.amount / qty) : toAgorot(p), shelf: line.promo ? toAgorot(p) : null });
+        }
       } else if (sub) {
         const amount = toAgorot(sub.price) * qty;
         total += amount;

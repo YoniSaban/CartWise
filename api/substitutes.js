@@ -279,6 +279,8 @@ function checkAnswer(answer, jobs) {
     const wrongCount = Boolean(pick && want && (!count || Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2));
     const valid = Boolean(pick) && !wrongCount;
     let reason = typeof a?.reason === "string" ? a.reason.trim().slice(0, MAX_REASON) : "";
+    // מילים באנגלית מהפרומפט או מהסכמה ("Missing", "null") לא מגיעות למשתמש. שם מותג באנגלית מהמוצר עצמו נשאר
+    if (/\b(missing|candidate|null|none|id)\b/i.test(reason)) reason = valid ? "אותו סוג מוצר, בגודל הקרוב ביותר" : "";
     if (wrongCount) reason = "אין ברשת אריזה עם אותה כמות";
     else if (!valid) reason = code ? "לא נמצאה חלופה מתאימה ברשת" : reason || "לא נמצאה חלופה מתאימה ברשת";
     return { chain_id: job.chain_id, barcode: job.barcode, suggested_item_code: valid ? code : null, reason };

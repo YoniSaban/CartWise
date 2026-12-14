@@ -1,11 +1,11 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls } from "./prices.js?v=20";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=21";
-import { findSubstitutes } from "./substitutes.js?v=17";
+import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=22";
+import { findSubstitutes } from "./substitutes.js?v=18";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
-import * as shoppingList from "./list.js?v=4";
+import * as shoppingList from "./list.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 
@@ -928,9 +928,9 @@ function renderResults({ results, notFound }, counted) {
       li.append(el("p", { class: "result-updated" }, `המחירים עודכנו ב-${formatDate(at)}`));
     }
     // מוצר במשקל: הכמות והמחיר לק"ג ברשת הזו
-    for (const { barcode, qty, perKg } of r.weighted) {
+    for (const { barcode, qty, perKg, shelf } of r.weighted) {
       li.append(el("p", { class: "result-weighted" },
-        `${byBarcode.get(barcode).name} ${qtyText(barcode, qty)} · ${formatPrice(perKg)} לק"ג`));
+        `${byBarcode.get(barcode).name} ${qtyText(barcode, qty)} · ${formatPrice(perKg)} לק"ג${shelf ? ` במבצע (במקום ${formatPrice(shelf)})` : ""}`));
     }
     if (r.weighted.length) li.append(el("p", { class: "result-note" }, "מוצרים במשקל: מחיר משוער לפי ק\"ג"));
     for (const { barcode, item } of r.substituted) {
@@ -1217,7 +1217,12 @@ const ABBREV = [
   [/(יחידות) (?=\d)/g, "$1, "],
 ];
 function prettyName(raw) {
-  let name = String(raw || "").trim().replace(/\s[א-ת]$/, "");
+  let name = String(raw || "").trim();
+  // רשתות שחותכות את השם ב-20 תווים משאירות בסוף שארית של מילה ("בשמן זית וז"): מורידים אותה
+  // לא אחרי מספר ("750 מל", "44 יח"), ולא יחידות מידה מוכרות
+  if (!/[\d.]\s[א-ת]{1,2}$/.test(name) && !/\s(מל|קג|יח|גר|גרם|לי|ל)$/.test(name)) {
+    name = name.replace(name.length >= 20 ? /\s[א-ת]{1,2}$/ : /\s[א-ת]$/, "");
+  }
   for (const [re, to] of ABBREV) name = name.replace(re, to);
   return name.replace(/\s+/g, " ").trim();
 }
@@ -2833,7 +2838,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=111"),
+      loadJson("data/products.json?v=112"),
       loadJson("data/chains.json?v=17"),
     ]);
   } catch {
