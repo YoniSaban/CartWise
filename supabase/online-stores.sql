@@ -1,5 +1,5 @@
 -- סניפי אונליין (מיילסטון 35, 14.12.2026): שופרסל אונליין, רמי לוי אונליין וקרפור אונליין.
--- כל סניף אונליין מופיע בשתי הערים (תל אביב והרצליה). סך הכל 18 סניפים.
+-- שופרסל ורמי לוי אונליין בשתי הערים. קרפור אונליין (כפר סבא) רק בהרצליה (החלטה של יוני, 14.12). סך הכל 18 סניפים.
 -- מריצים פעם אחת ב-SQL Editor של Supabase. אפשר להריץ שוב בלי נזק.
 
 -- 1. רשימת הסניפים לבקשות "עדכון מבצעים" מהדשבורד: 18 סניפים
@@ -27,11 +27,13 @@ insert into public.auto_basket_branches (chain_id, city) values
 ('shufersal_online','הרצליה'),
 ('rami_levi_online','תל אביב'),
 ('rami_levi_online','הרצליה'),
-('carrefour_online','תל אביב'),
 ('carrefour_online','הרצליה')
 on conflict do nothing;
 
+-- קרפור אונליין לא מספק לתל אביב
+delete from public.auto_basket_branches where chain_id = 'carrefour_online' and city = 'תל אביב';
+
 select public.refresh_auto_basket();
 
--- בדיקה: 11 סניפים בתל אביב ו-10 בהרצליה
+-- בדיקה: 10 סניפים בתל אביב ו-10 בהרצליה
 select city, count(*) as branches from public.auto_basket_branches group by city order by city;
