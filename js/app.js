@@ -909,8 +909,15 @@ function renderResults({ results, notFound }, counted) {
     ? Math.max(...complete.map((r) => r.total)) - Math.min(...complete.map((r) => r.total)) : 0;
   // רשת שאף מוצר מהסל לא נמצא בה (גם אחרי חלופות) לא מקבלת כרטיס של ₪0.00, רק שורה אחת בסוף הרשימה
   const empty = results.filter((r) => counted === 0 || r.missing.length >= counted);
-  for (const r of results) {
-    if (empty.includes(r)) continue;
+  const shown = results.filter((r) => !empty.includes(r));
+  // "מבצע!" רק כשהוא מבדיל: אם בכל הרשתות יש מבצע, התגית לא אומרת כלום (גרשון). השורה "חסכת במבצעים" נשארת
+  const promoTag = shown.some((r) => !(r.promoSaving > 0));
+  // תאריך העדכון: אם בכל הרשתות הוא אותו יום ולא ישן, שורה אחת מעל הכרטיסים במקום שורה בכל כרטיס
+  const fresh = (at) => at && Date.now() - new Date(at) <= STALE_MS;
+  const days = new Set(shown.map((r) => updated.get(r.chain.chain_id)).map((at) => (fresh(at) ? formatDate(at) : "")));
+  const oneDay = days.size === 1 && !days.has("") ? [...days][0] : null;
+  $("results-updated").textContent = oneDay ? `המחירים עודכנו ב-${oneDay}` : "";
+  for (const r of shown) {
     const li = el("li", { class: r.cheapest ? "card result cheapest" : r.cheapestPartial ? "card result cheapest-partial" : "card result" });
     const head = el("div", { class: "result-head" });
     // הלוגו דקורטיבי: השם נשאר לידו. לוגו שלא נטען מוסתר
@@ -922,7 +929,7 @@ function renderResults({ results, notFound }, counted) {
     head.append(el("h3", { class: "chain-name" }, r.chain.name));
     if (r.cheapest) head.append(el("span", { class: "tag tag-cheapest" }, "✓ הזול ביותר"));
     if (r.substituted.length) head.append(el("span", { class: "tag tag-sub" }, "⇄ חלופה"));
-    if (r.promoSaving > 0) head.append(el("span", { class: "tag tag-promo" }, "מבצע!"));
+    if (promoTag && r.promoSaving > 0) head.append(el("span", { class: "tag tag-promo" }, "מבצע!"));
     if (r.cheapestPartial) head.append(el("span", { class: "tag tag-cheapest-partial" }, "✓ הזול מבין החלקיים"));
     if (!r.complete) head.append(el("span", { class: "tag tag-partial" }, "חלקי"));
     li.append(
@@ -937,13 +944,15 @@ function renderResults({ results, notFound }, counted) {
       li.append(el("p", { class: "result-saving" }, `חיסכון של ${formatPrice(saving)} לעומת הרשת היקרה`));
       li.append(boughtButton("קניתי כאן ✓", purchase));
     }
-    li.append(listButton(r.chain.name, () => chainSnapshot(r, purchase)));
-    li.append(el("div", { class: "to-promos" }, null));
-    li.lastChild.append(el("button", { type: "button", class: "btn-to-list btn-to-promos", "data-chain": r.chain.chain_id }, `🏷️ המבצעים ${inName(r.chain.name)}`));
+    // "לרשימת הקניות" ו"המבצעים": גלויים בכרטיס הזול. בשאר הכרטיסים הם בתוך "פירוט מחירים ופעולות" (גרשון)
+    const extras = [listButton(r.chain.name, () => chainSnapshot(r, purchase)), el("div", { class: "to-promos" }, null)];
+    extras[1].append(el("button", { type: "button", class: "btn-to-list btn-to-promos", "data-chain": r.chain.chain_id }, `🏷️ המבצעים ${inName(r.chain.name)}`));
+    const main = r.cheapest || r.cheapestPartial;
+    if (main) li.append(...extras);
     const at = updated.get(r.chain.chain_id);
-    if (at && Date.now() - new Date(at) > STALE_MS) {
+    if (at && !fresh(at)) {
       li.append(el("p", { class: "result-updated stale" }, `⚠ מחירים ישנים: עודכנו לאחרונה ב-${formatDate(at)}`));
-    } else if (at) {
+    } else if (at && !oneDay) {
       li.append(el("p", { class: "result-updated" }, `המחירים עודכנו ב-${formatDate(at)}`));
     }
     // מוצר במשקל: הכמות והמחיר לק"ג ברשת הזו
@@ -959,7 +968,7 @@ function renderResults({ results, notFound }, counted) {
     const absent = r.missing.filter((b) => !isUnavailable(r.chain, b));
     if (absent.length) li.append(el("p", { class: "result-missing" }, `חסר ברשת: ${productNames(absent)}`));
     if (gone.length) li.append(el("p", { class: "result-missing" }, `לא זמין ברשת (הרשת הפסיקה למכור): ${productNames(gone)}`));
-    li.append(breakdown(r));
+    li.append(breakdown(r, main ? [] : extras));
     list.append(li);
   }
   if (empty.length) {
@@ -1091,9 +1100,9 @@ function reportedPrice(chain, barcode) {
   return `דווח: ${formatPrice(Math.round(price * 100))}${per} · מאושר ע״י מנהל`;
 }
 
-function breakdown(r) {
+function breakdown(r, extras = []) {
   const details = el("details", { class: "breakdown" });
-  details.append(el("summary", {}, "פירוט מחירים"));
+  details.append(el("summary", {}, extras.length ? "פירוט מחירים ופעולות" : "פירוט מחירים"));
   const ul = el("ul", { class: "breakdown-list" });
   for (const { barcode, qty, amount, regular, sub, promo, hint, club } of r.lines) {
     const li = el("li", amount == null ? { class: "missing" } : {});
@@ -1111,7 +1120,7 @@ function breakdown(r) {
     if (reported) li.append(el("span", { class: "breakdown-report" }, reported));
     ul.append(li);
   }
-  details.append(ul);
+  details.append(ul, ...extras);
   return details;
 }
 
@@ -1323,6 +1332,7 @@ async function compare() {
   const city = $("city").value;
   showScreen("screen-results");
   $("results").replaceChildren();
+  $("results-updated").textContent = "";
   $("not-found-section").hidden = true;
   $("split").hidden = true;
   $("results-status").textContent = "מחשבים את עלות הסל...";

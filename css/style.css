@@ -10,6 +10,8 @@
   --text-muted: #475467;
   --border: #E3E8EF;
   --field-border: #848FA0; /* מסגרת של שדה או כפתור: ניגודיות 3:1 מול לבן וקרם */
+  --gold: #FDC951; /* חיסכון ומבצע: רקע של תגית, עם טקסט כהה */
+  --promo-text: #7A4E00; /* טקסט של מבצע. לא כתום (אזהרה) ולא אדום (שגיאה). 7:1 מול לבן */
   --divider: #CCD5E2; /* קווים וקישוט בלבד, לא מסגרת של פקד */
   --warning: #B54708;
   --error: #B42318;
@@ -335,6 +337,7 @@ button:disabled { cursor: default; }
 .qty-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .btn-qty {
+  position: relative;
   width: 36px;
   height: 36px;
   font-size: 18px;
@@ -346,6 +349,9 @@ button:disabled { cursor: default; }
 }
 
 .btn-qty:disabled { color: var(--divider); border-color: var(--border); }
+/* אזור לחיצה של 44 על 44 סביב הכפתור של 36 (גרשון). ה-gap של 8 בין הכפתורים משאיר אותם בלי חפיפה */
+.btn-qty::before { content: ""; position: absolute; inset: -5px; }
+.qty-controls .btn-link { min-width: 44px; min-height: 44px; }
 
 .qty { min-width: 20px; text-align: center; font-weight: 700; white-space: nowrap; }
 .qty-kg { min-width: 52px; }
@@ -858,7 +864,7 @@ button[aria-disabled="true"] { cursor: default; }
 .promos-store { margin: 0 0 4px; }
 .promo-chain { white-space: nowrap; }
 .promo-cats[hidden] { display: none; }
-.promo-deal { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.35; color: #C4320A; }
+.promo-deal { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--promo-text); }
 .promo-tags { margin-top: 2px; }
 .promo-price, .promo-until { font-size: 14px; color: var(--text-muted); }
 .promo-in-basket { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--green); }
@@ -898,9 +904,9 @@ button[aria-disabled="true"] { cursor: default; }
 .savings-undo { margin-top: 4px; min-height: 32px; font-size: 14px; color: var(--error); }
 
 /* מיילסטון 14: מבצעים */
-.tag-promo { color: var(--white); background: #C4320A; }
+.tag-promo { color: var(--text); background: var(--gold); }
 .tag-club { color: #6941C6; background: #F4F3FF; }
-.result-promo { margin: 2px 0 0; font-size: 14px; font-weight: 500; color: #C4320A; }
+.result-promo { margin: 2px 0 0; font-size: 14px; font-weight: 500; color: var(--promo-text); }
 .breakdown-regular { color: var(--text-muted); font-weight: 400; }
 .breakdown-promo {
   flex-basis: 100%;
