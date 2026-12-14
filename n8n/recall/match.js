@@ -49,12 +49,18 @@ const GENERIC = new Set(['של', 'עם', 'בטעם', 'טעם', 'מארז', 'יח
 const stem = (w) => (w.length > 4 ? w.replace(/(ימ|ות|ה)$/, '') : w);
 const words = (s) => norm(s).trim().split(' ').filter((w) => w.length >= 3 && !GENERIC.has(w) && !/^\d+$/.test(w)).map(stem).filter((w) => w.length >= 3);
 // יצרן: הצורה המלאה, ובלי תוספות כמו בע"מ או "קבוצת"
+// שמות נוספים שבהם כתבה קוראת ליצרן (השם בקטלוג אחיד, בכתבות לא)
+const ALIASES = {
+  'החברה המרכזית למשקאות': ['החברה המרכזית', 'קוקה קולה'],
+  'יפאורה תבורי': ['שוופס'],
+  'קולגייט פלמוליב': ['קולגייט', 'פלמוליב'],
+};
 const makerForms = (m) => {
   const full = norm(m).trim();
   if (!full) return [];
   const DROP = new Set(['בעמ', 'בע', 'מ', 'קבוצת', 'חברת', 'תעשיות', 'מפעלי', 'ישראל', 'שיווק', 'יבוא']);
   const short = full.split(' ').filter((w) => !DROP.has(w)).join(' ');
-  return [...new Set([full, short].filter((f) => f.length >= 3))];
+  return [...new Set([full, short, ...(ALIASES[m] || []).map((a) => norm(a).trim())].filter((f) => f.length >= 3))];
 };
 // היצרן מופיע כמילה (או אחרי אות שימוש: של, ל, ה, ו, ב, מ)
 const hasMaker = (text, m) => [' ', ' ה', ' ל', ' ו', ' ב', ' מ', ' ש'].some((p) => text.includes(p + m + ' '));
