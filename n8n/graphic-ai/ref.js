@@ -1,9 +1,12 @@
 // "הגרפיקאי: תמונות", צומת "ייחוס": לכל מוצר שצריך תמונה, מוריד את תמונת הייחוס מהרשת ובונה את הפרומפט.
-// בדרך כלל התמונה כבר נמצאה ב"הגרפיקאי: חיפוש ייחוס". אם לא, מחפשים כאן (lookup.js, נכנס לפני הקוד הזה).
+// את תמונת הייחוס מחפשת זרימה אחרת, "הגרפיקאי: חיפוש ייחוס" (ref-search.js). מוצר שעוד אין לו תמונה מחכה לה.
 // התמונה רק להשוואה ולהעתקת האריזה. היא לא עולה לאתר ולא נשמרת בריפו.
 // עד MAX מוצרים בריצה, כדי שהריצה תסתיים לפני מגבלת הזמן (19 דקות). ריצה שנחתכת לא שומרת כלום.
 const MAX = 20;
-const items = $input.all().slice(0, MAX);
+const items = $input.all().filter((it) => it.json.ref_image_url).slice(0, MAX);
+const UA = 'Mozilla/5.0 (compatible; CartWise/1.0)';
+const get = (url, opts = {}) => this.helpers.httpRequest({ url, timeout: 20000, headers: { 'User-Agent': UA }, ...opts });
+
 const RULES = [
   'Create a clean e-commerce product photo of this Israeli supermarket product, exactly as it looks on the shelf in Israel (original packaging, original label text in its original language, brand colors).',
   'Match the packaging in the reference photo exactly: same colors, logo, text, shape and proportions. Only the background and lighting change. Do not invent or alter any text; keep the small print as it appears on the reference.',
@@ -13,19 +16,10 @@ const RULES = [
 ].join(' ');
 
 const out = [];
-const T0 = Date.now(); // אתרים איטיים: אחרי 4 דקות מפסיקים לחפש, והשאר חוזרים בריצה הבאה
 for (const it of items) {
   const x = it.json;
   const res = { id: x.id, barcode: x.barcode, name: x.name, size: x.size, ref_url: x.ref_image_url || null, ref_source: x.ref_source || null, ref_new: false, skip: false };
-  let failed = false; // אתר שלא ענה: לא רושמים "לא נמצא", ומנסים שוב בריצה הבאה
   try {
-    if (!res.ref_url && Date.now() - T0 > 240000) { res.skip = true; res.error = 'ref_failed'; out.push({ json: res }); continue; }
-    if (!res.ref_url) {
-      const f = await findRef.call(this, x);
-      failed = f.failed;
-      if (f.url) { res.ref_url = f.url; res.ref_source = f.source; res.ref_new = true; }
-    }
-    if (!res.ref_url) { res.skip = true; res.error = failed ? 'ref_failed' : 'no_ref'; out.push({ json: res }); continue; }
     const buf = await get(res.ref_url, { encoding: 'arraybuffer', returnFullResponse: false });
     const b = Buffer.from(buf);
     if (b.length < 3000) throw new Error('ref_too_small');

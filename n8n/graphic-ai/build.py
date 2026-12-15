@@ -20,7 +20,7 @@ nodes = [
   node(1, 'כל 20 דקות', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '10,30,50 * * * *'}]}}),
   node(2, 'הפעלה ידנית', 'n8n-nodes-base.manualTrigger', 1, 0, {}),
   node(3, 'מה ליצור', 'n8n-nodes-base.httpRequest', 4.2, 220, rpc('graphic_ai_pending'), CRED['supabase']),
-  node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('lookup.js') + '\n' + code('ref.js')}),
+  node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref.js')}),
   node(5, 'OpenAI', 'n8n-nodes-base.httpRequest', 4.2, 660, {
       'method': 'POST', 'url': 'https://api.openai.com/v1/images/edits', 'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
       'sendBody': True, 'contentType': 'multipart-form-data', 'bodyParameters': {'parameters': [
@@ -61,7 +61,7 @@ due = (f"={SB}/rest/v1/catalog_suggestions?select=id,barcode,name&status=eq.appr
 s_nodes = [
   node(1, 'כל 5 דקות', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '*/5 * * * *'}]}}),
   node(2, 'למי חסר ייחוס', 'n8n-nodes-base.httpRequest', 4.2, 220, {'url': due, 'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'supabaseApi', 'options': {'timeout': 30000}}, CRED['supabase']),
-  node(3, 'חיפוש', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('lookup.js') + '\n' + code('ref-search.js')}),
+  node(3, 'חיפוש', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref-search.js')}),
   node(4, 'שמירה', 'n8n-nodes-base.httpRequest', 4.2, 660, {**rpc('graphic_refs'), 'jsonBody': '={{ JSON.stringify({ p: $json.refs }) }}'}, CRED['supabase']),
 ]
 s_order = [n['name'] for n in s_nodes]
