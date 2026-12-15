@@ -61,12 +61,15 @@ export async function checkImage(file) {
   return null;
 }
 
+// אין תמונת ייחוס: "none" = חיפשו בכל האתרים ולא נמצאה. ריק = עוד לא חיפשו (החיפוש רץ כל 5 דקות)
+const noRefText = (item) => (item.ref_source === "none" ? "לא נמצאה באף אתר" : "ממתין לחיפוש");
+
 // תמונת הייחוס של האריזה (מיילסטון 29): ממוזערת, עם המקור וחיפוש בגוגל לבדיקה ידנית
 function refBox(item, title) {
   const search = h("a", { href: refSearchUrl(item), target: "_blank", rel: "noopener noreferrer" }, "חיפוש בגוגל");
   const tiv = h("a", { href: tivTaamUrl(item), target: "_blank", rel: "noopener noreferrer" }, "בטיב טעם");
   if (!item.ref_image_url) {
-    return h("p", { class: "adm-acard__line adm-toadd__ref" }, "תמונת ייחוס: לא נמצאה עדיין · ", search, " · ", tiv);
+    return h("p", { class: "adm-acard__line adm-toadd__ref" }, `תמונת ייחוס: ${noRefText(item)} · `, search, " · ", tiv);
   }
   return h(
     "p",
@@ -133,7 +136,7 @@ function toAddCard(item, onChange) {
       item.ref_image_url
         ? h("a", { href: item.ref_image_url, target: "_blank", rel: "noopener noreferrer", title: "פתיחה בגודל מלא" },
             h("img", { src: item.ref_image_url, alt: `תמונת הרשת: ${title}`, class: "adm-cmp__img", referrerpolicy: "no-referrer" }))
-        : h("p", { class: "adm-muted" }, "לא נמצאה תמונת רשת"),
+        : h("p", { class: "adm-muted" }, `תמונת רשת: ${noRefText(item)}`),
       h("figcaption", {}, `תמונת הרשת (${REF_SOURCE[item.ref_source] || "מהרשת"})`)),
     h("figure", { class: "adm-cmp__fig" }, genLink, h("figcaption", {}, "התמונה שנוצרה")),
   );

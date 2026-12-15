@@ -1,4 +1,5 @@
-# בונה את n8n/graphic-ai/workflow.json: "הגרפיקאי: תמונות" (מיילסטון 33).
+# בונה את n8n/graphic-ai/workflow.json: "הגרפיקאי: תמונות" (מיילסטון 33),
+# ואת ref-search.json: "הגרפיקאי: חיפוש ייחוס", שמחפש כל 5 דקות תמונת ייחוס למוצרים שאושרו.
 # הרצה: python -X utf8 n8n/graphic-ai/build.py   ואחר כך ייבוא ב-n8n (n8n import:workflow) והפעלה.
 # אין כאן סוד: ה-Credentials נשמרים ב-n8n בלבד (Supabase account, Gemini n8n, OpenAI).
 import json, pathlib
@@ -19,7 +20,7 @@ nodes = [
   node(1, 'כל 20 דקות', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '10,30,50 * * * *'}]}}),
   node(2, 'הפעלה ידנית', 'n8n-nodes-base.manualTrigger', 1, 0, {}),
   node(3, 'מה ליצור', 'n8n-nodes-base.httpRequest', 4.2, 220, rpc('graphic_ai_pending'), CRED['supabase']),
-  node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('ref.js')}),
+  node(4, 'ייחוס', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('lookup.js') + '\n' + code('ref.js')}),
   node(5, 'OpenAI', 'n8n-nodes-base.httpRequest', 4.2, 660, {
       'method': 'POST', 'url': 'https://api.openai.com/v1/images/edits', 'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
       'sendBody': True, 'contentType': 'multipart-form-data', 'bodyParameters': {'parameters': [
@@ -51,3 +52,23 @@ wf = {'id': 'CartWiseGraphicAI', 'name': 'הגרפיקאי: תמונות', 'acti
       'settings': {'executionOrder': 'v1', 'timezone': 'Asia/Jerusalem', 'binaryMode': 'separate', 'executionTimeout': 1140}}
 (D / 'workflow.json').write_text(json.dumps([wf], ensure_ascii=False, indent=1), encoding='utf-8')
 print('nodes', len(nodes))
+
+# ---------- "הגרפיקאי: חיפוש ייחוס" ----------
+# אותו תנאי כמו ב-graphic_ai_pending: עוד לא חיפשו, או "לא נמצא" לפני יותר מ-7 ימים. עד 100 בריצה, לפי סדר האישור
+week_ago = "{{ new Date(Date.now() - 7 * 864e5).toISOString() }}"
+due = (f"={SB}/rest/v1/catalog_suggestions?select=id,barcode,name&status=eq.approved&ref_image_url=is.null"
+       f"&or=(ref_checked_at.is.null,and(ref_source.eq.none,ref_checked_at.lt.{week_ago}))&order=decided_at.asc.nullslast,id&limit=100")
+s_nodes = [
+  node(1, 'כל 5 דקות', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {'rule': {'interval': [{'field': 'cronExpression', 'expression': '*/5 * * * *'}]}}),
+  node(2, 'למי חסר ייחוס', 'n8n-nodes-base.httpRequest', 4.2, 220, {'url': due, 'authentication': 'predefinedCredentialType', 'nodeCredentialType': 'supabaseApi', 'options': {'timeout': 30000}}, CRED['supabase']),
+  node(3, 'חיפוש', 'n8n-nodes-base.code', 2, 440, {'jsCode': code('lookup.js') + '\n' + code('ref-search.js')}),
+  node(4, 'שמירה', 'n8n-nodes-base.httpRequest', 4.2, 660, {**rpc('graphic_refs'), 'jsonBody': '={{ JSON.stringify({ p: $json.refs }) }}'}, CRED['supabase']),
+]
+s_order = [n['name'] for n in s_nodes]
+s_conn = {}
+for a, b in zip(s_order, s_order[1:]): s_conn.update(link(a, b))
+# ריצה מוצלחת לא נשמרת ב-n8n (288 ביום): התוצאה נראית ב-ref_checked_at
+swf = {'id': 'CartWiseRefSearch', 'name': 'הגרפיקאי: חיפוש ייחוס', 'active': False, 'nodes': s_nodes, 'connections': s_conn,
+       'settings': {'executionOrder': 'v1', 'timezone': 'Asia/Jerusalem', 'executionTimeout': 290, 'saveDataSuccessExecution': 'none'}}
+(D / 'ref-search.json').write_text(json.dumps([swf], ensure_ascii=False, indent=1), encoding='utf-8')
+print('ref-search nodes', len(s_nodes))
