@@ -53,7 +53,12 @@ def approved():
 
 
 def ready(s):
-    return s['img_source'] == 'upload' or s['img_status'] == 'approved'
+    return s['img_status'] == 'approved' or (s['img_source'] == 'upload' and s['img_status'] is None)
+
+
+def in_site(s):  # התמונה בדלי היא בדיוק זו ש-add הכניס לאתר. אחרת (אושרה אחרי add, או שההורדה נכשלה) לא סוגרים ולא מוחקים
+    original = ROOT / f"builds/originals/{s['barcode']}.jpg"
+    return original.exists() and original.read_bytes() == call('GET', f"/storage/v1/object/catalog-images/{s['barcode']}.jpg")
 
 
 def products():
@@ -116,7 +121,13 @@ def add():
 
 def finalize():
     have = {p['barcode'] for p in products()}
-    done = [s for s in approved() if s['barcode'] in have and ready(s)]  # תמונה שמחכה לאישור לא נמחקת
+    done = []
+    for s in approved():
+        if s['barcode'] in have and ready(s):
+            if in_site(s):
+                done.append(s)
+            else:
+                print('  לא נסגר, צריך להריץ add:', s['barcode'], s['name'])
     for i in range(0, len(done), 100):
         part = done[i:i + 100]
         ids = ','.join(str(s['id']) for s in part)
