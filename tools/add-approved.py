@@ -2,6 +2,8 @@
 #   python -X utf8 tools/add-approved.py add        ← מוריד תמונות, מקטין ל-600px, מוסיף ל-products.json ומעלה גרסאות
 #   (אחרי בדיקה, commit ו-push)
 #   python -X utf8 tools/add-approved.py finalize   ← מסמן כ"נוסף" ומוחק מהדלי את מה שכבר באתר
+#   python -X utf8 tools/add-approved.py regen <ברקוד> "<הערה>"   ← מחזיר מוצר שכבר באתר לגרפיקאי, ליצירת תמונה חדשה.
+#     התמונה החדשה מחכה לאישור בדשבורד. אחרי האישור, add מחליף את התמונה באתר ו-finalize סוגר. עד אז התמונה הישנה נשארת באתר.
 # המפתח הסודי נקרא רק ממשתנה הסביבה CARTWISE_SUPABASE_SECRET (או מהגדרות המשתמש ב-Windows) ולא מודפס.
 import hashlib, io, json, os, pathlib, re, sys, urllib.request
 from PIL import Image
@@ -29,8 +31,8 @@ KEY = secret()
 HEADERS = {'apikey': KEY, **({'Authorization': f'Bearer {KEY}'} if KEY.startswith('eyJ') else {})}
 
 
-def call(method, path, body=None):
-    headers = dict(HEADERS)
+def call(method, path, body=None, prefer=None):
+    headers = {**HEADERS, **({'Prefer': prefer} if prefer else {})}
     data = None
     if body is not None:
         headers['Content-Type'] = 'application/json'
@@ -50,6 +52,10 @@ def approved():
             return rows
 
 
+def ready(s):
+    return s['img_source'] == 'upload' or s['img_status'] == 'approved'
+
+
 def products():
     return json.loads((ROOT / 'data/products.json').read_text(encoding='utf-8'))
 
@@ -63,18 +69,16 @@ def bump(path, pattern):
 
 def add():
     items = products()
-    have = {p['barcode'] for p in items}
+    have = {p['barcode']: p for p in items}
     originals = ROOT / 'builds/originals'
     originals.mkdir(parents=True, exist_ok=True)
-    added, waiting, problems = [], 0, []
+    added, replaced, waiting, problems = [], [], 0, []
     for s in approved():
         b = s['barcode']
-        if b in have:
-            continue
-        if not (s['img_source'] == 'upload' or s['img_status'] == 'approved'):
+        if not ready(s):
             waiting += 1
             continue
-        if not s['category']:
+        if b not in have and not s['category']:
             problems.append(f"{b} {s['name']}: בלי קטגוריה")
             continue
         try:
@@ -88,25 +92,31 @@ def add():
         target = ROOT / f'assets/products/{b}.jpg'
         img.resize((SIDE, SIDE), Image.LANCZOS).save(target, 'JPEG', quality=85, optimize=True, progressive=True)
         h = hashlib.md5(target.read_bytes()).hexdigest()[:8]
+        image = f'assets/products/{b}.jpg?h={h}'
+        if b in have:  # מוצר שכבר באתר: רק התמונה מתחלפת
+            if have[b]['image'] != image:
+                have[b]['image'] = image
+                replaced.append(b)
+            continue
         name = s['name'].strip()
         words = s['keywords'] or [w for w in name.split() if len(w) > 1][:3]
         maker = re.sub(r'\s+בע"?מ$', '', (s['manufacturer'] or '').strip())
-        items.append({'barcode': b, 'name': name, 'size': s['size'] or '', 'category': s['category'], 'keywords': words,
-                      'manufacturer': maker, 'image': f'assets/products/{b}.jpg?h={h}'})
-        have.add(b)
+        have[b] = {'barcode': b, 'name': name, 'size': s['size'] or '', 'category': s['category'], 'keywords': words,
+                   'manufacturer': maker, 'image': image}
+        items.append(have[b])
         added.append(b)
-    if added:
-        (ROOT / 'data/products.json').write_text(json.dumps(items, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    if added or replaced:
+        (ROOT / 'data/products.json').write_text(json.dumps(items, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
         bump(ROOT / 'js/app.js', r'(data/products\.json\?v=)(\d+)')
         bump(ROOT / 'index.html', r'(js/app\.js\?v=)(\d+)')
-    print(f'נוספו {len(added)} (בקטלוג {len(items)}). מחכים לאישור תמונה: {waiting}')
+    print(f'נוספו {len(added)}, הוחלפה תמונה ל-{len(replaced)} (בקטלוג {len(items)}). מחכים לאישור תמונה: {waiting}')
     for p in problems:
         print('  לא נוסף:', p)
 
 
 def finalize():
     have = {p['barcode'] for p in products()}
-    done = [s for s in approved() if s['barcode'] in have]
+    done = [s for s in approved() if s['barcode'] in have and ready(s)]  # תמונה שמחכה לאישור לא נמחקת
     for i in range(0, len(done), 100):
         part = done[i:i + 100]
         ids = ','.join(str(s['id']) for s in part)
@@ -115,5 +125,12 @@ def finalize():
     print(f'סומנו כנוספו: {len(done)}')
 
 
+def regen(barcode, note):
+    assert re.fullmatch(r'\d{8,14}', barcode), barcode
+    rows = json.loads(call('PATCH', f'/rest/v1/catalog_suggestions?barcode=eq.{barcode}&status=in.(added,approved)&ref_image_url=not.is.null&select=barcode',
+                           {'status': 'approved', 'img_status': 'regen', 'img_note': note[:300], 'img_attempts': 0}, 'return=representation') or '[]')
+    print(barcode, 'נשלח ליצירה מחדש' if rows else 'לא נשלח: אין הצעה כזאת או שאין לה תמונת ייחוס')
+
+
 if __name__ == '__main__':
-    {'add': add, 'finalize': finalize}[sys.argv[1]]()
+    {'add': add, 'finalize': finalize, 'regen': regen}[sys.argv[1]](*sys.argv[2:])
