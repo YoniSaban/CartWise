@@ -1,9 +1,9 @@
 // שומר התקינות והעלויות (14.12.2026): הסעיף בראש דוח הבוקר. install.cjs מכניס את הקוד הזה לצומת "סוכנים: דוח הבוקר".
 // הכל תקין: שורה ירוקה אחת. בעיה או אזהרה: אדום, וטבלה רק של מה שלא תקין.
 const HG_AGENT = {
-  community: 'מנהל קהילה', promos: 'מבצעים', product_match: 'התאמת מוצרים', catalog: 'הרחבת קטלוג', quality: 'סבתא',
-  recalls: 'ריקולים', review: 'סוקר קוד', expansion: 'התרחבות', graphic: 'הגרפיקאי', privacy: 'שומר הפרטיות',
-  match_check: 'Mr. OCD', ux: 'גרשון',
+  community: 'מנהל קהילה', promos: 'מבצעים', product_match: 'Mr. OCD, מציאת התאמות', catalog: 'קטלוג ותמונות, הצעות', quality: 'סבתא',
+  recalls: 'ריקולים', review: 'סוקר קוד', expansion: 'התרחבות', graphic: 'קטלוג ותמונות, תמונות', privacy: 'האינסטלטור, פרטיות',
+  match_check: 'Mr. OCD, בדיקת התאמות', ux: 'גרשון',
 };
 const HG_LINK = 'https://admin.cartwise.co.il/#agents/health';
 function healthSection(mine) {

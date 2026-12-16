@@ -4,7 +4,7 @@
 const MC_KIND = { size: 'גודל', price: 'מחיר חריג', maker: 'יצרן אחר בהתאמה', duplicate: 'כפילות בקטלוג' };
 const MC_SEV = { high: 'קריטי', medium: 'חשוב', low: 'שיפור' };
 const MC_MAX = 40;
-const MC_LINK = 'https://admin.cartwise.co.il/#agents/match_check';
+const MC_LINK = 'https://admin.cartwise.co.il/#agents/product_match';
 function matchCheckTable(list) {
   const sorted = list.sort((a, b) => (SEV_ORDER[a.detail.severity] - SEV_ORDER[b.detail.severity])
     || String(a.detail.kind).localeCompare(String(b.detail.kind)) || a.ref_id - b.ref_id);
@@ -43,8 +43,8 @@ function matchCheckSection(mine) {
   }
   if (findings.length) body += block(findings, matchCheckTable);
   if (findings.length || (run && run.detail.open)) {
-    body += `<p style="font-size:13px;color:#475467">הבודק רק מדווח. אחרי תיקון, או אם זה בסדר: בדשבורד, בחדר הבקרה, אצל בודק ההתאמות, לוחצים "תוקן" או "מתעלמים". `
-      + `<a href="${MC_LINK}">פתיחת בודק ההתאמות בדשבורד</a></p>`;
+    body += `<p style="font-size:13px;color:#475467">הבודק רק מדווח. אחרי תיקון, או אם זה בסדר: בדשבורד, בחדר הבקרה, אצל Mr. OCD, לוחצים "תוקן" או "מתעלמים". `
+      + `<a href="${MC_LINK}">פתיחת Mr. OCD בדשבורד</a></p>`;
   }
   return body;
 }

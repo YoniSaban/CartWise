@@ -238,7 +238,7 @@ end;
 $$;
 
 -- ---------- security_due: הגיע הזמן? ----------
--- כן, אם אין ריצה שהצליחה מאז תחילת יום ראשון האחרון (שעון ישראל). ריצה שנכשלה ביום ראשון: שוב בבדיקה הבאה.
+-- כן, אם אין היום (שעון ישראל) ריצה שהצליחה. ריצה שנכשלה: שוב בבדיקה הבאה של n8n, ואם הדוח כבר נשלח, מחר בבוקר. עד 16.12.2026: פעם בשבוע, ביום ראשון.
 create or replace function public.security_due()
 returns jsonb
 language sql
@@ -249,15 +249,14 @@ as $$
   select jsonb_build_object('due', not exists (
     select 1 from public.security_runs r
     where r.repo_ok
-      and r.run_at >= ((((now() at time zone 'Asia/Jerusalem')::date
-          - extract(dow from (now() at time zone 'Asia/Jerusalem'))::integer)::timestamp) at time zone 'Asia/Jerusalem')
+      and (r.run_at at time zone 'Asia/Jerusalem')::date = (now() at time zone 'Asia/Jerusalem')::date
   ));
 $$;
 
 revoke execute on function public.security_due() from public, anon, authenticated;
 grant execute on function public.security_due() to service_role;
 
--- ---------- security_save: n8n שומר את הבדיקה השבועית ----------
+-- ---------- security_save: n8n שומר את הבדיקה היומית ----------
 -- p = { files, commits, error, findings: [{ source: repo|commit, severity, check, file, line, text, fix }] }
 -- מוסיף את ממצאי Supabase (security_audit). ממצא שכבר פתוח, ignored או known לא נכפל.
 -- ממצא של הריפו או של Supabase שהיה פתוח ולא נמצא הפעם: תוקן (רק אם הריפו נבדק עד הסוף).

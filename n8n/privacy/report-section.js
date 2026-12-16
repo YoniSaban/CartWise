@@ -1,5 +1,5 @@
 // שומר הפרטיות (מיילסטון 32): הסעיף בדוח הבוקר. install.cjs מכניס את הקוד הזה לצומת "סוכנים: דוח הבוקר", לפני הלולאה על הסוכנים.
-// הסעיף מופיע רק כשיש מה לדווח: ביום של הבדיקה השבועית, או כשיש ממצא פתוח שעוד לא דווח.
+// הסעיף מופיע רק כשיש מה לדווח: כל יום (מ-17.12.2026, שלב ב של האינסטלטור).
 // בממצא אין את הערך עצמו (המייל, המפתח), רק סוג ומקום.
 const PRIVACY_SEV = { high: 'קריטי', medium: 'חשוב', low: 'שיפור' };
 const PRIVACY_SRC = { repo: 'קובץ בריפו', commit: 'commit', supabase: 'Supabase' };
@@ -21,20 +21,21 @@ function privacySection(mine) {
   if (high.length) {
     body += `<p style="color:#B42318;font-weight:bold">⚠ ${high.length === 1 ? 'ממצא קריטי אחד' : high.length + ' ממצאים קריטיים'}: מידע פרטי או הרשאה פתוחה</p>`;
   }
+  if (!runs.length) body += '<p style="color:#B42318">בדיקת הפרטיות לא רצה היום.</p>';
   for (const r of runs) {
     const d = r.detail;
     if (!d.repo_ok) {
-      body += `<p style="color:#B42318">הריפו לא נבדק השבוע: ${esc(d.error || 'תקלה')}. ההרשאות ב-Supabase נבדקו. ננסה שוב בבדיקה הבאה של n8n.</p>`;
+      body += `<p style="color:#B42318">הריפו לא נבדק היום: ${esc(d.error || 'תקלה')}. ההרשאות ב-Supabase נבדקו. ננסה שוב מחר בבוקר.</p>`;
     } else {
-      body += `<p>הבדיקה השבועית: ${d.files} קבצים בריפו, ${d.commits} commits מהשבוע, וההרשאות ב-Supabase. `
+      body += `<p>הבדיקה היומית: ${d.files} קבצים בריפו, ${d.commits} commits מהשבוע האחרון, וההרשאות ב-Supabase. `
         + (d.findings ? `${d.findings} ממצאים חדשים.` : 'לא נמצא שום דבר חדש.')
         + (d.open && !d.findings ? ` ${d.open} ממצאים עדיין פתוחים.` : '') + '</p>';
     }
   }
   if (findings.length) {
     body += block(findings, privacyTable)
-      + `<p style="font-size:13px;color:#475467">אחרי תיקון, או אם זה בכוונה: בדשבורד, בחדר הבקרה, אצל שומר הפרטיות, לוחצים "תוקן", "מתעלמים" או "מוכר". `
-      + `<a href="https://cartwise-admin-phi.vercel.app/#agents/privacy">פתיחת שומר הפרטיות בדשבורד</a></p>`;
+      + `<p style="font-size:13px;color:#475467">אחרי תיקון, או אם זה בכוונה: בדשבורד, בחדר הבקרה, אצל האינסטלטור, לוחצים "תוקן", "מתעלמים" או "מוכר". `
+      + `<a href="https://cartwise-admin-phi.vercel.app/#agents/health">פתיחת האינסטלטור בדשבורד</a></p>`;
   }
   return body;
 }

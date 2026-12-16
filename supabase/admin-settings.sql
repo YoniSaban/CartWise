@@ -502,6 +502,7 @@ begin
                       where u.last_sign_in_at > now() - interval '7 days'
                         and exists (select 1 from public.profiles p where p.id = u.id))),
     'quality_high', (select count(*) from public.quality_findings where severity = 'high' and status = 'open'),
+    'ux_high', (select count(*) from public.ux_findings where kind = 'issue' and severity = 'high' and status = 'open'),
     'review_high', (select count(*) from public.review_findings where severity = 'high' and status = 'open'),
     -- "מחכה לך היום": עד 8, לפי חשיבות. ריקולים, דיווחים, בקשות (לפי עדיפות הסוכן), התאמות, הצעות קטלוג
     'queue', coalesce((

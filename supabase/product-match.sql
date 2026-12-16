@@ -154,86 +154,106 @@ revoke all on public.product_match_runs from anon, authenticated;
 -- p_barcodes: המוצרים הארוזים מהקטלוג (products.json).
 -- מחזיר כל צירוף של מוצר וסניף שהמוצר חסר בו ואין לו התאמה פעילה, עם מוצר ייחוס מסניף אחר ועד 3 מועמדים.
 -- מועמד: אותו סניף, אותה כמות ואותו סוג מידה, ולפחות מחצית מהמילים בשם. בלי ברקודים מהקטלוג, ובלי מה שכבר נבדק לאותו צירוף.
+-- 16.12.2026: הפונקציה נחתכה אחרי 60 שניות. ה-planner העריך שורה אחת של "חסרים" (יש כאלפיים), ובחר לולאות מקוננות.
+-- לכן שלבי ביניים בטבלאות זמניות עם analyze (כך יש לו מספרים אמיתיים), והשוואת מילים לפי 3 התווים הראשונים.
+-- התוצאה זהה: מילה של 2 תווים מתאימה רק למילה זהה, וכל התאמה אחרת מתחילה באותם 3 תווים.
+-- statement_timeout על הפונקציה: PostgREST מחיל אותו על הקריאה, במקום מגבלת 8 השניות של ה-API.
 create or replace function public.product_match_candidates(p_barcodes text[])
 returns jsonb
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = ''
--- עם 15 סניפים השאילתה לוקחת כ-12 שניות, יותר ממגבלת 8 השניות של ה-API. PostgREST מחיל את הערך הזה על הקריאה
 set statement_timeout = '60s'
 as $$
-  with catalog as (
-    select distinct unnest(p_barcodes) as barcode
-  ),
-  chains as (
-    select distinct chain_id from public.chain_items
-  ),
-  missing as materialized (
+declare
+  result jsonb;
+begin
+  drop table if exists pg_temp.pm_catalog, pg_temp.pm_missing, pg_temp.pm_ref, pg_temp.pm_items,
+    pg_temp.pm_ref_words, pg_temp.pm_item_words, pg_temp.pm_hits;
+
+  create temp table pm_catalog on commit drop as
+    select distinct unnest(p_barcodes) as barcode;
+  analyze pg_temp.pm_catalog;
+
+  create temp table pm_missing on commit drop as
     select ch.chain_id, c.barcode
-    from chains ch cross join catalog c
+    from (select distinct chain_id from public.chain_items) ch cross join pg_temp.pm_catalog c
     where not exists (select 1 from public.chain_items i where i.chain_id = ch.chain_id and i.item_code = c.barcode)
       and not exists (select 1 from public.product_matches m
-        where m.chain_id = ch.chain_id and m.barcode = c.barcode and m.status in ('auto', 'approved'))
-  ),
+        where m.chain_id = ch.chain_id and m.barcode = c.barcode and m.status in ('auto', 'approved'));
+  analyze pg_temp.pm_missing;
+
   -- מוצר הייחוס: אותו ברקוד בסניף אחר. עדיף שם ארוך (פחות חתוך)
-  ref as materialized (
+  create temp table pm_ref on commit drop as
     select distinct on (m.chain_id, m.barcode)
       m.chain_id, m.barcode, r.item_name, r.manufacturer, r.quantity, r.unit,
       public.pm_qty(r.quantity, r.unit) as q, public.pm_dim(r.unit) as dim
-    from missing m
+    from pg_temp.pm_missing m
     join public.chain_items r on r.item_code = m.barcode
-    order by m.chain_id, m.barcode, length(r.item_name) desc
-  ),
-  items as materialized (
+    order by m.chain_id, m.barcode, length(r.item_name) desc, r.chain_id;
+  analyze pg_temp.pm_ref;
+
+  -- 14.12.2026: גם לא מוצר שאושר או ממתין לקטלוג ועוד לא באתר (אחרת הוא נכנס פעמיים),
+  -- ולא פריט של הסניף שכבר מותאם למוצר אחר בקטלוג
+  create temp table pm_items on commit drop as
     select i.chain_id, i.item_code, i.item_name, i.manufacturer, i.quantity, i.unit,
       public.pm_qty(i.quantity, i.unit) as q, public.pm_dim(i.unit) as dim
     from public.chain_items i
-    where i.chain_id in (select chain_id from ref)
-      and i.item_code not in (select barcode from catalog)
-      -- 14.12.2026: גם לא מוצר שאושר או ממתין לקטלוג ועוד לא באתר (אחרת הוא נכנס פעמיים),
-      -- ולא פריט של הסניף שכבר מותאם למוצר אחר בקטלוג
+    where (i.chain_id, public.pm_qty(i.quantity, i.unit)) in (select f.chain_id, f.q from pg_temp.pm_ref f)
+      and i.item_code not in (select c.barcode from pg_temp.pm_catalog c where c.barcode is not null)
       and not exists (select 1 from public.catalog_suggestions s
         where s.barcode = i.item_code and s.status <> 'rejected')
       and not exists (select 1 from public.product_matches am
-        where am.chain_id = i.chain_id and am.item_code = i.item_code and am.status in ('auto', 'approved'))
-  ),
-  -- אותה כמות ואותו סוג מידה. בלי מה שכבר נבדק לאותו צירוף
-  pairs as materialized (
-    select f.chain_id, f.barcode, i.item_code, i.item_name, i.manufacturer, i.quantity, i.unit
-    from ref f
-    join items i on i.chain_id = f.chain_id and i.q = f.q and (i.dim = f.dim or f.dim = 'x' or i.dim = 'x')
-    where not exists (select 1 from public.product_matches pm
-      where pm.chain_id = f.chain_id and pm.barcode = f.barcode and pm.item_code = i.item_code)
-  ),
+        where am.chain_id = i.chain_id and am.item_code = i.item_code and am.status in ('auto', 'approved'));
+  analyze pg_temp.pm_items;
+
   -- המילים בשם הייחוס, ואיזה חלק מהן נמצא בשם המועמד. השמות נחתכים, ולכן גם התחלה של מילה נחשבת (3 תווים ומעלה)
-  ref_words as (
-    select distinct f.chain_id, f.barcode, w
-    from ref f, unnest(string_to_array(public.pm_norm(f.item_name), ' ')) w
-    where length(w) >= 2
-  ),
-  ref_count as (
-    select chain_id, barcode, count(*) as n from ref_words group by 1, 2
-  ),
-  pair_words as (
-    select p.chain_id, p.barcode, p.item_code, x
-    from pairs p, unnest(string_to_array(public.pm_norm(p.item_name), ' ')) x
-    where length(x) >= 2
-  ),
-  hits as (
-    select pw.chain_id, pw.barcode, pw.item_code, count(distinct rw.w) as h
-    from pair_words pw
-    join ref_words rw on rw.chain_id = pw.chain_id and rw.barcode = pw.barcode
-      and (pw.x = rw.w or (length(rw.w) >= 3 and pw.x like rw.w || '%') or (length(pw.x) >= 3 and rw.w like pw.x || '%'))
-    group by 1, 2, 3
+  create temp table pm_ref_words on commit drop as
+    select distinct f.chain_id, f.barcode, f.q, w
+    from pg_temp.pm_ref f, unnest(string_to_array(public.pm_norm(f.item_name), ' ')) w
+    where length(w) >= 2;
+  analyze pg_temp.pm_ref_words;
+
+  create temp table pm_item_words on commit drop as
+    select i.chain_id, i.q, i.item_code, x, left(x, 3) as p3
+    from pg_temp.pm_items i, unnest(string_to_array(public.pm_norm(i.item_name), ' ')) x
+    where length(x) >= 2;
+  analyze pg_temp.pm_item_words;
+
+  -- אותה כמות, ולפחות מילה משותפת אחת
+  create temp table pm_hits on commit drop as
+    select rw.chain_id, rw.barcode, iw.item_code, count(distinct rw.w) as h
+    from pg_temp.pm_ref_words rw
+    join pg_temp.pm_item_words iw
+      on iw.chain_id = rw.chain_id and iw.q = rw.q and iw.p3 = left(rw.w, 3)
+      and (iw.x = rw.w or (length(rw.w) >= 3 and iw.x like rw.w || '%') or (length(iw.x) >= 3 and rw.w like iw.x || '%'))
+    group by 1, 2, 3;
+  analyze pg_temp.pm_hits;
+
+  -- מועמד: אותו סוג מידה, ולפחות מחצית מהמילים. בלי מה שכבר נבדק לאותו צירוף. עד 3 לכל צירוף
+  with ref_count as (
+    select chain_id, barcode, count(*) as n from pg_temp.pm_ref_words group by 1, 2
   ),
   top as (
-    select p.*, round(h.h::numeric / rc.n, 2) as score,
-      row_number() over (partition by p.chain_id, p.barcode order by h.h::numeric / rc.n desc, p.item_code) as rn
-    from pairs p
-    join hits h using (chain_id, barcode, item_code)
+    select h.chain_id, h.barcode, i.item_code, i.item_name, i.manufacturer, i.quantity, i.unit,
+      round(h.h::numeric / rc.n, 2) as score,
+      row_number() over (partition by h.chain_id, h.barcode order by h.h::numeric / rc.n desc, i.item_code) as rn
+    from pg_temp.pm_hits h
     join ref_count rc using (chain_id, barcode)
+    join pg_temp.pm_ref f using (chain_id, barcode)
+    join pg_temp.pm_items i on i.chain_id = h.chain_id and i.item_code = h.item_code
     where h.h::numeric / rc.n >= 0.5
+      and (i.dim = f.dim or f.dim = 'x' or i.dim = 'x')
+      and not exists (select 1 from public.product_matches pm
+        where pm.chain_id = h.chain_id and pm.barcode = h.barcode and pm.item_code = i.item_code)
+  ),
+  cands as (
+    select chain_id, barcode, jsonb_agg(jsonb_build_object(
+      'item_code', item_code, 'item_name', item_name, 'manufacturer', manufacturer,
+      'quantity', quantity, 'unit', unit, 'score', score) order by rn) as list
+    from top where rn <= 3
+    group by 1, 2
   )
   select jsonb_build_object(
     'pairs', coalesce((
@@ -242,15 +262,11 @@ as $$
         'ref_name', f.item_name, 'ref_manufacturer', f.manufacturer, 'ref_quantity', f.quantity, 'ref_unit', f.unit,
         'pending', (select count(*) from public.product_matches pm
           where pm.chain_id = m.chain_id and pm.barcode = m.barcode and pm.status = 'pending'),
-        'candidates', coalesce((
-          select jsonb_agg(jsonb_build_object(
-            'item_code', t.item_code, 'item_name', t.item_name, 'manufacturer', t.manufacturer,
-            'quantity', t.quantity, 'unit', t.unit, 'score', t.score) order by t.rn)
-          from top t where t.chain_id = m.chain_id and t.barcode = m.barcode and t.rn <= 3
-        ), '[]'::jsonb)
+        'candidates', coalesce(c.list, '[]'::jsonb)
       ) order by m.chain_id, m.barcode)
-      from missing m
-      left join ref f on f.chain_id = m.chain_id and f.barcode = m.barcode
+      from pg_temp.pm_missing m
+      left join pg_temp.pm_ref f on f.chain_id = m.chain_id and f.barcode = m.barcode
+      left join cands c on c.chain_id = m.chain_id and c.barcode = m.barcode
     ), '[]'::jsonb),
     'active', coalesce((
       select jsonb_object_agg(chain_id, n) from (
@@ -258,7 +274,10 @@ as $$
         where status in ('auto', 'approved') group by chain_id
       ) a
     ), '{}'::jsonb)
-  );
+  ) into result;
+
+  return result;
+end;
 $$;
 
 revoke execute on function public.product_match_candidates(text[]) from public, anon, authenticated;

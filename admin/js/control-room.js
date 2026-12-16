@@ -1,5 +1,5 @@
-// מסך חדר הבקרה (מיילסטון 25, הגרפיקאי ממיילסטון 27, שומר הפרטיות ממיילסטון 32, בודק ההתאמות וגרשון 13.12.2026, שומר התקינות 14.12.2026): 13 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה.
-// הנתונים מ-admin_agents(). n8n כותב את הסטטוס של 8 הסוכנים שרצים בו, ו-.agency/cloud.py את סבתא, גרשון וסוקר הקוד.
+// מסך חדר הבקרה (מיילסטון 25): 10 הסוכנים, כל אחד עם טבעת, סטטוס במילה ו"הבא:", ופאנל פרטים בלחיצה. איחוד הסוכנים: spec/plans/agents-merge.md (16.12.2026).
+// הנתונים מ-admin_agents(). n8n כותב סטטוס לכל סוכן ושלב שרצים בו, ו-.agency/cloud.py את סבתא, גרשון וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
@@ -11,21 +11,24 @@ const TZ = "Asia/Jerusalem";
 const STALE_MS = 2 * 60 * 60 * 1000;
 const PHONE = window.matchMedia("(max-width: 767px)");
 
+// stages: סוכן עם שני שלבים. לכל שלב סטטוס, ריצות וממצאים משלו ב-admin_agents(), לפי ה-id של השלב. השלב הראשון הוא ה-id של הסוכן
 export const AGENTS = [
-  { id: "health", name: "האינסטלטור", desc: "שומר התקינות והעלויות. רץ ב-n8n כל בוקר בבדיקה של 06:30, לפני דוח הבוקר. בודק שהאתר, הדשבורד, Supabase ו-Vercel עונים, שכל הסניפים התעדכנו, שהסוכנים רצו, ואת העלויות (OpenAI לפי הערכה, נפח Supabase). רק מדווח.", plan: "early" },
-  { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-09:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "daily", approvals: "#approvals/community" },
+  { id: "health", name: "האינסטלטור", desc: "שומר התקינות, העלויות והפרטיות. רץ ב-n8n כל בוקר ב-06:30, לפני דוח הבוקר. בודק שהאתר, הדשבורד, Supabase ו-Vercel עונים, שכל הסניפים התעדכנו ושהסוכנים רצו, את העלויות, ואת הפרטיות: מיילים, טלפונים ומפתחות בריפו הציבורי, וההרשאות ב-Supabase. רק מדווח.", plan: "early",
+    stages: [{ id: "health", name: "תקינות ועלויות" }, { id: "privacy", name: "פרטיות והרשאות" }] },
+  { id: "community", name: "מנהל קהילה", desc: "רץ ב-n8n כל בוקר ב-06:30. ממליץ על דיווחי מחיר ובקשות מוצרים.", plan: "early", approvals: "#approvals/community" },
   { id: "promos", name: "מבצעים", desc: "רץ ב-n8n אחרי עדכון המחירים של כל סניף, ובבדיקה ידנית מהדשבורד. שומר את המבצעים על מוצרי הקטלוג.", plan: "promos" },
-  { id: "product_match", name: "התאמת מוצרים", desc: "רץ ב-n8n כל בוקר ב-09:30. מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר.", plan: "daily", approvals: "#approvals/catalog/matches" },
-  { id: "match_check", name: "Mr. OCD", desc: "בודק ההתאמות. רץ ב-n8n כל בוקר בבדיקה של 06:30. בודק בכל הסניפים גודל שונה מהקטלוג, מחיר חריג, התאמה עם יצרן אחר וכפילויות בקטלוג. רק מדווח.", plan: "early" },
-  { id: "catalog", name: "הרחבת קטלוג", desc: "רץ ב-n8n ביום ראשון ב-09:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות.", plan: "sunday", approvals: "#approvals/catalog/suggestions" },
-  { id: "graphic", name: "הגרפיקאי", desc: "רץ ב-n8n כל בוקר ב-09:30. מכין קובץ פרומפטים ל-ChatGPT למוצרים שאושרו ומחכים לתמונה, ומצרף אותו לדוח הבוקר.", plan: "daily", approvals: "#approvals/catalog/to_add" },
-  { id: "quality", name: "סבתא", desc: "בודקת את האתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר.", plan: "push" },
-  { id: "ux", name: "גרשון", desc: "סוקר ה-UX/UI. בודק את האתר החי בשיחה עם Claude בימים ראשון עד חמישי ב-08:00: עקביות מול מערכת העיצוב, היררכיה, שימושיות ו-RTL, והמלצות לקראת עוד מוצרים, רשתות וערים. רק מדווח.", plan: "ux" },
-  { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-09:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "daily", approvals: "#approvals/recalls" },
+  { id: "product_match", name: "Mr. OCD", desc: "סוכן ההתאמות. רץ ב-n8n כל בוקר ב-06:30. קודם מוצא את אותו מוצר בברקוד אחר בסניף שבו הוא חסר, ואז בודק בכל הסניפים גודל שונה מהקטלוג, מחיר חריג, התאמה עם יצרן אחר וכפילויות.", plan: "early", approvals: "#approvals/catalog/matches",
+    stages: [{ id: "product_match", name: "התאמות חדשות" }, { id: "match_check", name: "בדיקת ההתאמות" }] },
+  { id: "catalog", name: "קטלוג ותמונות", desc: "רץ ב-n8n כל בוקר ב-06:30. מציע מוצרים חדשים לקטלוג, עד המקסימום שבהגדרות, ומטפל בתמונות למוצרים שאושרו. התמונות עצמן נוצרות במשך היום, כל 20 דקות.", plan: "early", approvals: "#approvals/catalog",
+    stages: [{ id: "catalog", name: "הצעות למוצרים" }, { id: "graphic", name: "תמונות" }] },
+  { id: "quality", name: "סבתא", desc: "בודקת נגישות באתר החי בשיחה עם Claude, אחרי כל דחיפה שמשנה את האתר: גודל טקסט, ניגודיות, לחיצה, מקלדת, קורא מסך ושפה ברורה.", plan: "push" },
+  { id: "ux", name: "גרשון", desc: "סוקר ה-UX/UI. אחרי כל דחיפה שמשנה את האתר בודק שהוא עובד ושהעיצוב תקין, ובימי ראשון ב-08:00 עושה סקירה מלאה עם המלצות להתרחבות. רק מדווח.", plan: "push" },
+  { id: "recalls", name: "ריקולים", desc: "רץ ב-n8n כל בוקר ב-06:30. קורא כתבות ריקול ומסמן מוצרים מהקטלוג.", plan: "early", approvals: "#approvals/recalls" },
   { id: "review", name: "סוקר הקוד", desc: "סוקר את השינויים בשיחה עם Claude, לפני כל דחיפה של קוד.", plan: "code" },
-  { id: "privacy", name: "שומר הפרטיות", desc: "רץ ב-n8n פעם בשבוע, ביום ראשון בבוקר. בודק את כל הריפו הציבורי (מיילים, טלפונים, מפתחות) ואת ההרשאות ב-Supabase. אותם כללים רצים גם בסוקר הקוד, לפני כל דחיפה.", plan: "weekly" },
-  { id: "expansion", name: "התרחבות", desc: "רץ ב-n8n ב-1 לחודש ב-09:30. ממליץ על ערים ורשתות להוספה.", plan: "monthly" },
+  { id: "expansion", name: "התרחבות", desc: "רץ ב-n8n ב-1 לחודש ב-06:30. ממליץ על ערים ורשתות להוספה.", plan: "monthly" },
 ];
+// קישורים ישנים (מדוחות קודמים) לסוכן שהפך לשלב: נפתח הסוכן המאוחד
+const PARENT = Object.fromEntries(AGENTS.flatMap((a) => (a.stages || []).map((st) => [st.id, a.id])));
 
 const SEVERITY = {
   quality: { high: "חמור", medium: "בינוני", low: "קל" },
@@ -49,52 +52,23 @@ function ilParts(t) {
   return { y: +p.year, m: +p.month, d: +p.day, wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), mins: (+p.hour % 24) * 60 + +p.minute };
 }
 
-const shortDay = (y, m, d) => `${d}.${m}`;
-
 // "הבא:" לפי לוח הזמנים הקבוע
 function nextRun(agent, s, now) {
   const n = ilParts(now);
   const ranToday = s && s.state !== "working" && dayIL(s.updated_at) === dayIL(now);
-  const morning = n.mins < 9 * 60 + 30;
   switch (agent.plan) {
-    case "daily":
-      if (ranToday) return "מחר 09:30";
-      return morning ? "היום 09:30" : "היום, בבדיקה הבאה של n8n";
     case "promos":
       return "אחרי העדכון הבא של סניף";
-    // בודק ההתאמות ושומר התקינות: כל בוקר בבדיקה של 06:30, לפני דוח הבוקר
     case "early":
       if (ranToday) return "מחר 06:30";
       return n.mins < 6 * 60 + 30 ? "היום 06:30" : "היום, בבדיקה הבאה של n8n";
-    case "sunday": {
-      if (n.wd === 0 && !ranToday) return morning ? "היום 09:30" : "היום, בבדיקה הבאה של n8n";
-      const add = n.wd === 0 ? 7 : 7 - n.wd;
-      const t = new Date(Date.UTC(n.y, n.m - 1, n.d + add));
-      return `ביום ראשון ${shortDay(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())} בבוקר`;
-    }
     case "monthly": {
-      if (n.d === 1 && !ranToday) return "היום 09:30";
+      if (n.d === 1 && !ranToday) return "היום 06:30";
       const m = n.m === 12 ? 1 : n.m + 1;
       return `ב-1.${m} בבוקר`;
     }
-    // שומר הפרטיות: ביום ראשון בבדיקה של 06:30. אם הריפו לא נבדק, n8n מנסה שוב בבדיקה הבאה (כל שעתיים)
-    case "weekly": {
-      if (s && (s.state === "failed" || /לא נבדק/.test(s.message || "")) && n.wd !== 6) return "בבדיקה הבאה של n8n";
-      if (n.wd === 0 && !ranToday) return n.mins < 6 * 60 + 30 ? "היום 06:30" : "היום, בבדיקה הבאה של n8n";
-      const add = n.wd === 0 ? 7 : 7 - n.wd;
-      const t = new Date(Date.UTC(n.y, n.m - 1, n.d + add));
-      return `ביום ראשון ${shortDay(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())} ב-06:30`;
-    }
     case "push":
       return "אחרי דחיפה לאתר";
-    // גרשון: משימה קבועה של Claude במחשב, בימים ראשון עד חמישי ב-08:00
-    case "ux": {
-      const workday = n.wd <= 4;
-      if (workday && !ranToday) return n.mins < 8 * 60 ? "היום 08:00" : "היום, כש-Claude פתוח במחשב";
-      if (n.wd <= 3 || n.wd === 6) return "מחר 08:00";
-      const t = new Date(Date.UTC(n.y, n.m - 1, n.d + (7 - n.wd)));
-      return `ביום ראשון ${shortDay(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())} ב-08:00`;
-    }
     default:
       return "לפני דחיפת קוד";
   }
@@ -104,51 +78,71 @@ function nextRun(agent, s, now) {
 // state: done | working | failed | idle | never. ring: 0..1
 export function agentViews(d, cat) {
   const now = d.now || new Date().toISOString();
-  const nowMs = new Date(now).getTime();
-  const label = (id) => (cat ? cat.chainLabel(id) : id);
   return AGENTS.map((agent) => {
-    const s = d.status?.[agent.id] || null;
-    const v = { agent, s, state: "never", tag: "עוד לא רץ", ring: 0, message: "", next: nextRun(agent, s, now) };
-    if (!s) return v;
+    if (!agent.stages) return statusView(agent, agent.id, d, cat, now);
+    const parts = agent.stages.map((st) => ({ ...statusView(agent, st.id, d, cat, now), stage: st }));
+    return { ...mergeStages(parts), agent, parts, next: parts[0].next };
+  });
+}
 
-    v.state = s.state;
-    v.message = s.message || "";
-    if (s.state === "working") {
-      if (nowMs - new Date(s.updated_at).getTime() > STALE_MS) {
-        v.state = "failed";
-        v.tag = "✕ נכשל: לא דיווח סיום";
-        v.message = `סומן "עובד" מ-${whenIL(s.updated_at)} ולא דיווח סיום. כנראה נעצר באמצע (n8n נעצר באמצע).`;
-        v.ring = 1;
-      } else {
-        v.tag = `● עובד${s.task ? `: ${s.task}` : ""}`;
-        v.ring = Math.max(0.08, Number(s.progress) || 0);
-      }
-    } else if (s.state === "done") {
-      v.tag = `✓ סיים ${whenIL(s.updated_at)}`;
-      v.ring = 1;
-    } else if (s.state === "failed") {
-      v.tag = "✕ נכשל";
+// סוכן עם שלבים: שלב שנכשל קובע, אחריו שלב שעובד עכשיו, ואחרת השלב שרץ אחרון
+function mergeStages(parts) {
+  const pick = (state) => parts.filter((p) => p.state === state);
+  const note = (list) => list.filter((p) => p.message).map((p) => `${p.stage.name}: ${p.message}`).join(" · ");
+  const failed = pick("failed");
+  if (failed.length) return { state: "failed", tag: `✕ נכשל: ${failed.map((p) => p.stage.name).join(", ")}`, ring: 1, message: note(failed) };
+  const working = pick("working")[0];
+  if (working) return { state: "working", tag: working.tag, ring: working.ring, message: working.message };
+  const ran = parts.filter((p) => p.s).sort((a, b) => new Date(b.s.updated_at) - new Date(a.s.updated_at));
+  if (!ran.length) return { state: "never", tag: parts[0].tag, ring: 0, message: "" };
+  return { state: ran[0].state, tag: ran[0].tag, ring: ran[0].ring, message: note(parts) };
+}
+
+// המצב של סוכן אחד, או של שלב אחד, לפי השורה שלו ב-agent_status
+function statusView(agent, id, d, cat, now) {
+  const nowMs = new Date(now).getTime();
+  const label = (c) => (cat ? cat.chainLabel(c) : c);
+  const s = d.status?.[id] || null;
+  const v = { agent, s, state: "never", tag: "עוד לא רץ", ring: 0, message: "", next: nextRun(agent, s, now) };
+  if (!s) return v;
+
+  v.state = s.state;
+  v.message = s.message || "";
+  if (s.state === "working") {
+    if (nowMs - new Date(s.updated_at).getTime() > STALE_MS) {
+      v.state = "failed";
+      v.tag = "✕ נכשל: לא דיווח סיום";
+      v.message = `סומן "עובד" מ-${whenIL(s.updated_at)} ולא דיווח סיום. כנראה נעצר באמצע (n8n נעצר באמצע).`;
       v.ring = 1;
     } else {
-      v.tag = "ממתין";
+      v.tag = `● עובד${s.task ? `: ${s.task}` : ""}`;
+      v.ring = Math.max(0.08, Number(s.progress) || 0);
     }
+  } else if (s.state === "done") {
+    v.tag = `✓ סיים ${whenIL(s.updated_at)}`;
+    v.ring = 1;
+  } else if (s.state === "failed") {
+    v.tag = "✕ נכשל";
+    v.ring = 1;
+  } else {
+    v.tag = "ממתין";
+  }
 
-    // מבצעים: נכשל אם היום יש סניף שהריצה שלו נכשלה, גם אם סניף אחר הצליח אחריו. הטבעת: כמה סניפים רצו היום
-    if (agent.id === "promos") {
-      const today = d.promos_today || [];
-      const total = cat ? cat.chains.length : 9;
-      const failed = today.filter((r) => !r.ok);
-      if (v.state === "working") v.ring = Math.max(0.08, Math.min(1, today.length / total));
-      else if (failed.length) {
-        v.state = "failed";
-        v.tag = `✕ נכשל ב${failed.map((r) => label(r.chain_id)).join(", ")}`;
-        v.message = failed.map((r) => `${label(r.chain_id)}: ${r.error || "נכשל"} (${whenIL(r.at)})`).join(" · ");
-        v.ring = Math.min(1, today.length / total) || 1;
-      }
-      v.sub = `${num(today.length)} מתוך ${num(total)} סניפים היום`;
+  // מבצעים: נכשל אם היום יש סניף שהריצה שלו נכשלה, גם אם סניף אחר הצליח אחריו. הטבעת: כמה סניפים רצו היום
+  if (id === "promos") {
+    const today = d.promos_today || [];
+    const total = cat ? cat.chains.length : 9;
+    const failed = today.filter((r) => !r.ok);
+    if (v.state === "working") v.ring = Math.max(0.08, Math.min(1, today.length / total));
+    else if (failed.length) {
+      v.state = "failed";
+      v.tag = `✕ נכשל ב${failed.map((r) => label(r.chain_id)).join(", ")}`;
+      v.message = failed.map((r) => `${label(r.chain_id)}: ${r.error || "נכשל"} (${whenIL(r.at)})`).join(" · ");
+      v.ring = Math.min(1, today.length / total) || 1;
     }
-    return v;
-  });
+    v.sub = `${num(today.length)} מתוך ${num(total)} סניפים היום`;
+  }
+  return v;
 }
 
 // ---------- הטבעת ----------
@@ -265,7 +259,7 @@ function runLine(id, r, cat) {
   );
 }
 
-function findingsList(id, d) {
+function findingsList(id, d, sub = false) {
   const list = d.findings?.[id];
   if (!list) return null;
   let items;
@@ -288,12 +282,13 @@ function findingsList(id, d) {
       ),
     );
   }
-  const open = id === "match_check" ? Number(d.findings?.match_check_open ?? list.length) : list.length;
+  // match_check ו-ux מחזירים רק חלק מהרשימה, ולכן גם את המספר המלא (match_check_open, ux_open)
+  const open = Number(d.findings?.[`${id}_open`] ?? list.length);
   const title = id === "expansion" ? "המלצות שממתינות להחלטה" : open > list.length ? `ממצאים פתוחים (${num(list.length)} מתוך ${num(open)})` : "ממצאים פתוחים";
   return h(
     "section",
     { class: "adm-drawer__section", "aria-labelledby": `drawer-findings-${id}` },
-    h("h3", { class: "adm-drawer__h", id: `drawer-findings-${id}` }, title),
+    h(sub ? "h4" : "h3", { class: "adm-drawer__h", id: `drawer-findings-${id}` }, title),
     items.length ? h("ul", { class: "adm-findings" }, items) : h("p", { class: "adm-muted" }, id === "expansion" ? "אין המלצות פתוחות." : "אין ממצאים פתוחים."),
   );
 }
@@ -376,9 +371,38 @@ function privacyItem(f) {
   return li;
 }
 
+function message(v) {
+  if (!v.message) return [];
+  return [v.state === "failed" ? h("p", { class: "adm-error adm-drawer__error", role: "alert" }, v.message) : h("p", { class: "adm-drawer__msg" }, v.message)];
+}
+
+// sub: בתוך שלב של סוכן מאוחד, הכותרת ברמה אחת פנימה
+function runsList(id, d, cat, sub = false) {
+  const runs = d.runs?.[id] || [];
+  return h(
+    "section",
+    { class: "adm-drawer__section", "aria-labelledby": `drawer-runs-${id}` },
+    h(sub ? "h4" : "h3", { class: "adm-drawer__h", id: `drawer-runs-${id}` }, id === "community" ? "5 הימים האחרונים" : "5 הריצות האחרונות"),
+    runs.length ? h("ul", { class: "adm-runs" }, runs.map((r) => runLine(id, r, cat))) : h("p", { class: "adm-muted" }, "עוד אין ריצות."),
+  );
+}
+
+// שלב אחד של סוכן מאוחד: המצב, הריצות והממצאים שלו
+function stageBlock(p, d, cat) {
+  const { id, name } = p.stage;
+  return h(
+    "section",
+    { class: "adm-drawer__stage", "aria-labelledby": `drawer-stage-${id}` },
+    h("h3", { class: "adm-drawer__stage-title", id: `drawer-stage-${id}` }, name),
+    h("p", { class: "adm-drawer__status" }, h("span", { class: `adm-tag adm-tag--${TAG_CLS[p.state]}` }, p.tag)),
+    ...message(p),
+    runsList(id, d, cat, true),
+    findingsList(id, d, true),
+  );
+}
+
 function drawer(v, d, cat) {
   const a = v.agent;
-  const runs = d.runs?.[a.id] || [];
   return h(
     "aside",
     { id: "agent-drawer", class: "adm-drawer", role: "dialog", "aria-modal": "false", "aria-labelledby": "drawer-title" },
@@ -389,15 +413,7 @@ function drawer(v, d, cat) {
       h("div", {}, h("h2", { class: "adm-drawer__title", id: "drawer-title", tabindex: "-1" }, a.name), h("p", { class: "adm-drawer__desc" }, a.desc)),
     ),
     h("p", { class: "adm-drawer__status" }, h("span", { class: `adm-tag adm-tag--${TAG_CLS[v.state]}` }, v.tag), h("span", { class: "adm-muted" }, `הבא: ${v.next}`)),
-    v.message && v.state === "failed" ? h("p", { class: "adm-error adm-drawer__error", role: "alert" }, v.message) : null,
-    v.message && v.state !== "failed" ? h("p", { class: "adm-drawer__msg" }, v.message) : null,
-    h(
-      "section",
-      { class: "adm-drawer__section", "aria-labelledby": "drawer-runs" },
-      h("h3", { class: "adm-drawer__h", id: "drawer-runs" }, a.id === "community" ? "5 הימים האחרונים" : "5 הריצות האחרונות"),
-      runs.length ? h("ul", { class: "adm-runs" }, runs.map((r) => runLine(a.id, r, cat))) : h("p", { class: "adm-muted" }, "עוד אין ריצות."),
-    ),
-    findingsList(a.id, d),
+    ...(v.parts ? v.parts.map((p) => stageBlock(p, d, cat)) : [...message(v), runsList(a.id, d, cat), findingsList(a.id, d)]),
     a.id === "promos"
       ? h("section", { class: "adm-drawer__section", "aria-labelledby": "drawer-promo" }, h("h3", { class: "adm-drawer__h", id: "drawer-promo" }, "בדיקה ידנית"), promoCheck())
       : null,
@@ -421,7 +437,8 @@ export async function render(target, { setSub, sub = "" }) {
   const wrap = h("div", { class: "adm-room" });
   const stage = h("ul", { class: "adm-agents", "aria-label": "הסוכנים" });
   wrap.append(stage);
-  let openId = views.some((v) => v.agent.id === sub) ? sub : "";
+  const wanted = PARENT[sub] || sub;
+  let openId = views.some((v) => v.agent.id === wanted) ? wanted : "";
   let opener = null;
 
   const paint = () => {

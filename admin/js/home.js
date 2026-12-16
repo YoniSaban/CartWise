@@ -4,7 +4,7 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { decisionButtons, setPendingBadge, reloadScreen } from "./actions.js?v=4";
 import { h, icon, whenIL, money, moneyRound, num, timeNow, dayIL } from "./ui.js?v=1";
-import { agentViews } from "./control-room.js?v=16";
+import { agentViews } from "./control-room.js?v=17";
 
 const ADVICE = { approve: "לאשר", reject: "לדחות", check: "לבדוק", merge: "לאחד", same: "אותו מוצר", unsure: "לא בטוח", different: "מוצר אחר" };
 const KIND = {
@@ -35,6 +35,9 @@ function buildAlerts(cat, d, agents) {
   }
   if (d.quality_high > 0) {
     list.push({ type: "error", label: "ממצא חמור של סבתא:", text: `${d.quality_high} פתוחים`, href: "#agents", link: "לחדר הבקרה" });
+  }
+  if (d.ux_high > 0) {
+    list.push({ type: "error", label: "ממצא חמור של גרשון:", text: `${d.ux_high} פתוחים`, href: "#agents/ux", link: "לחדר הבקרה" });
   }
   if (d.review_high > 0) {
     list.push({ type: "error", label: "סוקר הקוד:", text: `${d.review_high} ממצאים חמורים פתוחים`, href: "#agents", link: "לחדר הבקרה" });
@@ -202,13 +205,13 @@ function agentLines(d) {
   });
 
   const pm = a.product_match;
-  lines.push({ name: "התאמת מוצרים", ...(!pm ? notYet : pm.summary?.failed ? { state: "fail", text: "נכשל היום" } : { state: "ok", text: pm.gemini_ok === false ? "רץ היום, בלי Gemini" : "רץ היום" }) });
+  lines.push({ name: "Mr. OCD", ...(!pm ? notYet : pm.summary?.failed ? { state: "fail", text: "נכשל היום" } : { state: "ok", text: pm.gemini_ok === false ? "רץ היום, בלי Gemini" : "רץ היום" }) });
 
   const ct = a.catalog;
-  lines.push({ name: "הרחבת קטלוג", ...(!ct ? notYet : ct.ok === false ? { state: "fail", text: "נכשל היום" } : { state: "ok", text: `הציע ${ct.summary?.suggested ?? 0} מוצרים` }) });
+  lines.push({ name: "קטלוג ותמונות", ...(!ct ? notYet : ct.ok === false ? { state: "fail", text: "נכשל היום" } : { state: "ok", text: `הציע ${ct.summary?.suggested ?? 0} מוצרים` }) });
 
   const q = a.quality;
-  lines.push({ name: "בודקת איכות (סבתא)", ...(!q ? { state: "none", text: "עוד לא רצה" } : { state: d.quality_high ? "fail" : "ok", text: `בדיקה אחרונה ${whenIL(q.run_at)} · ${q.findings} ממצאים` }) });
+  lines.push({ name: "סבתא, נגישות", ...(!q ? { state: "none", text: "עוד לא רצה" } : { state: d.quality_high ? "fail" : "ok", text: `בדיקה אחרונה ${whenIL(q.run_at)} · ${q.findings} ממצאים` }) });
 
   const rc = a.recall;
   lines.push({ name: "ריקולים", ...(!rc ? notYet : rc.google_ok === false ? { state: "fail", text: "החיפוש נכשל היום" } : { state: "ok", text: `רץ היום${d.pending.recalls ? ` · ${d.pending.recalls} ממתינים` : ""}` }) });
@@ -228,7 +231,7 @@ function buildReport(d) {
   return h(
     "section",
     { class: "adm-panel adm-block", "aria-labelledby": "sec-report" },
-    h("div", { class: "adm-block__head" }, h("h2", { id: "sec-report", class: "adm-section__title" }, "דוח הבוקר, 09:30"), h("a", { class: "cw-link", href: "#agents" }, "לחדר הבקרה")),
+    h("div", { class: "adm-block__head" }, h("h2", { id: "sec-report", class: "adm-section__title" }, "דוח הבוקר, 06:30"), h("a", { class: "cw-link", href: "#agents" }, "לחדר הבקרה")),
     h(
       "ul",
       { class: "adm-report" },

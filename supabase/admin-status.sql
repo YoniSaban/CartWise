@@ -301,6 +301,7 @@ begin
           limit 60) q
       ), '[]'::jsonb),
       'match_check_open', (select count(*) from public.match_check_findings f where f.status = 'open'),
+      'ux_open', (select count(*) from public.ux_findings f where f.status = 'open'),
       -- שומר התקינות: מה שלא תקין בריצה האחרונה
       'health', coalesce((
         select jsonb_agg(jsonb_build_object('severity', case c ->> 'status' when 'fail' then 'high' else 'medium' end,

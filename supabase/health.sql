@@ -137,15 +137,17 @@ begin
     elsif r.state = 'working' and r.updated_at < now() - interval '2 hours' then
       v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', r.agent, 'status', 'fail',
         'text', 'תקוע ב"עובד" מאז ' || to_char(r.updated_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'));
-    elsif r.agent in ('community', 'product_match', 'catalog', 'recalls', 'match_check', 'promos')
+    elsif r.agent in ('community', 'product_match', 'catalog', 'recalls', 'match_check', 'promos', 'privacy')
       and (r.updated_at at time zone 'Asia/Jerusalem')::date < v_today then
       v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', r.agent, 'status', 'fail',
         'text', 'לא רץ היום. ריצה אחרונה: ' || to_char(r.updated_at at time zone 'Asia/Jerusalem', 'DD.MM HH24:MI'));
     end if;
   end loop;
-  -- סוכן ההתאמה מסמן "סיים" גם כשהשאילתה נכשלה: הכשל נשמר ב-summary.failed
+  -- סוכן ההתאמה: הכשל נשמר ב-summary.failed. רק הריצה האחרונה, ורק אם הסטטוס עוד לא דיווח על הכשל למעלה
   for r in select m.run_day, m.summary ->> 'failed' as failed from public.product_match_runs m
-           where m.run_day >= v_today - 1 and coalesce(m.summary ->> 'failed', '') not in ('', 'false') loop
+           where m.run_day >= v_today - 1 and m.run_day = (select max(l.run_day) from public.product_match_runs l)
+             and coalesce(m.summary ->> 'failed', '') not in ('', 'false')
+             and not exists (select 1 from public.agent_status s where s.agent = 'product_match' and s.state = 'failed') loop
     v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', 'product_match', 'status', 'fail',
       'text', 'הריצה של ' || to_char(r.run_day, 'DD.MM') || ' נכשלה: ' || left(r.failed, 150));
   end loop;
