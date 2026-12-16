@@ -251,7 +251,7 @@ export function unitPrice(price, size) {
   return Math.round((toAgorot(price) * 100) / size.amount);
 }
 
-// 5490 -> "₪ 54.90"
+// 5490 -> "₪ 54.90", 134112 -> "₪ 1,341.12"
 export function formatPrice(agorot) {
-  return `₪\u00a0${(agorot / 100).toFixed(2)}`;
+  return `₪\u00a0${(agorot / 100).toLocaleString("he-IL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
