@@ -897,6 +897,13 @@ function handlePopState(event) {
   }
 }
 
+// התווית של הזול בין הסלים החלקיים אומרת מול מי משווים: רק רשתות שחסר בהן אותו מספר מוצרים (הכי מעט).
+// "הזול מבין החלקיים" הטעה, כי רשתות שחסר בהן יותר יכולות להיות זולות יותר
+function partialBestText(result) {
+  const n = result.missing.length;
+  return n === 1 ? "הזול כשחסר מוצר אחד" : `הזול כשחסרים ${n} מוצרים`;
+}
+
 // counted: מספר המוצרים שנכנסו לחישוב, בלי אלה שלא נמצאו באף רשת
 function statusText(result, counted) {
   const n = result.missing.length;
@@ -981,7 +988,7 @@ function renderResults({ results, notFound }, counted) {
     if (r.cheapest) head.append(el("span", { class: "tag tag-cheapest" }, "✓ הזול ביותר"));
     if (r.substituted.length) head.append(el("span", { class: "tag tag-sub" }, "⇄ חלופה"));
     if (promoTag && r.promoSaving > 0) head.append(el("span", { class: "tag tag-promo" }, "מבצע!"));
-    if (r.cheapestPartial) head.append(el("span", { class: "tag tag-cheapest-partial" }, "✓ הזול מבין החלקיים"));
+    if (r.cheapestPartial) head.append(el("span", { class: "tag tag-cheapest-partial" }, `✓ ${partialBestText(r)}`));
     if (!r.complete) head.append(el("span", { class: "tag tag-partial" }, "חלקי"));
     li.append(
       head,
@@ -1229,7 +1236,7 @@ function showResults(nav = "push") {
     : notFound.length === 1 ? ". מוצר אחד לא נמצא באף רשת" : `. ${notFound.length} מוצרים לא נמצאו באף רשת`;
   const bestPartial = results.find((r) => r.cheapestPartial);
   const partialText = !bestPartial ? ""
-    : `. הזול מבין החלקיים: ${bestPartial.chain.name}, ${formatPrice(bestPartial.total)}, ${statusText(bestPartial, 0).replace("חלקי, ", "")}`;
+    : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}, ${formatPrice(bestPartial.total)}`;
   if (best) announce(`הזול ביותר: ${best.chain.name}${best.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(best.total)}${partialText}${lost}`);
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
