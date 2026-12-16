@@ -6,6 +6,7 @@ import { findSubstitutes } from "./substitutes.js?v=20";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=6";
+import * as tips from "./tips.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1235,6 +1236,7 @@ function showResults(nav = "push") {
   const lost = !notFound.length ? ""
     : notFound.length === 1 ? ". מוצר אחד לא נמצא באף רשת" : `. ${notFound.length} מוצרים לא נמצאו באף רשת`;
   const bestPartial = results.find((r) => r.cheapestPartial);
+  tips.setReady("screen-results", Boolean(split || best || bestPartial));
   const partialText = !bestPartial ? ""
     : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}, ${formatPrice(bestPartial.total)}`;
   if (best) announce(`הזול ביותר: ${best.chain.name}${best.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(best.total)}${partialText}${lost}`);
@@ -1257,6 +1259,7 @@ function renderSubs(pairs) {
   // "אשר הכל" ו"דחה הכל": רק כשיש לפחות חלופה אחת
   const offered = pairs.filter(({ chain, barcode }) => suggestions.get(`${chain.chain_id}:${barcode}`)?.item);
   $("subs-bulk").hidden = !offered.length;
+  tips.setReady("screen-subs", offered.length > 0);
   const all = (v) => offered.length > 0 && offered.every(({ chain, barcode }) => basket.decision(chain.chain_id, barcode, subCode(chain.chain_id, barcode)) === v);
   $("btn-approve-all").setAttribute("aria-pressed", String(all("approved")));
   $("btn-reject-all").setAttribute("aria-pressed", String(all("rejected")));
@@ -1489,6 +1492,7 @@ async function compare() {
   $("split").hidden = true;
   // עוד לא ידוע אם הבא הוא מסך החלופות או התוצאות: כותרת ניטרלית (גרשון)
   $("results-title").textContent = "משווים מחירים";
+  tips.setReady("screen-results", false);
   $("results-status").textContent = "מחשבים את עלות הסל...";
   // בזמן הטעינה עוד לא ידוע אם יש מבצעים: בלי הערה, כדי שלא תסתור את התוצאה
   $("price-note").textContent = "";
@@ -1541,6 +1545,7 @@ async function compare() {
   showScreen("screen-subs", "replace");
   $("subs").replaceChildren();
   $("subs-bulk").hidden = true;
+  tips.setReady("screen-subs", false);
   // אפשר להמשיך לתוצאות גם בזמן החיפוש: בסל גדול החיפוש יכול לקחת עד דקה
   $("btn-to-results").disabled = false;
   // כותרת ניטרלית עד שהחיפוש מסתיים, כדי שלא תסתור את התוצאה
@@ -3041,6 +3046,7 @@ async function setupAuth() {
 async function init() {
   // ההתחברות לא מעכבת את טעינת האתר. אם היא נכשלת, האתר עובד כרגיל בלי חשבון
   // רשימת הקניות לא תלויה במוצרים ובמחירים: עובדת גם בלי אינטרנט
+  tips.setup(["screen-build", "screen-list"]);
   setupList();
   setupScrollUi();
   const authReady = setupAuth().catch(() => ({}));
