@@ -25,7 +25,7 @@ nodes = [
       'method': 'POST', 'url': 'https://api.openai.com/v1/images/edits', 'authentication': 'genericCredentialType', 'genericAuthType': 'httpHeaderAuth',
       'sendBody': True, 'contentType': 'multipart-form-data', 'bodyParameters': {'parameters': [
         {'name': 'model', 'value': 'gpt-image-2'}, {'name': 'prompt', 'value': '={{ $json.prompt }}'}, {'name': 'size', 'value': '1024x1024'},
-        {'name': 'quality', 'value': 'medium'}, {'name': 'output_format', 'value': 'jpeg'},
+        {'name': 'quality', 'value': 'low'}, {'name': 'output_format', 'value': 'jpeg'},
         {'parameterType': 'formBinaryData', 'name': 'image[]', 'inputDataFieldName': 'data'}]},
       'options': {'timeout': 280000, 'batching': {'batch': {'batchSize': 2, 'batchInterval': 30000}}}}, CRED['openai'], 'continueRegularOutput'),
   node(6, 'המרה', 'n8n-nodes-base.code', 2, 880, {'jsCode': code('convert.js')}),
