@@ -2,6 +2,7 @@
 // וההודעה הכהה בתחתית המסך עם "בטל" ל-10 שניות. כל פעולה עוברת דרך admin_decide / admin_merge / admin_undo.
 import { rpc } from "./api.js?v=2";
 import { h } from "./ui.js?v=1";
+import { isViewer } from "./role.js?v=1";
 
 // סוג הפריט בדשבורד ← הטבלה ב-Supabase
 export const TABLE = {
@@ -178,6 +179,7 @@ function successText(kind, status, res) {
 // מחזיר אלמנט עם "✓ אשר", "דחה" (שפותח רשימת סיבות), ובבקשות גם "אחד" (כשיש targets).
 // onDone(result): אחרי הצלחה (למשל להעלים את הכרטיס). large: כפתורים גדולים (טלפון, כרטיס אישור).
 export function decisionButtons({ kind, id, label = "", onDone, targets = null, defaultTarget = null, size = "sm" }) {
+  if (isViewer()) return h("div", { hidden: true });
   const wrap = h("div", { class: "adm-decide" });
   const btnCls = size === "lg" ? "" : " cw-btn--sm";
   const approve = h("button", { type: "button", class: `cw-btn cw-btn--confirm${btnCls}` }, "✓ אשר");

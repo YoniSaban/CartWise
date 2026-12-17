@@ -1,9 +1,10 @@
 // אישור הצעות קטלוג במנות (מיילסטון 35): הכל מסומן מראש, מבטלים את מה שלא מתאים, ולחיצה אחת מאשרת את המסומנים
 // ודוחה את השאר (מבין המוצגים). סינון לפי קטגוריה, ושינוי קטגוריה לכל המוצגים. הנתונים מ-admin_queue('suggestions').
 import { rpc } from "./api.js?v=2";
-import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=4";
-import { toast, errorText, reloadScreen } from "./actions.js?v=4";
+import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=5";
+import { toast, errorText, reloadScreen } from "./actions.js?v=5";
 import { h, money, num } from "./ui.js?v=1";
+import { isViewer } from "./role.js?v=1";
 
 const ALL = "__all__";
 const NONE = "__none__";
@@ -12,7 +13,7 @@ export function buildBulkSuggestions(items) {
   let filter = ALL;
   const rows = items.map((s) => {
     const title = `${s.name}${s.size ? ` ${s.size}` : ""}`;
-    const box = h("input", { type: "checkbox", class: "adm-bulk__check", "aria-label": `לאשר: ${title}`, checked: true });
+    const box = h("input", { type: "checkbox", class: "adm-bulk__check", "aria-label": `לאשר: ${title}`, checked: true, disabled: isViewer() });
     const row = { item: s, box, li: null, picker: null };
     const price = s.price_min == null ? null : Number(s.price_min) === Number(s.price_max) ? money(s.price_min) : `${money(s.price_min)} עד ${money(s.price_max)}`;
     const picker = categoryPicker({ id: s.id, current: s.category, onChange: (c) => { s.category = c || null; fillFilter(); } });
@@ -110,7 +111,7 @@ export function buildBulkSuggestions(items) {
   const root = h(
     "div",
     {},
-    h("div", { class: "adm-bulk__bar" }, filterSel, bulkSel, allBtn, noneBtn, submit),
+    h("div", { class: "adm-bulk__bar" }, filterSel, ...(isViewer() ? [] : [bulkSel, allBtn, noneBtn, submit])),
     status,
     ul,
   );

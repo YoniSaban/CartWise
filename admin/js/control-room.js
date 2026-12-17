@@ -4,7 +4,8 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=9";
+import { promoCheck } from "./promo-check.js?v=10";
+import { isViewer } from "./role.js?v=1";
 
 const TZ = "Asia/Jerusalem";
 // סוכן שמסומן "עובד" יותר מזה כנראה נעצר באמצע (צומת ב-n8n שנשבר, או שהשרת של n8n הופעל מחדש)
@@ -289,7 +290,7 @@ function findingsList(id, d, sub = false) {
     "section",
     { class: "adm-drawer__section", "aria-labelledby": `drawer-findings-${id}` },
     h(sub ? "h4" : "h3", { class: "adm-drawer__h", id: `drawer-findings-${id}` }, title),
-    items.length ? h("ul", { class: "adm-findings" }, items) : h("p", { class: "adm-muted" }, id === "expansion" ? "אין המלצות פתוחות." : "אין ממצאים פתוחים."),
+    items.length ? h("ul", { class: "adm-findings" }, items) : h("p", { class: "adm-muted" }, id === "privacy" && isViewer() ? "ממצאי הפרטיות מוצגים רק למנהל." : id === "expansion" ? "אין המלצות פתוחות." : "אין ממצאים פתוחים."),
   );
 }
 
@@ -328,7 +329,7 @@ function markItem(f, fn, marks, label) {
       return b;
     }),
   );
-  li.append(row, msg);
+  if (!isViewer()) li.append(row, msg);
   return li;
 }
 
@@ -367,7 +368,7 @@ function privacyItem(f) {
       return b;
     }),
   );
-  li.append(row, msg);
+  if (!isViewer()) li.append(row, msg);
   return li;
 }
 

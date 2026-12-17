@@ -3,7 +3,8 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { h, whenIL, money, num, timeNow } from "./ui.js?v=1";
-import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=4";
+import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=5";
+import { isViewer } from "./role.js?v=1";
 
 const TABLE_KIND = {
   price_reports: "report",
@@ -57,7 +58,7 @@ function settingsTable(items) {
       const hintId = `set-hint-${s.key}`;
       const input = h("input", {
         type: "number", inputmode: "numeric", class: "adm-input", id: `set-${s.key}`,
-        min: s.min, max: s.max, step: 1, value: Number(s.value), "aria-describedby": `${hintId} ${errId}`,
+        min: s.min, max: s.max, step: 1, value: Number(s.value), "aria-describedby": `${hintId} ${errId}`, disabled: isViewer(),
       });
       const err = h("span", { id: errId, class: "adm-field-error", "aria-live": "polite" });
       const hint = h("span", { id: hintId, class: "adm-muted adm-field-hint" }, rangeText(s));
@@ -69,7 +70,7 @@ function settingsTable(items) {
         h("td", { "data-label": "סף", class: "adm-set__label" }, h("label", { for: `set-${s.key}` }, s.label)),
         h("td", { "data-label": "ערך" }, h("div", { class: "adm-set__field" }, input, hint, err)),
         h("td", { "data-label": "ברירת מחדל" }, unitText(s, Number(s.default))),
-        h("td", { "data-label": "איפוס" }, reset),
+        h("td", { "data-label": "איפוס" }, isViewer() ? null : reset),
       );
       const row = { s, input, err, reset, tr };
       rows.push(row);
@@ -137,7 +138,7 @@ function settingsTable(items) {
         tbody,
       ),
     ),
-    h("div", { class: "adm-set__actions" }, save),
+    isViewer() ? null : h("div", { class: "adm-set__actions" }, save),
   );
 }
 
@@ -197,7 +198,7 @@ function logTable(cat, rows) {
         {},
         rows.map((r, i) => {
           let undoCell = "";
-          if (r.can_undo) {
+          if (r.can_undo && !isViewer()) {
             const b = h("button", { type: "button", class: "cw-btn cw-btn--secondary cw-btn--sm", "aria-label": `בטל: ${actionText(r)} של ${itemText(cat, r)}` }, "בטל");
             b.addEventListener("click", () => undoAction(r.id, b));
             undoCell = b;
@@ -236,7 +237,7 @@ export async function render(target, { setSub }) {
       "section",
       { class: "adm-section", "aria-labelledby": "sec-log" },
       h("h2", { id: "sec-log", class: "adm-section__title" }, "יומן פעולות"),
-      h("p", { class: "adm-muted adm-section__sub" }, "50 הפעולות האחרונות. אפשר לבטל אישור, דחייה או איחוד עד 7 ימים, כל עוד הפריט לא השתנה מאז."),
+      h("p", { class: "adm-muted adm-section__sub" }, `50 הפעולות האחרונות.${isViewer() ? "" : " אפשר לבטל אישור, דחייה או איחוד עד 7 ימים, כל עוד הפריט לא השתנה מאז."}`),
       logTable(cat, rows),
     ),
   );

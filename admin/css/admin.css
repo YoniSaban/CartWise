@@ -551,3 +551,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-bcard__head .adm-acard__img { inline-size: 48px; block-size: 48px; flex: none; }
 .adm-table--barcodes td[data-label="ברקוד ברשת"], .adm-table--barcodes td[data-label="מתי"] { white-space: nowrap; }
 .adm-table--barcodes tr.adm-bcard__main td { font-weight: var(--font-weight-medium); background: var(--color-surface-page); }
+
+/* פס "מצב צפייה" לצופה (dashboard-viewer.sql) */
+.adm-viewer { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); background: var(--color-surface-card);
+  border: var(--border-width-hairline) solid var(--color-border-default); border-radius: var(--radius-md); font-weight: var(--font-weight-medium); }

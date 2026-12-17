@@ -77,6 +77,15 @@
 
 סגורה לגמרי לדפדפן. ממלאים אותה פעם אחת ב-SQL Editor.
 
+#### `dashboard_viewers` (צופים, `dashboard-viewer.sql`)
+| מס' | שדה | סוג | תיאור |
+|---:|---|---|---|
+| 1 | `email` | text, מפתח | המייל של חשבון Google של הצופה |
+| 2 | `expires_at` | timestamptz, חובה | אחרי המועד הזה הגישה נסגרת לבד |
+| 3 | `created_at` | timestamptz | |
+
+סגורה לגמרי לדפדפן, ונפרדת מ-`admins` כדי שצופה לא יהפוך למנהל בטעות. ממלאים ב-SQL Editor.
+
 #### `admin_log` (יומן פעולות)
 | מס' | שדה | סוג | תיאור |
 |---:|---|---|---|
@@ -141,6 +150,7 @@
 ## 3. התחברות והרשאות
 - **כניסה:** Google דרך Supabase Auth, אותו פרויקט ואותו ספק כמו באתר. מוסיפים את כתובת הדשבורד ב-Vercel לרשימת כתובות ההפניה של Supabase.
 - **בדיקת מנהל:** פונקציה פנימית `is_admin()` משווה את המייל שבטוקן (`auth.jwt() ->> 'email'`) ל-`admins`. כל פונקציית `admin_*` היא `security definer`, קוראת ל-`is_admin()` בשורה הראשונה, ונכשלת אם לא.
+- **צופה (קריאה בלבד, עם תפוגה):** 14 פונקציות הקריאה בודקות `can_view()` (מנהל, או צופה שרשום ב-`dashboard_viewers` ועוד בתוקף). כל הפונקציות שמשנות נתונים, והעלאת תמונות, בודקות `is_admin()` וחסומות לצופה. ממצאי הפרטיות הפתוחים מוצגים רק למנהל. בדפדפן `js/role.js` מסתיר את כפתורי הפעולה ומציג פס "מצב צפייה". `security_audit()` מתריעה אם `can_view()` מופיעה בפונקציה אחרת.
 - **הרשאות הפונקציות:** `grant execute` רק ל-`authenticated`. משתמש מחובר רגיל (תורם באתר) יכול לקרוא להן, אבל יקבל שגיאה.
 - **הטבלאות:** בלי שינוי ב-RLS של הטבלאות הקיימות. הטבלאות החדשות סגורות לגמרי לדפדפן (`revoke all`), חוץ מ-`admin_settings`: הערך של `report_valid_days` נקרא דרך ה-RLS של `price_reports` עצמה, בלי לחשוף את הטבלה.
 - **יציאה אוטומטית:** הדשבורד שומר את זמן השימוש האחרון, ואחרי 7 ימים מנקה את הטוקן ומחזיר למסך הכניסה.
@@ -248,6 +258,7 @@ admin/
 supabase/
   admin.sql             admins, admin_log, is_admin(), admin_* של ה-MVP
   admin-status.sql      agent_status, branch_runs
+  dashboard-viewer.sql  dashboard_viewers, can_view(): צופה לקריאה בלבד עם תפוגה
   admin-settings.sql    admin_settings, setting(), admin_requests
 spec/dashboard/         מסמכי האפיון
 ```

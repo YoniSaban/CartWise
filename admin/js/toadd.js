@@ -2,9 +2,10 @@
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
-import { toast, errorText, reloadScreen } from "./actions.js?v=4";
-import { categoryPicker } from "./category-picker.js?v=4";
+import { toast, errorText, reloadScreen } from "./actions.js?v=5";
+import { categoryPicker } from "./category-picker.js?v=5";
 import { h, icon, whenIL } from "./ui.js?v=1";
+import { isViewer } from "./role.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, tivTaamUrl, REF_SOURCE } from "./graphic-prompts.js?v=6";
 
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -116,8 +117,9 @@ function toAddCard(item, onChange) {
   const title = `${item.name}${item.size ? ` ${item.size}` : ""}`;
   const imgBox = h("div", { class: "adm-acard__img" }, icon("basket", "adm-icon"));
   const tagBox = h("p", { class: "adm-acard__line" }, stateTag(item));
-  const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true" });
+  const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true", disabled: isViewer() });
   const uploadBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, item.has_image ? "החלף תמונה" : "העלה תמונה");
+  uploadBtn.hidden = isViewer();
   const msg = h("p", { class: "adm-toadd__msg", role: "status", "aria-live": "polite" });
   // הפרומפט של המוצר הזה בלבד, להדבקה ב-ChatGPT
   const promptBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary", "aria-label": `העתק פרומפט: ${title}` }, "העתק פרומפט");
@@ -145,7 +147,7 @@ function toAddCard(item, onChange) {
     : null;
   const approveBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "אשר תמונה");
   const regenBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "צור מחדש");
-  const reviewBox = h("div", { class: "adm-toadd__actions adm-cmp__actions", hidden: !needsReview(item) }, approveBtn, regenBtn);
+  const reviewBox = h("div", { class: "adm-toadd__actions adm-cmp__actions", hidden: isViewer() || !needsReview(item) }, approveBtn, regenBtn);
   const decide = async (decision, note) => {
     approveBtn.disabled = regenBtn.disabled = true;
     try {
@@ -352,7 +354,7 @@ export function buildToAdd(items) {
   const rank = (i) => (needsReview(i) ? Number(i.img_score ?? 0) : 1000);
   items.sort((a, b) => rank(a) - rank(b));
   const good = items.filter((i) => needsReview(i) && Number(i.img_score) >= GOOD_SCORE);
-  const goodBtn = good.length ? h("button", { type: "button", class: "cw-btn cw-btn--confirm" }, `אשר את כל התמונות עם ציון ${GOOD_SCORE} ומעלה (${good.length})`) : null;
+  const goodBtn = good.length && !isViewer() ? h("button", { type: "button", class: "cw-btn cw-btn--confirm" }, `אשר את כל התמונות עם ציון ${GOOD_SCORE} ומעלה (${good.length})`) : null;
   goodBtn?.addEventListener("click", async () => {
     if (!window.confirm(`לאשר ${good.length} תמונות בלי לעבור עליהן אחת אחת?`)) return;
     goodBtn.disabled = true;
@@ -373,7 +375,7 @@ export function buildToAdd(items) {
   return h(
     "div",
     {},
-    h("p", { class: "adm-muted adm-section__sub" }, "התמונות נוצרות אוטומטית. מאשרים כל תמונה אחרי שמשווים אותה לתמונת הרשת, או מבקשים \"צור מחדש\", או מעלים תמונה משלך. כשהכול \"מוכן\", כותבים ל-Claude: \"תוסיף את המוצרים המאושרים\"."),
+    isViewer() ? null : h("p", { class: "adm-muted adm-section__sub" }, "התמונות נוצרות אוטומטית. מאשרים כל תמונה אחרי שמשווים אותה לתמונת הרשת, או מבקשים \"צור מחדש\", או מעלים תמונה משלך. כשהכול \"מוכן\", כותבים ל-Claude: \"תוסיף את המוצרים המאושרים\"."),
     goodBtn,
     bar,
     ul,

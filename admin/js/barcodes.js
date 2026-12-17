@@ -2,8 +2,9 @@
 // שני מקורות: התאמות פעילות של סוכן התאמת המוצרים (admin_barcode_links, אפשר לבטל קישור),
 // וקודים קבועים בקטלוג (chain_codes ב-products.json, בעיקר פירות וירקות במשקל, לקריאה בלבד).
 import { rpc } from "./api.js?v=2";
-import { toast, errorText, isStale, reloadScreen } from "./actions.js?v=4";
+import { toast, errorText, isStale, reloadScreen } from "./actions.js?v=5";
 import { h, icon, num } from "./ui.js?v=1";
+import { isViewer } from "./role.js?v=1";
 
 // products.json של האתר החי (כמו ב-catalog.js), בשביל chain_codes
 export async function loadProducts() {
@@ -114,7 +115,7 @@ function groupCard(cat, g, onUnlink) {
       cell("השם ברשת", r.name || "—"),
       cell("איך קושר", HOW[r.how] || r.how),
       cell("מתי", shortDate(r.when)),
-      cell("פעולה", r.id ? unlinkButton(r, `${g.name}, ${chainName}`, () => {
+      cell("פעולה", r.id && !isViewer() ? unlinkButton(r, `${g.name}, ${chainName}`, () => {
         const card = tr.closest("li");
         // הפוקוס עובר לשורה הבאה (או הקודמת) של אותו מוצר, ולא נופל ל-body
         const near = tr.nextElementSibling || tr.previousElementSibling;
@@ -161,7 +162,7 @@ export function buildBarcodes(cat, links, products, { onCount } = {}) {
   const root = h("div", { class: "adm-barcodes" });
   const summary = h("p", { class: "adm-muted adm-section__sub", "aria-live": "polite" });
   const setSummary = (shown) => {
-    const base = `${num(groups.length)} מוצרים עם ברקוד נוסף · ${num(total)} קישורים (${num(agentRows)} של סוכן ההתאמות, אפשר לבטל)`;
+    const base = `${num(groups.length)} מוצרים עם ברקוד נוסף · ${num(total)} קישורים (${num(agentRows)} של סוכן ההתאמות${isViewer() ? "" : ", אפשר לבטל"})`;
     summary.textContent = shown == null || shown === groups.length ? base : `${base} · מוצגים ${num(shown)}`;
   };
 

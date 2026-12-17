@@ -2,8 +2,9 @@
 // נשמר מיד ב-admin_suggestion_category. באתר, קטגוריה חדשה מופיעה כשמוצר ראשון איתה עולה.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
-import { toast, errorText } from "./actions.js?v=4";
+import { toast, errorText } from "./actions.js?v=5";
 import { h } from "./ui.js?v=1";
+import { isViewer } from "./role.js?v=1";
 
 const NEW = "__new__";
 const NONE = "";
@@ -41,7 +42,7 @@ export function loadCategories() {
 
 export function categoryPicker({ id, current, onChange = () => {} }) {
   let value = current || NONE;
-  const select = h("select", { class: "adm-select", "aria-label": "קטגוריה" });
+  const select = h("select", { class: "adm-select", "aria-label": "קטגוריה", disabled: isViewer() });
   const msg = h("span", { class: "adm-muted", role: "status" });
 
   function fill() {

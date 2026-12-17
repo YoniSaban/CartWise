@@ -4,7 +4,8 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { h, whenIL } from "./ui.js?v=1";
-import { toast } from "./actions.js?v=4";
+import { toast } from "./actions.js?v=5";
+import { isViewer } from "./role.js?v=1";
 
 const POLL_MS = 30000;
 const OPEN = new Set(["sent", "running"]);
@@ -48,6 +49,7 @@ function statusLine(r, cat) {
 // מחזיר אלמנט עם הכפתור והסטטוס. מתעדכן לבד, ומפסיק כשהאלמנט יוצא מהמסך.
 export function promoCheck() {
   const btn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "מבצעים: בדיקה ידנית");
+  btn.hidden = isViewer();
   const status = h("p", { class: "adm-promo__line", role: "status", "aria-live": "polite" }, h("span", { class: "adm-muted" }, "טוען…"));
   const box = h("div", { class: "adm-promo" }, btn, status);
   let timer = null;

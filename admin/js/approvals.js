@@ -5,10 +5,11 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=6";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
-import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=4";
-import { buildToAdd } from "./toadd.js?v=19";
-import { buildBulkSuggestions } from "./bulk.js?v=4";
-import { buildBarcodes, loadProducts } from "./barcodes.js?v=2";
+import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=5";
+import { buildToAdd } from "./toadd.js?v=20";
+import { buildBulkSuggestions } from "./bulk.js?v=5";
+import { buildBarcodes, loadProducts } from "./barcodes.js?v=3";
+import { isViewer } from "./role.js?v=1";
 
 const GROUPS = {
   community: { title: "קהילה", kinds: [["reports", "דיווחים"], ["requests", "בקשות מוצרים"]] },
@@ -164,7 +165,7 @@ function activeRecallCard(cat, x) {
       p ? null : "לא בקטלוג, ולכן לא מופיע באתר",
       x.others > 0 ? `למוצר יש עוד ${num(x.others)} כתבות פעילות` : null,
     ],
-    actions: h("div", {}, first, row),
+    actions: isViewer() ? null : h("div", {}, first, row),
   });
 }
 
@@ -302,7 +303,7 @@ export async function render(target, { setSub, sub = "" }) {
     else if (kind === "recalls") add((onDone) => recallCard(cat, item, onDone));
   }
 
-  const note = kind === "suggestions" ? h("p", { class: "adm-muted adm-section__sub" }, "מבטלים את הסימון ממה שלא מתאים ולוחצים אישור. מה שאושר עובר ל\"להוספה\", ושם נוצרת לו תמונה.") : null;
+  const note = kind === "suggestions" && !isViewer() ? h("p", { class: "adm-muted adm-section__sub" }, "מבטלים את הסימון ממה שלא מתאים ולוחצים אישור. מה שאושר עובר ל\"להוספה\", ושם נוצרת לו תמונה.") : null;
 
   const onBarcodes = (n) => {
     pending.barcodes = n;

@@ -1,8 +1,9 @@
 // מחבר את הדשבורד: כניסה, בדיקת מנהל ב-Supabase (admin_me), המבנה הקבוע והניווט.
 import * as auth from "./auth.js?v=1";
 import { rpc } from "./api.js?v=2";
-import { SCREENS, startRouter } from "./router.js?v=44";
-import { hideToast } from "./actions.js?v=4";
+import { SCREENS, startRouter } from "./router.js?v=45";
+import { setViewer } from "./role.js?v=1";
+import { hideToast } from "./actions.js?v=5";
 import { errorBox, loadingBox } from "./ui.js?v=1";
 
 const $ = (id) => document.getElementById(id);
@@ -133,6 +134,15 @@ function bind() {
   });
 }
 
+// צופה: כפתורי הפעולה מוסתרים, ופס קבוע אומר עד מתי הגישה פתוחה
+function showRole(me) {
+  const viewer = me?.role === "viewer";
+  setViewer(viewer);
+  const until = viewer && me.expires_at ? new Date(me.expires_at).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", year: "numeric" }) : "";
+  $("viewer-banner").textContent = viewer ? `מצב צפייה: אפשר לראות את כל המסכים, בלי לשנות.${until ? ` הגישה פתוחה עד ${until}.` : ""}` : "";
+  $("viewer-banner").hidden = !viewer;
+}
+
 // ---------- התחלה ----------
 async function start() {
   bind();
@@ -144,9 +154,9 @@ async function start() {
   const user = auth.getUser();
   if (!user) return showLogin();
 
-  // הבדיקה האמיתית נעשית ב-Supabase: רק מייל שרשום ב-admins עובר
+  // הבדיקה האמיתית נעשית ב-Supabase: רק מנהל (admins) או צופה בתוקף (dashboard_viewers) עובר
   try {
-    await rpc("admin_me");
+    showRole(await rpc("admin_me"));
   } catch (e) {
     if (e.code === "42501" || e.status === 403) {
       $("denied-email").textContent = user.email;
