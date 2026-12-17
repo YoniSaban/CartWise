@@ -2237,6 +2237,8 @@ function groupHead(list, g, i) {
 }
 
 function renderList() {
+  // הרשימה השתנתה: מה שהועתק קודם כבר לא מעודכן
+  $("list-share-status").textContent = "";
   const list = shoppingList.get();
   $("list-main").hidden = !list;
   $("list-summary").hidden = Boolean(list);
@@ -2447,7 +2449,7 @@ function copyFallback(text) {
   return ok;
 }
 
-// בטלפון: חלון השיתוף של המכשיר. במחשב: וואטסאפ נפתח עם הרשימה, והיא גם מועתקת ללוח
+// בטלפון: חלון השיתוף של המכשיר. במחשב, או כשאין: העתקה ללוח, בלי לפתוח את וואטסאפ (יוני, 17.12.2026)
 async function shareList() {
   const list = shoppingList.get();
   if (!list) return;
@@ -2462,32 +2464,16 @@ async function shareList() {
       if (err?.name === "AbortError") return;
     }
   }
-  // ההעתקה לפני פתיחת החלון: אחריה הדף מאבד את הפוקוס, והדפדפן חוסם העתקה
-  let copied = copyFallback(text);
-  $("btn-list-share").focus({ preventScroll: true });
-  // לא wa.me: ההפניה שלו הורסת את האימוג'ים
-  const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-  const win = window.open(url, "_blank");
-  if (win) win.opener = null;
-  if (!copied) {
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch {
-      copied = false;
-    }
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    ok = copyFallback(text);
+    $("btn-list-share").focus({ preventScroll: true });
   }
-  if (win) {
-    status.textContent = copied
-      ? "וואטסאפ נפתח עם הרשימה. לא רואים אותה שם? היא גם הועתקה, ואפשר להדביק אותה בהודעה"
-      : "וואטסאפ נפתח עם הרשימה";
-  } else {
-    // הדפדפן חסם חלון חדש: קישור רגיל, שלחיצה עליו לא נחסמת
-    status.append(
-      copied ? "הדפדפן חסם את פתיחת וואטסאפ. הרשימה הועתקה, ואפשר להדביק אותה בהודעה. " : "הדפדפן חסם את פתיחת וואטסאפ. ",
-      el("a", { href: url, target: "_blank", rel: "noopener" }, "לפתיחת וואטסאפ עם הרשימה")
-    );
-  }
+  status.classList.toggle("failed", !ok);
+  status.textContent = ok ? "✓ הרשימה הועתקה ומוכנה להדבקה בוואטסאפ או בהודעה" : "לא הצלחנו להעתיק את הרשימה. נסו שוב";
 }
 
 // "סיימתי לקנות": מסך סיכום. הרשימה נמחקת, הסל נשאר.
