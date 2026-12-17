@@ -1248,9 +1248,9 @@ main.credits { max-width: 960px; }
   .products { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .promo-chains, .promo-cats { flex-wrap: wrap; overflow-x: visible; }
   /* העמודה רחבה, ואין מקום ל"למעלה" לידה: הוא בתוך הפס התחתון, כמו בטלפון */
-  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 504px)); width: 48px; padding: 0; font-size: 0; }
-  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
-  body.to-top-on :is(#screen-build, #screen-promos):not([hidden]) .action-bar { padding-inline-end: 56px; }
+  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden]), #screen-results:not([hidden])) #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 504px)); width: 48px; padding: 0; font-size: 0; }
+  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden]), #screen-results:not([hidden])) #btn-to-top.to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
+  body.to-top-on :is(#screen-build, #screen-promos, #screen-results):not([hidden]) :is(.action-bar, .actions) { padding-inline-end: 56px; }
 }
 
 @media (min-width: 1100px) {

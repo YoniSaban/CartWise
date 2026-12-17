@@ -1090,6 +1090,8 @@ function moreButton(id, name, body) {
     toggle();
     btn.focus({ preventScroll: true });
     btn.closest(".card, .hero").scrollIntoView({ block: "start" });
+    // כרטיס גבוה מהמסך (הגדלה של 200%): הכפתור שבפוקוס עדיין נראה (סבתא)
+    btn.scrollIntoView({ block: "nearest" });
   });
   body.append(close);
   return btn;
