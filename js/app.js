@@ -6,7 +6,7 @@ import { findSubstitutes } from "./substitutes.js?v=20";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=6";
-import * as tips from "./tips.js?v=1";
+import * as tips from "./tips.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 
