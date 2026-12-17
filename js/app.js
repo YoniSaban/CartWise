@@ -963,6 +963,9 @@ function deliveryNote(onlineChains) {
   return el("p", { class: "delivery-note" }, text);
 }
 
+// באונליין "לא כולל דמי משלוח" כתוב ליד המחיר, ולכן לא חוזרים עליו בשורת הסניף
+const storeText = (chain) => (chain.online ? "הזמנה באתר הרשת" : chain.store_name);
+
 function renderResults({ results, notFound }, counted) {
   const list = $("results");
   list.replaceChildren();
@@ -1000,8 +1003,7 @@ function renderResults({ results, notFound }, counted) {
     if (!r.complete) head.append(el("span", { class: "tag tag-partial" }, "חלקי"));
     li.append(
       head,
-      // באונליין "לא כולל דמי משלוח" כתוב ליד המחיר, ולא פעמיים
-      el("p", { class: "chain-store" }, r.chain.online ? "הזמנה באתר הרשת" : r.chain.store_name),
+      el("p", { class: "chain-store" }, storeText(r.chain)),
       el("p", { class: r.complete ? "price" : "price partial" }, formatPrice(r.total)),
       deliveryNote(r.chain.online ? [r.chain] : []),
       // סל חלקי: אומרים על כמה מוצרים הסכום, כדי שלא ישוו אותו לסל מלא (גרשון)
@@ -1122,8 +1124,8 @@ function renderSplit(split, maxComplete = 0) {
       logo.addEventListener("error", () => { logo.hidden = true; });
       ph.append(logo);
     }
+    // בלי תגית "אונליין": היא כבר בשם הרשת, ובטלפון היא דחפה את המחיר לשורה נפרדת (גרשון)
     ph.append(el("h3", { class: "chain-name" }, part.chain.name));
-    if (part.chain.online) ph.append(el("span", { class: "tag tag-online" }, "אונליין"));
     ph.append(el("span", { class: "split-subtotal" }, formatPrice(part.total)));
     const ul = el("ul", { class: "breakdown-list" });
     for (const { barcode, qty, amount, promo } of part.lines) {
@@ -1141,7 +1143,7 @@ function renderSplit(split, maxComplete = 0) {
     details.append(el("summary", {}, `מה קונים כאן (${countText(part.lines.length)})`), ul);
     const toPromos = el("div", { class: "to-promos" });
     toPromos.append(el("button", { type: "button", class: "btn-to-list btn-to-promos", "data-chain": part.chain.chain_id }, `המבצעים ${inName(part.chain.name)}`));
-    sec.append(ph, el("p", { class: "chain-store" }, part.chain.store_name), toPromos, details);
+    sec.append(ph, el("p", { class: "chain-store" }, storeText(part.chain)), toPromos, details);
     box.append(sec);
   }
 }

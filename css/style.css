@@ -533,8 +533,7 @@ h1:focus { outline: none; }
 
 /* סניף אונליין (מיילסטון 35): המחיר בלי דמי משלוח. ההערה על המשלוח צמודה למחיר ב-.delivery-note */
 .tag-online { color: var(--blue); background: #EEF3FA; border: 1px solid var(--blue); }
-.split-part .tag-online { margin-inline-start: 0; }
-.delivery-note { margin: 0; font-size: 16px; font-weight: 700; color: var(--text); }
+.delivery-note { margin: 0; font-size: 15px; font-weight: 500; color: var(--text); }
 
 .tag-missing { color: var(--error); background: #FEECEB; }
 
@@ -663,7 +662,7 @@ button[aria-disabled="true"] { cursor: default; }
 }
 
 /* סל מפוצל: הסל הזול ביותר בשתי רשתות, מעל רשימת הרשתות */
-.card.split { display: grid; gap: 2px; margin-top: 8px; padding: 16px; border: 2px dashed var(--green); }
+.card.split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-top: 8px; padding: 16px; border: 2px dashed var(--green); }
 .card.split[hidden] { display: none; }
 .split .result-head h2 { font-size: 17px; }
 .tag-split { color: var(--white); background: var(--green); }
