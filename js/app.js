@@ -586,6 +586,12 @@ function placeColumns() {
   else document.querySelector("#build-main .toolbar").after($("categories"));
 }
 
+// הכפתור שפותח את "הסל שלי" כשהסל לא בצד: בטלפון בניווט התחתון, ומ-840 בפס של בניית הסל
+function basketButton() {
+  const nav = document.querySelector('#bottom-nav [data-nav="basket"]');
+  return nav.getClientRects().length ? nav : $("btn-to-basket");
+}
+
 function setupColumns() {
   placeColumns();
   wide.addEventListener("change", () => {
@@ -596,7 +602,7 @@ function setupColumns() {
       goBasket();
     } else if (focused && focused !== document.body) {
       // העברה ב-DOM מאבדת את הפוקוס. החלון הוצר והסל עבר למסך שלו: הפוקוס לכפתור שפותח אותו
-      const target = focused.getClientRects().length ? focused : $("screen-basket").contains(focused) ? $("btn-to-basket") : null;
+      const target = focused.getClientRects().length ? focused : $("screen-basket").contains(focused) ? basketButton() : null;
       target?.focus({ preventScroll: true });
     }
     updateStickyHeight();
@@ -605,7 +611,7 @@ function setupColumns() {
   window.addEventListener("resize", updateScrollUi);
   $("skip-basket").addEventListener("click", (e) => {
     e.preventDefault();
-    (wide.matches ? $("basket-title") : $("btn-to-basket")).focus();
+    (wide.matches ? $("basket-title") : basketButton()).focus();
   });
   // בסל ארוך יש עשרות כפתורים לפני "השווה" (סבתא)
   $("skip-compare").addEventListener("click", (e) => {
@@ -674,11 +680,11 @@ function updateScrollUi() {
   // בטלפון "למעלה" יושב בתוך הפס הדבוק בתחתית (שמפנה לו מקום), ולא צף מעל התוכן (סבתא, גרשון).
   // בסוף הדף הפס מפסיק להיות דבוק ועולה עם התוכן, ואז הכפתור מוסתר. הוא חוזר כשגוללים למעלה
   // במסך הרחב "השווה" בעמודת הסל, ולא בתחתית הדף
-  const actions = wide.matches && !$("screen-build").hidden ? null
-    : document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
+  // בטלפון הפס הוא הניווט התחתון (מיילסטון 38), חוץ ממסך החלופות
+  const nav = $("bottom-nav").getClientRects().length ? $("bottom-nav") : null;
+  const actions = nav ?? (wide.matches && !$("screen-build").hidden ? null
+    : document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar"));
   if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
-  // במסך הסל יש בפס שלושה כפתורים, ואין בו מקום ל"למעלה" בלי לדחוס את "השווה"
-  if (!$("screen-basket").hidden && window.matchMedia("(max-width: 839px)").matches) top.hidden = true;
   document.body.classList.toggle("to-top-on", !top.hidden && Boolean(actions));
 }
 
@@ -779,6 +785,8 @@ function renderBasket() {
     $(id).textContent = `הסל שלי (${n})`;
     $(id).setAttribute("aria-label", `הסל שלי, ${n ? countText(n) : "ריק"}`);
   }
+
+  navCount("basket", n, `הסל שלי, ${n ? countText(n) : "ריק"}`);
 
   // "השווה" ו"נקה סל" רק בדף "הסל שלי"
   document.querySelectorAll(".js-compare").forEach((btn) => {
@@ -896,6 +904,7 @@ function handleClick(event) {
 function showScreen(id, nav = "push") {
   if (id !== "screen-build" && !$("screen-build").hidden) saveBuildPlace();
   if (id !== "screen-results" && !$("screen-results").hidden) resultsScrollY = window.scrollY;
+  if (id !== "screen-list" && !$("screen-list").hidden) listScrollY = $("list-main").hidden ? null : window.scrollY;
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== id));
   // ההודעה על הסל האוטומטי לא נשארת אחרי מעבר מסך
   if (id !== "screen-build") $("auto-note").textContent = "";
@@ -908,7 +917,64 @@ function showScreen(id, nav = "push") {
   const fromSubs = history.state?.screen === "screen-subs";
   if (nav === "push" && history.state?.screen !== id) history.pushState({ screen: id, depth: depth + 1, fromSubs }, "");
   else if (nav === "replace") history.replaceState({ screen: id, depth }, "");
+  updateNav();
   updateScrollUi();
+}
+
+// ---- ניווט תחתון בטלפון (מיילסטון 38) ----
+
+// התוצאות שייכות ל"הסל שלי": הכפתור מסומן, אבל הוא לא הדף הנוכחי, ולחיצה עליו מחזירה לסל
+const NAV_SCREENS = { "screen-build": ["build", "page"], "screen-promos": ["promos", "page"], "screen-basket": ["basket", "page"], "screen-results": ["basket", "true"], "screen-list": ["list", "page"] };
+
+function updateNav() {
+  const [tab, current] = NAV_SCREENS[document.querySelector(".screen:not([hidden])")?.id] ?? [];
+  document.querySelectorAll("#bottom-nav [data-nav]").forEach((btn) => {
+    if (btn.dataset.nav === tab) btn.setAttribute("aria-current", current);
+    else btn.removeAttribute("aria-current");
+  });
+}
+
+// המספר על הכפתור. label: מה שקורא מסך מקריא
+function navCount(tab, n, label) {
+  const badge = $(`nav-${tab}-count`);
+  badge.textContent = n === 0 ? "" : n > 999 ? "999+" : String(n);
+  badge.hidden = n === 0;
+  badge.parentElement.setAttribute("aria-label", label);
+}
+
+// המוצרים, המחירים והמבצעים מוכנים. עד אז הניווט פותח רק את בניית הסל ואת הרשימה
+let siteReady = false;
+
+function setupNav() {
+  const go = {
+    build: goBuild,
+    promos: () => goPromos(),
+    basket: goBasket,
+    list: () => {
+      if (shoppingList.get()) {
+        // חוזרים לאותו מקום ברשימה, כמו ב"חזרה" של הדפדפן
+        const y = listScrollY;
+        goList();
+        if (y != null) window.scrollTo(0, y);
+      } else showInfo("עוד אין רשימת קניות", 'הוסיפו מוצרים לסל ולחצו "השווה". ליד הרשת שבחרתם לחצו "לרשימת הקניות", והרשימה תופיע כאן.');
+    },
+  };
+  $("bottom-nav").addEventListener("click", (event) => {
+    const btn = event.target.closest("button[data-nav]");
+    if (!btn) return;
+    // לחיצה על המסך הנוכחי: חזרה לראש הדף. אחרי "סיימתי לקנות" אין רשימה, ומסך הסיכום נשאר
+    if (btn.getAttribute("aria-current") === "page" && (btn.dataset.nav !== "list" || shoppingList.get())) {
+      window.scrollTo(0, 0);
+      document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
+      return;
+    }
+    if (!siteReady && ["promos", "basket"].includes(btn.dataset.nav)) {
+      showInfo("המוצרים עוד לא נטענו", "נסו שוב בעוד רגע. אם זה לא עוזר, רעננו את הדף.");
+      return;
+    }
+    go[btn.dataset.nav]();
+  });
+  updateNav();
 }
 
 // "הסל שלי" ממסך המבצעים במחשב: אחרי החזרה לבניית הסל הפוקוס על הסל
@@ -930,8 +996,11 @@ function goBasket() {
 // חזרה לבניית הסל: אחורה בהיסטוריה עד המסך הראשון, כדי שהיסטוריה לא תתארך
 function goBuild() {
   const depth = history.state?.depth ?? 0;
-  if (depth > 0) history.go(-depth);
+  // הדפדפן שומר רק כ-50 מסכים. כשהראשון כבר נמחק, בניית הסל נפתחת במקום הנוכחי
+  if (depth > 0 && depth < history.length) history.go(-depth);
   else {
+    history.replaceState({ screen: "screen-build", depth: 0 }, "");
+    if (depth > 0) render();
     showScreen("screen-build", "replace");
     returnToBuild();
   }
@@ -940,6 +1009,12 @@ function goBuild() {
 // כפתור "חזרה" (או "קדימה") של הדפדפן. מסך שאין לו נתונים (למשל אחרי רענון): בניית הסל
 function handlePopState(event) {
   const screen = event.state?.screen ?? "screen-build";
+  // המוצרים עוד לא נטענו (או שהטעינה נכשלה): רק הרשימה ובניית הסל זמינות
+  if (!siteReady && !(screen === "screen-list" && shoppingList.get())) {
+    showScreen("screen-build", "none");
+    $("build-title").focus({ preventScroll: true });
+    return;
+  }
   // העיר הוחלפה מאז ההשוואה (במסך המבצעים): התוצאות והחלופות של העיר הקודמת לא תקפות
   const cityChanged = lastCity !== null && lastCity !== $("city").value;
   // תוצאות מעל מסך חלופות: חוזרים אליו והוא משווה מחדש, כדי שלא יצטברו מסכי חלופות ב"אחורה"
@@ -947,16 +1022,21 @@ function handlePopState(event) {
     history.back();
   } else if (screen === "screen-subs" && subsPairs.length && !cityChanged) {
     showScreen("screen-subs", "none");
+    // החיפוש של המסך הזה הופסק בגלל השוואה חדשה
+    if (compareOpen) {
+      $("subs-loader").hidden = true;
+      $("subs-status").textContent = "";
+    }
     renderSubs(subsPairs);
     $("subs-title").focus();
-  } else if ((screen === "screen-results" || screen === "screen-subs") && lastItems.length && (screen === "screen-results" || cityChanged)) {
+  } else if ((screen === "screen-results" || screen === "screen-subs") && (lastItems.length || compareOpen) && (screen === "screen-results" || cityChanged)) {
     // חזרה מהמבצעים אחרי שהסל השתנה: משווים מחדש, כדי שהסכום לא יהיה של הסל הקודם
     // הסל התרוקן: אין מה להשוות, חוזרים לבניית הסל
     if (!basket.items().length) {
       showScreen("screen-build", "none");
       render();
       returnToBuild();
-    } else if (cityChanged || JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) {
+    } else if (cityChanged || compareOpen || JSON.stringify(basket.items()) !== JSON.stringify(lastItems)) {
       // compare() מציג את מסך התוצאות: ממסך החלופות מחליפים את הרשומה בהיסטוריה, בלי להוסיף אחת
       showScreen("screen-results", "replace");
       compare();
@@ -1732,11 +1812,16 @@ function handleDecision(event) {
   announce(decisionText(sub));
 }
 
+// השוואה שהתחילה ולא הסתיימה (עברו למסך אחר, או שהטעינה נכשלה): חזרה לתוצאות משווה מחדש
+let compareOpen = false;
+
 async function compare() {
   const items = basket.items();
   if (!items.length) return;
   lastSaved = null;
   compareId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const run = compareId;
+  compareOpen = true;
   const city = $("city").value;
   showScreen("screen-results");
   $("results").replaceChildren();
@@ -1771,6 +1856,13 @@ async function compare() {
       fetchPromos(codes, ids).catch(() => null),
       minShow,
     ]);
+    // בינתיים עברו למסך אחר או התחילו השוואה חדשה: לא מחזירים אותם לכאן
+    if (run !== compareId) return;
+    if ($("screen-results").hidden) {
+      $("results-loader").hidden = true;
+      return;
+    }
+    compareOpen = false;
     lastReports = reports;
     lastPromos = promos;
     // מוצר שהרשת הפסיקה למכור לא נכנס לחישוב, ומוצג "לא זמין"
@@ -1780,6 +1872,7 @@ async function compare() {
     lastItems = items;
     lastCity = city;
   } catch {
+    if (run !== compareId) return;
     $("results-loader").hidden = true;
     $("results-status").textContent = "לא הצלחנו לטעון את המחירים. בדקו את החיבור ונסו שוב.";
     return;
@@ -1812,12 +1905,15 @@ async function compare() {
   // למוצרים במשקל אין חלופות בגרסה הזו: הם לא נשלחים לבדיקה, והכרטיס שלהם "חסר ברשת"
   const ask = subsPairs.filter(({ barcode }) => byBarcode.get(barcode).unit !== "kg");
   try {
-    if (ask.length) suggestions = await findSubstitutes(ask.map(({ chain, barcode }) => ({ chain_id: chain.chain_id, barcode })), lastUpdates);
+    const found = ask.length ? await findSubstitutes(ask.map(({ chain, barcode }) => ({ chain_id: chain.chain_id, barcode })), lastUpdates) : new Map();
+    if (run !== compareId) return;
+    suggestions = found;
     // גם חלופה לא יכולה להיות מוצר בריקול
     const recalledCodes = new Set([...recalls.keys()].flatMap((b) => (byBarcode.has(b) ? allCodes(byBarcode.get(b)) : [b])));
     for (const s of suggestions.values()) if (s.item && recalledCodes.has(s.item.item_code)) s.item = null;
     $("subs-status").textContent = "";
   } catch (err) {
+    if (run !== compareId) return;
     $("subs-status").textContent = err.rateLimited
       ? "היו הרבה השוואות בזמן קצר. אפשר להמשיך לתוצאות עם סל חלקי, ולנסות חלופות שוב בעוד כמה דקות."
       : "לא הצלחנו לבדוק חלופות כרגע. אפשר להמשיך לתוצאות עם סל חלקי.";
@@ -2319,8 +2415,12 @@ function updateListButton() {
   if (!btn) return;
   const list = shoppingList.get();
   btn.hidden = !list;
-  if (!list) return;
+  if (!list) {
+    navCount("list", 0, "הרשימה שלי, אין רשימה");
+    return;
+  }
   const { open } = shoppingList.totals();
+  navCount("list", open, `הרשימה שלי, נשארו ${countText(open)}`);
   btn.textContent = `הרשימה שלי (${open})`;
   btn.setAttribute("aria-label", `הרשימה שלי, נשארו ${countText(open)}`);
 }
@@ -3310,6 +3410,11 @@ async function init() {
   // רשימת הקניות לא תלויה במוצרים ובמחירים: עובדת גם בלי אינטרנט
   tips.setup(["screen-build", "screen-list"]);
   setupList();
+  setupNav();
+  // האתר קובע את הגלילה בעצמו בכל מעבר מסך. בלי זה הדפדפן מחזיר גלילה ישנה אחרי "חזרה"
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  history.replaceState({ screen: "screen-build", depth: 0 }, "");
+  window.addEventListener("popstate", handlePopState);
   setupColumns();
   setupScrollUi();
   const authReady = setupAuth().catch(() => ({}));
@@ -3440,10 +3545,7 @@ async function init() {
     announce(note.textContent || `נוספו ${countText(missing.length)} מהסל האוטומטי. בסל ${countText(total)}`);
   });
   $("btn-back").addEventListener("click", goBuild);
-  // האתר קובע את הגלילה בעצמו בכל מעבר מסך. בלי זה הדפדפן מחזיר גלילה ישנה אחרי "חזרה"
-  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-  history.replaceState({ screen: "screen-build", depth: 0 }, "");
-  window.addEventListener("popstate", handlePopState);
+  siteReady = true;
 
   const { pending } = await authReady;
   if (pending && ACTIONS[pending] && auth.getUser()) ACTIONS[pending]();

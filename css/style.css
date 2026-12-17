@@ -99,7 +99,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .city { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .city label { font-weight: 500; }
 .city select {
-  height: 40px;
+  height: 44px;
   font: inherit;
   color: var(--text);
   background: var(--white);
@@ -994,10 +994,6 @@ button[aria-disabled="true"] { cursor: default; }
 }
 .btn-my-list[hidden] { display: none; }
 .btn-my-list:focus-visible { outline-color: var(--white); }
-/* בטלפון צר, כשיש "הרשימה שלי": בלי השם באנגלית, כדי שהכל ייכנס בשורה אחת */
-@media (max-width: 420px) {
-  .topbar-inner:has(.btn-my-list:not([hidden])) .brand-en { display: none; }
-}
 .brand { white-space: nowrap; }
 
 /* "לרשימת הקניות" בכרטיס התוצאה */
@@ -1228,7 +1224,7 @@ main.credits { max-width: 960px; }
   /* אותו specificity כמו הכלל של bottom 140 למעלה: הכלל הזה חייב להישאר אחריו בקובץ */
   body.to-top-on #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 264px)); width: 48px; padding: 0; font-size: 0; }
   body.to-top-on #btn-to-top.to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
-  body.to-top-on .screen:not([hidden]) :is(.actions, .action-bar) { padding-inline-end: 56px; }
+  body.to-top-on #screen-subs .actions { padding-inline-end: 56px; }
 }
 
 /* אזור ההודעה קיים גם כשהוא ריק, כדי שקורא מסך יקריא אותה (סבתא) */
@@ -1375,4 +1371,45 @@ html:has(#screen-subs:not([hidden])) { scroll-padding-bottom: 168px; }
   .card.result .breakdown-list { max-width: 560px; }
   .result-actions { grid-column: auto; margin: 0; max-width: 352px; }
   .btn-more-chains, #screen-results .actions .btn-wide { justify-self: start; width: auto; padding: 0 24px; }
+}
+
+/* ---- ניווט תחתון בטלפון (מיילסטון 38) ---- */
+.bottom-nav { display: none; }
+#btn-subs-back, .requests-link .link-btn, #btn-promos-back, #btn-list-back, #btn-list-share, .btn-list-promos { min-height: 44px; }
+
+@media (max-width: 839px) {
+  /* במסך החלופות נמצאים באמצע תהליך, ושם נשאר הפס שלו */
+  body:has(#bottom-nav):not(:has(#screen-subs:not([hidden]))) { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  body:not(:has(#screen-subs:not([hidden]))) .bottom-nav {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 10;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: calc(64px + env(safe-area-inset-bottom));
+    padding: 0 max(0px, calc(50% - 280px)) env(safe-area-inset-bottom);
+    background: var(--white); border-top: 1px solid var(--border); box-shadow: 0 -2px 10px rgba(31, 42, 68, 0.08);
+  }
+  .bottom-nav button {
+    position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 0;
+    font: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--text-muted); background: none; border: 0;
+  }
+  .bottom-nav button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; border-radius: 8px; }
+  .bottom-nav svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bottom-nav [aria-current] { font-weight: 700; color: var(--blue); }
+  .bottom-nav [aria-current]::before { content: ""; position: absolute; top: 0; width: 44px; height: 3px; background: var(--blue); border-radius: 0 0 3px 3px; }
+  .nav-count { position: absolute; top: 5px; inset-inline-start: calc(50% + 4px); min-width: 20px; padding: 0 5px; font-size: 13px; font-weight: 700; line-height: 20px; text-align: center; color: var(--white); background: var(--green); border-radius: 10px; }
+  .nav-count[hidden] { display: none; }
+
+  /* הכפתורים שעברו לניווט */
+  #screen-build .action-bar, #screen-promos .action-bar, #screen-results .actions, #btn-promos, #btn-basket-back, .topbar-inner .btn-my-list { display: none; }
+  #screen-basket .actions { bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
+
+  /* "למעלה" בתוך הניווט, שמפנה לו מקום, ולא מעל התוכן */
+  body.to-top-on:not(:has(#screen-subs:not([hidden]))) #btn-to-top.to-top { bottom: calc(8px + env(safe-area-inset-bottom)); inset-inline-end: max(6px, calc(50% - 274px)); z-index: 11; }
+  body.to-top-on:not(:has(#screen-subs:not([hidden]))) .bottom-nav { padding-inline-end: max(58px, calc(50% - 222px)); }
+
+  html { scroll-padding-bottom: 80px; }
+  html:has(#screen-results:not([hidden])) { scroll-padding-bottom: 80px; }
+  html:has(#screen-basket:not([hidden])) { scroll-padding-bottom: 180px; }
+}
+@media (max-width: 359px) {
+  .bottom-nav button { letter-spacing: -0.3px; }
+  body.to-top-on:not(:has(#screen-subs:not([hidden]))) .bottom-nav button { font-size: 13px; }
 }
