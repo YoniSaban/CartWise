@@ -143,6 +143,67 @@ function packCount(row) {
   return m ? Number(m[1]) : null;
 }
 
+// מארז במשקל או בנפח ("4 × 160 גרם"): מספר היחידות, הכמות ביחידה והכמות הכוללת (גרם או מ"ל). כל גודל אחר: null
+const toBase = (amount, unit) => (/ק"ג|קילו/.test(unit) || /^ליטר/.test(unit) ? amount * 1000 : amount);
+function packOf(size) {
+  const m = String(size || "").trim().match(/^(\d+)\s*[×x*]\s*(\d+(?:\.\d+)?)\s*(גרם|ק"ג|מ"ל|ליטר)/);
+  if (!m) return null;
+  const each = toBase(Number(m[2]), m[3]);
+  return { count: Number(m[1]), each, total: Number(m[1]) * each };
+}
+
+// הכמות הכוללת אצל המועמד, בגרם או במ"ל. היחידה בקבצים: "100 גרם", "100 מ"ל", "ליטר", ויש רשת שכותבת "לא ידוע".
+// יש רשתות שרושמות מארז לפי יחידה אחת ("4*160", כמות 160). מכפילים רק כשהכמות קרובה ליחידה אחת יותר מאשר למארז כולו,
+// ולפי מילה ("רביעייה") רק כשהיא אותו מספר כמו במוצר החסר: 168 גרם ב"שלישייה" הוא כבר המשקל של שלושתן
+// וגם כשהכמות כמעט שווה ליחידה אחת: 1.32 ליטר ב"רביעייה" הוא כבר 4 פחיות, ולא בקבוק של 1.5 ליטר
+const PACK_WORDS = [[/שלישי/, 3], [/רביעי|רבעי/, 4], [/שישי/, 6], [/שמיני/, 8]];
+function totalAmount(row, pack) {
+  const unit = String(row.unit || "");
+  const q = Number(row.quantity);
+  if (!(q > 0)) return null;
+  if (!/גרם|קילו|ק"ג|ליטר|מ"ל/.test(unit) && !(/לא ידוע/.test(unit) && q >= 50)) return null;
+  const big = /קילו|ק"ג|(^|[^י])ליטר/.test(unit) && !/מיליליטר/.test(unit);
+  // 1.98 ב"100 מ"ל" הוא 1.98 ליטר. "1" בלי יחידה גדולה הוא ערך ריק של הרשת, לא קילו
+  const amount = q <= 20 && (big || q > 1) ? q * 1000 : q;
+  const far = (goal) => Math.abs(Math.log(amount / goal));
+  if (far(pack.each) >= far(pack.total)) return amount;
+  const name = String(row.item_name);
+  const m = name.match(/(\d+)\s*[×xX*]\s*(\d+(?:\.\d+)?)/);
+  const pair = m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y) : null;
+  if (pair && pair[0] > 1 && (pair[1] === amount || pair[1] * 1000 === amount)) return pair[0] * amount;
+  const word = PACK_WORDS.find(([re]) => re.test(name));
+  return word && word[1] === pack.count && Math.abs(amount - pack.each) <= pack.each * 0.1 ? pack.count * amount : amount;
+}
+
+// מוצר שהוא מארז: מועמד רק אם הכמות הכוללת ידועה וקרובה. פחית אחת במקום רביעייה הייתה מוזילה את הסל בלי שהוא באמת זהה
+function fitsPack(row, pack) {
+  const total = totalAmount(row, pack);
+  return total != null && total >= pack.total * 0.69 && total <= pack.total * 1.5;
+}
+
+// יש רשתות שחותכות שמות ב-20 תווים ("טונה סטארקיסט רביעיו"), ואז המודל לא יודע אם זה במים או בשמן.
+// לאותו ברקוד לוקחים שם מלא מרשת אחרת (אותו כלל כמו completeNames ב-js/substitutes.js). כשל כאן לא עוצר את החיפוש
+async function completeNames(rows) {
+  const cut = rows.filter((r) => r.item_code.length >= 12 && [19, 20].includes(r.item_name.trim().length));
+  const codes = [...new Set(cut.map((r) => r.item_code))];
+  // קבוצות קטנות: עד 1,000 שורות בתשובה, ובערך 18 סניפים לכל ברקוד
+  const parts = [];
+  for (let i = 0; i < codes.length; i += 50) parts.push(codes.slice(i, i + 50));
+  const names = (await Promise.all(parts.map((part) =>
+    supabase(`chain_items?select=item_code,item_name&item_code=${encodeURIComponent(inList(part))}`)))).flat();
+  const byCode = new Map();
+  for (const n of names) byCode.set(n.item_code, [...(byCode.get(n.item_code) || []), n]);
+  for (const row of cut) {
+    const words = row.item_name.trim().split(/\s+/);
+    const shared = (name) => words.filter((w) => name.includes(w)).length;
+    const [best] = (byCode.get(row.item_code) || [])
+      .filter((n) => n.item_name.trim().length > 20)
+      .map((n) => n.item_name.trim())
+      .sort((a, b) => shared(b) - shared(a) || b.length - a.length);
+    if (best) row.item_name = best;
+  }
+}
+
 // מועמדים בקוד: שורות של אותה רשת שהשם שלהן מכיל לפחות מילת מפתח אחת.
 // מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל, וגם לא מוצר שהרשת הפסיקה למכור.
 async function findCandidates(chainId, product) {
@@ -160,14 +221,16 @@ async function findCandidates(chainId, product) {
   const rows = new Map();
   for (const row of lists.flat()) if (row.item_code !== original) rows.set(row.item_code, row);
 
-  const target = sizeNumber(product.size);
+  const pack = packOf(product.size);
+  const target = pack ? pack.total : sizeNumber(product.size);
   const score = (row) => product.keywords.filter((w) => row.item_name.includes(w)).length;
   // מארז שהרשת רושמת ככמות 1 ("ביצים 18יח"): מספר היחידות לוקחים מהשם
   const distance = (row) => {
-    const q = packCount(row) ?? Number(row.quantity);
+    const q = pack ? totalAmount(row, pack) : packCount(row) ?? Number(row.quantity);
     return target && q ? Math.abs(Math.log(q / target)) : 10;
   };
   return [...rows.values()]
+    .filter((row) => !pack || fitsPack(row, pack))
     .sort((a, b) => score(b) - score(a) || distance(a) - distance(b))
     .slice(0, MAX_CANDIDATES);
 }
@@ -382,6 +445,8 @@ export default async function handler(req, res) {
     }
 
     await Promise.all(jobs.map(async (job) => (job.candidates = await findCandidates(job.chain_id, job.product))));
+    // פעם אחת לכל הבקשה, ולא לכל מוצר
+    await completeNames(jobs.flatMap((job) => job.candidates)).catch(() => {});
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
     let downCode = null; // Gemini לא זמין: מנות שעוד לא נשלחו לא מחכות שוב

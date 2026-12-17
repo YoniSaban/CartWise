@@ -1193,7 +1193,8 @@ function breakdown(r, extras = []) {
     if (reported) li.append(el("span", { class: "breakdown-report" }, reported));
     ul.append(li);
   }
-  details.append(ul, ...extras);
+  // הכפתורים מעל המוצרים: בסל גדול, מתחתיהם הם היו כמה מסכים למטה (סבתא)
+  details.append(...extras, ul);
   return details;
 }
 
