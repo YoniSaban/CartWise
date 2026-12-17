@@ -1,11 +1,11 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
-import { allCodes, codeIn, compareBasket, formatPrice, parseChainSize, parseSizeText, promoAmount, splitBasket, splitUnavailable, unitPrice } from "./compare.js?v=23";
-import { findSubstitutes } from "./substitutes.js?v=20";
+import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=24";
+import { findSubstitutes } from "./substitutes.js?v=21";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
-import * as shoppingList from "./list.js?v=6";
+import * as shoppingList from "./list.js?v=7";
 import * as tips from "./tips.js?v=2";
 
 const $ = (id) => document.getElementById(id);
@@ -1326,7 +1326,7 @@ function subCard(chain, barcode) {
   li.append(el("h3", { class: "sub-missing" }, `${missingWord(chain, barcode)}: ${label(p)}`));
 
   if (!s?.item) {
-    li.append(el("p", { class: "sub-none" }, s?.error ? "לא הצלחנו לבדוק חלופה כרגע" : "לא נמצאה חלופה מתאימה ברשת"));
+    li.append(el("p", { class: "sub-none" }, isFormula(p) ? "לא מציעים חלופה לתחליף חלב לתינוקות" : s?.error ? "לא הצלחנו לבדוק חלופה כרגע" : "לא נמצאה חלופה מתאימה ברשת"));
     return li;
   }
 
@@ -1338,8 +1338,7 @@ function subCard(chain, barcode) {
     li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
   }
   for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
-  // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
-  if (s.reason) li.append(el("p", { class: "sub-reason" }, s.reason.replace(/אותו מוצר/g, "אותו סוג מוצר")));
+  if (s.reason) li.append(el("p", { class: "sub-reason" }, subReason(s.reason, s.item, p)));
   const buttons = el("div", { class: "sub-actions" });
   buttons.append(
     el("button", { type: "button", class: "btn-approve", "data-sub": "approved", "data-chain": chain.chain_id,
@@ -1427,7 +1426,7 @@ function subName(item) {
 
 function subLabel(item) {
   const name = subName(item);
-  const size = parseChainSize(item.quantity, item.unit);
+  const size = itemSize(item);
   const sizeStr = size ? sizeText(size) : "";
   const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
@@ -1438,7 +1437,25 @@ function subLabel(item) {
   const full = sizeStr && !named && !name.includes(sizeStr) ? `${bare} ${sizeStr}` : name;
   if (maker && !full.includes(maker)) return `${full} (${maker})`;
   // "לא מציינת גודל" רק כשאין בשם שום מספר
-  return sizeStr || maker || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
+  return sizeStr || maker || unitCount(item) || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
+}
+
+// כמות ביחידות שהרשת רושמת ("20 יחידות"). 1 הוא ערך ברירת מחדל של הרשת, ולא אומר כלום על האריזה
+function unitCount(item) {
+  const q = Number(item.quantity);
+  return q > 1 && /יח/.test(String(item.unit ?? "")) ? q : null;
+}
+
+// הנימוק השמור אומר "אותו גודל" גם כשהגודל שונה (448 גרם במקום 640): במקרה כזה לא מציגים אותו כמו שהוא
+function subReason(reason, item, product) {
+  const size = itemSize(item);
+  // הגודל לא ברור: נימוק שמזכיר משקל היה סותר את ההערה "כדאי לבדוק"
+  if (sizeInName(subName(item), size)) return "אותו סוג מוצר";
+  const original = parseSizeText(product.size);
+  const differs = size && original && size.base === original.base && Math.abs(size.amount - original.amount) > original.amount * 0.05;
+  if (differs && /אות(ו|ה) (גודל|כמות|משקל|נפח)|(גודל|משקל|נפח|כמות)( \S+)? זהה/.test(reason)) return "אותו סוג מוצר, בגודל שונה";
+  // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
+  return reason.replace(/אותו מוצר/g, "אותו סוג מוצר");
 }
 
 function sizeText({ amount, base }) {
@@ -1450,8 +1467,16 @@ function sizeText({ amount, base }) {
 // גודל שלא מזוהה: רק המחיר, בלי השוואה.
 function subPriceLines(item, product) {
   const parts = [`מחיר: ${formatPrice(Math.round(Number(item.price) * 100))}`];
-  const size = parseChainSize(item.quantity, item.unit);
+  const size = itemSize(item);
   const original = parseSizeText(product.size);
+  const count = unitCount(item);
+  if (count) parts.push(`כמות: ${count} יחידות (המקורי: ${product.size})`);
+  // השם והכמות של הרשת סותרים: אי אפשר לדעת מה נכון, ולכן בלי מחיר ל-100 גרם
+  const named = sizeInName(subName(item), size);
+  if (named) {
+    parts.push(`בשם כתוב ${sizeText(named)}, והרשת רושמת ${sizeText(size)} (המקורי: ${product.size}). כדאי לבדוק את הגודל על האריזה.`);
+    return parts;
+  }
   if (size) parts.push(`גודל: ${sizeText(size)} (המקורי: ${product.size})`);
   if (!size || !original || size.base !== original.base) return parts;
 

@@ -181,6 +181,25 @@ function fitsPack(row, pack) {
   return total != null && total >= pack.total * 0.69 && total <= pack.total * 1.5;
 }
 
+// הכמות שנשלחת למודל: "2*750" בשם וכמות 750 הם 1500, אחרת המודל משווה יחידה אחת (אותו כלל כמו itemSize ב-js/compare.js)
+function realQuantity(row) {
+  const unit = String(row.unit || "");
+  const big = /קילו|ק"ג|(^|[^י])ליטר/.test(unit) && !/מיליליטר/.test(unit);
+  const q = Number(row.quantity) * (big && Number(row.quantity) <= 20 ? 1000 : 1);
+  const m = String(row.item_name).match(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/);
+  if (!m || !(q > 1) || !/גרם|קילו|ק"ג|ליטר|מ"ל/.test(unit)) return row.quantity;
+  const isEach = (n) => n === q || n * 1000 === q;
+  const isCount = (n, max) => Number.isInteger(n) && n > 1 && n <= max;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  const count = isEach(b) && isCount(a, 48) ? a : isEach(a) && isCount(b, 12) ? b : 1;
+  return count > 1 ? Number(row.quantity) * count : row.quantity;
+}
+
+// תחליף חלב לתינוקות: לא מציעים במקומו מוצר אחר, גם לא מהמטמון (אותו כלל כמו isFormula ב-js/compare.js)
+function isFormula(product) {
+  return (product.keywords || []).includes('תמ"ל') || /תמ"ל|מטרנה|סימילאק|נוטרילון|תחליף חלב/.test(product.name);
+}
+
 // יש רשתות שחותכות שמות ב-20 תווים ("טונה סטארקיסט רביעיו"), ואז המודל לא יודע אם זה במים או בשמן.
 // לאותו ברקוד לוקחים שם מלא מרשת אחרת (אותו כלל כמו completeNames ב-js/substitutes.js). כשל כאן לא עוצר את החיפוש
 async function completeNames(rows) {
@@ -365,7 +384,7 @@ async function solveBatch(jobs, state) {
       item_code: c.item_code,
       name: c.item_name,
       manufacturer: c.manufacturer,
-      quantity: c.quantity,
+      quantity: realQuantity(c),
       unit: c.unit,
     })),
   }));
@@ -437,6 +456,8 @@ export default async function handler(req, res) {
       // למוצרים במשקל אין חלופות בגרסה הזו
       if (byBarcode.get(p.barcode).unit === "kg") {
         results.push({ ...p, suggested_item_code: null, reason: "אין חלופה למוצרים במשקל", cached: false });
+      } else if (isFormula(byBarcode.get(p.barcode))) {
+        results.push({ ...p, suggested_item_code: null, reason: "לא מציעים חלופה לתחליף חלב לתינוקות", cached: false });
       } else if (hit) {
         results.push({ ...p, suggested_item_code: hit.suggested_item_code, reason: hit.reason, cached: true });
       } else {

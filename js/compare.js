@@ -239,8 +239,45 @@ export function parseChainSize(quantity, unit) {
   return { amount: big && q <= 20 ? q * 1000 : q, base };
 }
 
-// "850 גרם" -> parseSize(850, "גרם")
+// הגודל הכולל של חלופה: רשת שכותבת בשם "2*750" ורושמת כמות של יחידה אחת (750), הגודל הוא 1.5 ליטר.
+// אם הכמות היא כבר של כל המארז ("4*160", 640), לא מכפילים
+export function itemSize(item) {
+  const size = parseChainSize(item.quantity, item.unit);
+  const m = size && String(item.item_name ?? "").match(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)/);
+  if (!m) return size;
+  const isEach = (n) => n === size.amount || n * 1000 === size.amount;
+  // "45*32 גרם": הגודל ראשון, והמספר הגדול אחריו הוא כנראה השקיות בקרטון
+  const isCount = (n, max) => Number.isInteger(n) && n > 1 && n <= max;
+  const [a, b] = [Number(m[1]), Number(m[2])];
+  const count = isEach(b) && isCount(a, 48) ? a : isEach(a) && isCount(b, 12) ? b : 1;
+  return { ...size, amount: size.amount * count };
+}
+
+// השם אומר גודל אחד והרשת רושמת אחר ("לחם הארץ 500 גרם", כמות 750): מחזיר את הגודל שבשם, אחרת null.
+// "25 גרם חלבון" הוא לא גודל, וכפולה שלמה ("רביעייה 140 גרם", כמות 560) היא מארז ולא סתירה
+export function sizeInName(name, size) {
+  // "750+300 מ\"ל" ו"1/2 ליטר": אי אפשר לקרוא מהם גודל אחד
+  if (!size || /\d[^\d]{0,8}\+\s*\d/.test(String(name ?? ""))) return null;
+  const m = String(name ?? "").match(/(?<!חלבון\s)(?<![\d.*×xX/-])(\d+(?:\.\d+)?)\s?(גרם|ק"ג|מ"ל|ליטר)(?!\s*(?:של\s)?(?:חלבון|סוכר|שומן|סיבים))/);
+  const named = m ? parseSize(m[1], m[2]) : null;
+  if (!named || named.base !== size.base) return null;
+  const ratio = Math.max(named.amount, size.amount) / Math.min(named.amount, size.amount);
+  const multiple = size.amount > named.amount && ratio > 1.5 && Math.abs(ratio - Math.round(ratio)) < 0.03;
+  return ratio <= 1.1 || multiple ? null : named;
+}
+
+// תחליף חלב לתינוקות: לא מציעים במקומו מוצר אחר (אותו כלל כמו isFormula ב-api/substitutes.js)
+export function isFormula(product) {
+  return (product.keywords || []).includes('תמ"ל') || /תמ"ל|מטרנה|סימילאק|נוטרילון|תחליף חלב/.test(product.name);
+}
+
+// "850 גרם" -> parseSize(850, "גרם"). מארז, "4 × 160 גרם": הכמות הכוללת
 export function parseSizeText(text) {
+  const pack = String(text ?? "").match(/^(\d+)\s*[×x*]\s*([\d.]+)\s*(.+)$/);
+  if (pack) {
+    const each = parseSize(pack[2], pack[3]);
+    return each && { ...each, amount: each.amount * Number(pack[1]) };
+  }
   const m = String(text ?? "").match(/^([\d.]+)\s*(.+)$/);
   return m ? parseSize(m[1], m[2]) : null;
 }
