@@ -1,9 +1,9 @@
--- צופה בדשבורד: גישת קריאה בלבד, עם תאריך תפוגה (למרצה, דצמבר 2026)
+-- צופה בדשבורד: גישת קריאה בלבד, משעת התחלה ועד תאריך תפוגה (למרצה, דצמבר 2026)
 -- מריצים את כל הקובץ ב-SQL Editor של Supabase. אפשר להריץ שוב בלי נזק.
 --
 -- הצופים בטבלה נפרדת ולא ב-admins: מי שרשום ב-admins הוא מנהל מלא, וכך טעות או הרצה חוזרת של admin.sql
 -- לא יכולה להפוך צופה למנהל. is_admin() לא משתנה, ולכן כל פונקציה שמשנה נתונים נשארת חסומה לצופה.
--- רק 14 פונקציות הקריאה עוברות מ-is_admin() ל-can_view(). התפוגה נבדקת בכל קריאה.
+-- רק 14 פונקציות הקריאה עוברות מ-is_admin() ל-can_view(). ההתחלה והתפוגה נבדקות בכל קריאה.
 -- הרצה חוזרת של קובץ SQL אחר שמגדיר פונקציית קריאה מחזירה אותה למנהל בלבד: מריצים שוב את הקובץ הזה.
 -- המייל של הצופה לא נכנס לריפו: ממלאים אותו רק ב-SQL Editor (ראה סוף הקובץ).
 
@@ -16,10 +16,13 @@ create table if not exists public.dashboard_viewers (
   created_at timestamptz not null default now()
 );
 
+-- לפני starts_at הצופה חסום. בלי ערך: מתחיל מיד
+alter table public.dashboard_viewers add column if not exists starts_at timestamptz not null default now();
+
 alter table public.dashboard_viewers enable row level security;
 -- בלי מדיניות בכלל: סגורה לגמרי לדפדפן
 revoke all on public.dashboard_viewers from anon, authenticated;
-comment on table public.dashboard_viewers is 'צופים בדשבורד, קריאה בלבד עד expires_at. המנהלים ב-admins';
+comment on table public.dashboard_viewers is 'צופים בדשבורד, קריאה בלבד מ-starts_at עד expires_at. המנהלים ב-admins';
 
 -- ---------- האם המחובר צופה בתוקף ----------
 create or replace function public.is_viewer()
@@ -35,6 +38,7 @@ as $$
     join public.dashboard_viewers w on w.email = lower(u.email)
     where u.id = auth.uid()
       and u.email_confirmed_at is not null
+      and w.starts_at <= now()
       and w.expires_at > now()
   );
 $$;
@@ -166,10 +170,10 @@ on conflict (kind, place) do nothing;
 commit;
 
 -- ---------- הוספת צופה (רק ב-SQL Editor, לא בריפו) ----------
--- מחליפים את הכתובת במייל של חשבון Google של הצופה, מסירים את המקפים ומריצים. הרצה חוזרת מעדכנת את התאריך.
--- insert into public.dashboard_viewers (email, expires_at)
--- values (lower(trim('viewer@example.com')), '2026-12-31 23:59:59+02')
--- on conflict (email) do update set expires_at = excluded.expires_at;
+-- מחליפים את הכתובת במייל של חשבון Google של הצופה, מסירים את המקפים ומריצים. הרצה חוזרת מעדכנת את התאריכים.
+-- insert into public.dashboard_viewers (email, starts_at, expires_at)
+-- values (lower(trim('viewer@example.com')), '2026-12-22 16:00+02', '2026-12-31 23:59:59+02')
+-- on conflict (email) do update set starts_at = excluded.starts_at, expires_at = excluded.expires_at;
 --
 -- סגירת הגישה מיד:
 -- delete from public.dashboard_viewers where email = lower('viewer@example.com');

@@ -29,9 +29,11 @@ begin
     values (v_viewer, 'authenticated', 'authenticated', 'viewer-test@example.com', now());
   insert into public.dashboard_viewers (email, expires_at) values ('viewer-test@example.com', now() + interval '1 day');
 
-  foreach v_who in array array['viewer', 'expired', 'admin'] loop
-    if v_who = 'expired' then
-      update public.dashboard_viewers set expires_at = now() - interval '1 second' where email = 'viewer-test@example.com';
+  foreach v_who in array array['viewer', 'early', 'expired', 'admin'] loop
+    if v_who = 'early' then
+      update public.dashboard_viewers set starts_at = now() + interval '1 second' where email = 'viewer-test@example.com';
+    elsif v_who = 'expired' then
+      update public.dashboard_viewers set starts_at = now() - interval '1 day', expires_at = now() - interval '1 second' where email = 'viewer-test@example.com';
     end if;
     perform set_config('request.jwt.claims', json_build_object('sub', case when v_who = 'admin' then v_admin else v_viewer end, 'role', 'authenticated')::text, true);
 
@@ -43,7 +45,7 @@ begin
       exception when others then v_state := sqlstate || ' ' || sqlerrm;
       end;
       execute 'reset role';
-      if (v_who = 'expired' and v_state like '42501%') or (v_who <> 'expired' and v_state = 'ok') then v_pass := v_pass + 1;
+      if (v_who in ('early', 'expired') and v_state like '42501%') or (v_who in ('viewer', 'admin') and v_state = 'ok') then v_pass := v_pass + 1;
       else v_bad := array_append(v_bad, v_who || ' ' || v_fn || ': ' || v_state); end if;
     end loop;
 
@@ -62,11 +64,11 @@ begin
       end loop;
     end if;
 
-    -- תמונות: צופה קורא ולא מעלה. מי שפג תוקפו לא רואה כלום
+    -- תמונות: צופה קורא ולא מעלה. מי שעוד לא התחיל או שפג תוקפו לא רואה כלום
     execute 'set local role authenticated';
     select count(*) into n from storage.objects where bucket_id = 'catalog-images';
     execute 'reset role';
-    if (v_who = 'expired') = (n = 0) then v_pass := v_pass + 1; else v_bad := array_append(v_bad, v_who || ' תמונות: ' || n); end if;
+    if (v_who in ('early', 'expired')) = (n = 0) then v_pass := v_pass + 1; else v_bad := array_append(v_bad, v_who || ' תמונות: ' || n); end if;
     if v_who <> 'admin' then
       v_state := 'ok';
       begin

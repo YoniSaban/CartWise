@@ -81,8 +81,9 @@
 | מס' | שדה | סוג | תיאור |
 |---:|---|---|---|
 | 1 | `email` | text, מפתח | המייל של חשבון Google של הצופה |
-| 2 | `expires_at` | timestamptz, חובה | אחרי המועד הזה הגישה נסגרת לבד |
-| 3 | `created_at` | timestamptz | |
+| 2 | `starts_at` | timestamptz | לפני המועד הזה הצופה חסום. ברירת מחדל: מיד |
+| 3 | `expires_at` | timestamptz, חובה | אחרי המועד הזה הגישה נסגרת לבד |
+| 4 | `created_at` | timestamptz | |
 
 סגורה לגמרי לדפדפן, ונפרדת מ-`admins` כדי שצופה לא יהפוך למנהל בטעות. ממלאים ב-SQL Editor.
 
