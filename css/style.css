@@ -481,6 +481,9 @@ h1:focus { outline: none; }
 
 #basket-empty { margin-bottom: 8px; }
 #basket { grid-template-columns: minmax(0, 1fr); } /* שם ארוך לא מרחיב את הכרטיסים מעבר לשוליים */
+/* שם שלא נכנס ליד הכפתורים מקבל שורה משלו, ולא עולה על ה-+ (סבתא) */
+#screen-basket .card { flex-wrap: wrap; }
+#screen-basket .item-info { flex: 1 1 0; min-width: min-content; }
 
 /* הסל שלי: "חזרה" צר, מימין ל"השווה" */
 .btn-basket-back { height: 52px; padding: 0 12px; }
