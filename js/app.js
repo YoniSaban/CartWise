@@ -3109,7 +3109,7 @@ async function init() {
   const authReady = setupAuth().catch(() => ({}));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=137"),
+      loadJson("data/products.json?v=138"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {
