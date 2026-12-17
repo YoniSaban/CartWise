@@ -6,7 +6,7 @@ import { findSubstitutes } from "./substitutes.js?v=22";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
-import * as tips from "./tips.js?v=3";
+import * as tips from "./tips.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 
@@ -541,6 +541,9 @@ function categoryOrder() {
 function categoryButton(label, category, onSelect) {
   const pressed = category === activeCategory;
   const btn = el("button", { type: "button", class: "chip", "aria-pressed": String(pressed) }, label);
+  // מספר המוצרים מוצג רק בעמודת הקטגוריות במחשב
+  const n = category ? products.filter((p) => p.category === category).length : products.length;
+  btn.append(el("span", { class: "chip-count" }, ` (${n})`));
   btn.addEventListener("click", () => onSelect(pressed));
   return btn;
 }
@@ -565,6 +568,52 @@ function stickyHeight() {
 function scrollToResults() {
   const top = $("products-title").getBoundingClientRect().top + window.scrollY - stickyHeight();
   if (window.scrollY > top) window.scrollTo(0, top);
+}
+
+// ---- מסך רחב: קטגוריות, מוצרים וסל זה לצד זה (מיילסטון 36) ----
+
+const wide = window.matchMedia("(min-width: 1100px)");
+
+// הסל והקטגוריות עוברים לעמודות הצד באותו DOM, וחוזרים למקומם כשהחלון צר. כך יש סל אחד ומזהה אחד לכל רכיב
+function placeColumns() {
+  const basketHome = wide.matches ? $("build-basket") : $("screen-basket");
+  const from = wide.matches ? $("screen-basket") : $("build-basket");
+  basketHome.append(...from.childNodes);
+  // בעמודת הצד "הסל שלי" הוא כותרת משנה של בניית הסל
+  if (wide.matches) $("basket-title").setAttribute("aria-level", "2");
+  else $("basket-title").removeAttribute("aria-level");
+  if (wide.matches) $("build-cats").append($("categories"));
+  else document.querySelector("#build-main .toolbar").after($("categories"));
+}
+
+function setupColumns() {
+  placeColumns();
+  wide.addEventListener("change", () => {
+    const focused = document.activeElement;
+    placeColumns();
+    // "הסל שלי" היה פתוח והחלון הורחב: הסל עכשיו בצד של בניית הסל
+    if (wide.matches && !$("screen-basket").hidden) {
+      goBasket();
+    } else if (focused && focused !== document.body) {
+      // העברה ב-DOM מאבדת את הפוקוס. החלון הוצר והסל עבר למסך שלו: הפוקוס לכפתור שפותח אותו
+      const target = focused.getClientRects().length ? focused : $("screen-basket").contains(focused) ? $("btn-to-basket") : null;
+      target?.focus({ preventScroll: true });
+    }
+    updateStickyHeight();
+    updateScrollUi();
+  });
+  window.addEventListener("resize", updateScrollUi);
+  $("skip-basket").addEventListener("click", (e) => {
+    e.preventDefault();
+    (wide.matches ? $("basket-title") : $("btn-to-basket")).focus();
+  });
+}
+
+// עמודות הצד לא גבוהות מהמסך, כדי ש"השווה" יהיה גלוי גם בראש הדף וגם אחרי גלילה
+function updateColumns() {
+  if (!wide.matches || $("screen-build").hidden) return;
+  const top = Math.max(8, $("build-main").getBoundingClientRect().top);
+  $("screen-build").style.setProperty("--side-h", `${Math.max(280, window.innerHeight - top - 8)}px`);
 }
 
 // ---- מקום בבניית הסל, וכפתור "למעלה" ----
@@ -606,17 +655,22 @@ function restoreBuildPlace() {
 // אחרי חזרה לבניית הסל: אותו מקום, והפוקוס על המוצר שם. בראש הדף: על הכותרת
 function returnToBuild() {
   const card = restoreBuildPlace();
-  (card ?? $("build-title")).focus({ preventScroll: true });
+  const target = toBasket ? $("basket-title") : card;
+  toBasket = false;
+  (target ?? $("build-title")).focus({ preventScroll: true });
 }
 
 function updateScrollUi() {
+  updateColumns();
   const bar = document.querySelector("#screen-build .toolbar");
   bar.classList.toggle("stuck", !$("screen-build").hidden && bar.getBoundingClientRect().top <= 0);
   const top = $("btn-to-top");
   top.hidden = window.scrollY < window.innerHeight * 2;
   // בטלפון "למעלה" יושב בתוך הפס הדבוק בתחתית (שמפנה לו מקום), ולא צף מעל התוכן (סבתא, גרשון).
   // בסוף הדף הפס מפסיק להיות דבוק ועולה עם התוכן, ואז הכפתור מוסתר. הוא חוזר כשגוללים למעלה
-  const actions = document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
+  // במסך הרחב "השווה" בעמודת הסל, ולא בתחתית הדף
+  const actions = wide.matches && !$("screen-build").hidden ? null
+    : document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar");
   if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
   // במסך הסל יש בפס שלושה כפתורים, ואין בו מקום ל"למעלה" בלי לדחוס את "השווה"
   if (!$("screen-basket").hidden && window.matchMedia("(max-width: 839px)").matches) top.hidden = true;
@@ -648,6 +702,7 @@ function renderCategories() {
   const row = $("categories");
   // הציור מחדש לא מחזיר את השורה להתחלה
   const scroll = row.scrollLeft;
+  const sideScroll = $("build-cats").scrollTop;
   row.replaceChildren();
   // "כל המוצרים" ראשון ומוסתר (הסינון מתבטל בלחיצה נוספת או ב"כל הקטגוריות"). הקטגוריות מתחילות במקום 1
   const all = categoryButton("כל המוצרים", null, () => {
@@ -663,6 +718,7 @@ function renderCategories() {
     }));
   });
   row.scrollLeft = scroll;
+  $("build-cats").scrollTop = sideScroll;
 }
 
 function openCategories() {
@@ -687,6 +743,7 @@ function renderBasket() {
   if (autoNote.textContent && autoNote.dataset.count !== String(basket.items().length)) autoNote.textContent = "";
   const items = basket.items();
   const list = $("basket");
+  const scroll = list.scrollTop;
   list.replaceChildren();
 
   for (const { barcode, qty } of items) {
@@ -705,6 +762,9 @@ function renderBasket() {
     li.append(productInfo(p, false), controls);
     list.append(li);
   }
+
+  // במחשב הסל נגלל בעמודה שלו: נשארים באותו מקום
+  list.scrollTop = scroll;
 
   const n = items.length;
   $("basket-count").textContent = n ? countText(n) : "הסל ריק";
@@ -739,6 +799,13 @@ function render() {
   dropRecalled();
   renderPromos();
   renderProducts();
+  renderBasket();
+}
+
+// הסל השתנה מתוך הסל עצמו: הכרטיסים רק מסומנים מחדש. במחשב הם גלויים לידו, וציור מחדש היה מזיז את הדף
+function refreshBasket() {
+  renderPromos();
+  document.querySelectorAll("#products .product-add").forEach((b) => markCard(b, byBarcode.get(b.dataset.barcode)));
   renderBasket();
 }
 
@@ -780,6 +847,7 @@ function handleClick(event) {
   if (action === "add" || action === "deal") {
     // לחיצה מוסיפה, לחיצה נוספת מסירה. המשתמש נשאר בגריד (או במסך המבצעים), על אותו כרטיס
     const had = basket.has(barcode);
+    let added = false;
     if (had) basket.remove(barcode);
     else {
       basket.add(barcode);
@@ -787,24 +855,27 @@ function handleClick(event) {
       const deal = action === "deal" && findDeal(barcode);
       for (let i = deal ? dealQty(deal) : 1; i > 1; i--) basket.changeQty(barcode, 1);
       trackAdd(barcode);
+      added = true;
     }
     if (action === "add") {
       markCard(btn, byBarcode.get(barcode));
       renderPromos();
       renderBasket();
     } else render();
-    const added = had ? 0 : basket.items().find((it) => it.barcode === barcode).qty;
-    announce(`${name} ${had ? "הוסר מהסל" : "נוסף לסל"}${added > 1 ? `, ${added} יחידות` : ""}. בסל ${countText(basket.items().length)}`);
+    // במחשב המוצר החדש נכנס לסוף הסל: גוללים אליו
+    if (added) $("basket").scrollTop = $("basket").scrollHeight;
+    const units = had ? 0 : basket.items().find((it) => it.barcode === barcode).qty;
+    announce(`${name} ${had ? "הוסר מהסל" : "נוסף לסל"}${units > 1 ? `, ${units} יחידות` : ""}. בסל ${countText(basket.items().length)}`);
     focusButton(action, barcode);
   } else if (action === "inc" || action === "dec") {
     basket.changeQty(barcode, action === "inc" ? 1 : -1);
-    render();
+    refreshBasket();
     const qty = basket.items().find((it) => it.barcode === barcode).qty;
     announce(`כמות של ${name}: ${qtyText(barcode, qty)}`);
     if (!focusButton(action, barcode)) focusButton(action === "inc" ? "dec" : "inc", barcode);
   } else if (action === "remove") {
     basket.remove(barcode);
-    render();
+    refreshBasket();
     announce(`${name} הוסר מהסל. בסל ${countText(basket.items().length)}`);
     // הפוקוס עובר ל"הסר" של המוצר הבא בסל, ואם אין, לכותרת הדף
     const removes = [...document.querySelectorAll('#basket [data-action="remove"]')];
@@ -832,8 +903,17 @@ function showScreen(id, nav = "push") {
   updateScrollUi();
 }
 
+// "הסל שלי" ממסך המבצעים במחשב: אחרי החזרה לבניית הסל הפוקוס על הסל
+let toBasket = false;
+
 // מעבר לדף "הסל שלי", עם רישום בהיסטוריה: "חזרה" של הטלפון מחזיר לגריד
 function goBasket() {
+  // במסך הרחב הסל הוא חלק מבניית הסל
+  if (wide.matches) {
+    toBasket = true;
+    goBuild();
+    return;
+  }
   showScreen("screen-basket");
   render();
   $("basket-title").focus();
@@ -887,7 +967,7 @@ function handlePopState(event) {
     if (promoState.city !== $("city").value) loadPromos();
     else renderPromos();
     $("promos-title").focus();
-  } else if (screen === "screen-basket") {
+  } else if (screen === "screen-basket" && !wide.matches) {
     showScreen("screen-basket", "none");
     render();
     $("basket-title").focus();
@@ -3111,6 +3191,7 @@ async function init() {
   // רשימת הקניות לא תלויה במוצרים ובמחירים: עובדת גם בלי אינטרנט
   tips.setup(["screen-build", "screen-list"]);
   setupList();
+  setupColumns();
   setupScrollUi();
   const authReady = setupAuth().catch(() => ({}));
   // החיבור השמור כבר נקרא מהדפדפן: חבר קהילה לא רואה את הבועה אפילו לרגע
@@ -3216,10 +3297,10 @@ async function init() {
       resetClear();
       basket.clear();
       $("auto-note").textContent = "";
-      render();
+      refreshBasket();
       announce("הסל רוקן");
       // לכותרת של המסך, ולא לחיפוש: בטלפון פוקוס בחיפוש פותח את המקלדת בלי שביקשו (סבתא)
-      (btn.closest("#screen-basket") ? $("basket-title") : $("build-title")).focus({ preventScroll: true });
+      (btn.closest("#screen-basket, #build-basket") ? $("basket-title") : $("build-title")).focus({ preventScroll: true });
     });
   });
   // מוסיף לסל את מוצרי הסל האוטומטי שעוד לא בו. מה שכבר בסל נשאר כמו שהוא

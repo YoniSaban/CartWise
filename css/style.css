@@ -483,9 +483,9 @@ h1:focus { outline: none; }
 
 /* הסל שלי: "חזרה" צר, מימין ל"השווה" */
 .btn-basket-back { height: 52px; padding: 0 12px; }
-#screen-basket .action-row { gap: 8px; }
-#screen-basket .btn-compare { flex: 1 1 auto; padding: 0 8px; }
-#screen-basket .btn-clear { min-width: 76px; white-space: nowrap; } /* רוחב קבוע ל"נקה סל", "בטוח?" ו"לא נוקה" */
+#screen-basket .action-row, #build-basket .action-row { gap: 8px; }
+:is(#screen-basket, #build-basket) .btn-compare { flex: 1 1 auto; padding: 0 8px; }
+:is(#screen-basket, #build-basket) .btn-clear { min-width: 76px; white-space: nowrap; } /* רוחב קבוע ל"נקה סל", "בטוח?" ו"לא נוקה" */
 
 /* המלצת חלופות: כרטיס לכל מוצר שחסר ברשת */
 .subs { margin-top: 8px; }
@@ -1260,4 +1260,59 @@ main.credits { max-width: 960px; }
   body.to-top-on #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 264px)); width: 48px; padding: 0; font-size: 0; }
   body.to-top-on #btn-to-top.to-top::after { content: "↑" / ""; font-size: 22px; line-height: 1; }
   body.to-top-on .screen:not([hidden]) :is(.actions, .action-bar) { padding-inline-end: 56px; }
+}
+
+/* אזור ההודעה קיים גם כשהוא ריק, כדי שקורא מסך יקריא אותה (סבתא) */
+#list-share-status:empty { display: block; margin: 0; }
+
+/* ---- מחשב (מיילסטון 36). הטלפון לא משתנה ---- */
+.chip-count, .tip-wide { display: none; }
+.build-main { display: contents; }
+.build-cats:empty, .build-basket:empty { display: none; }
+.skip-link { position: absolute; inset-inline-start: -9999px; }
+.skip-link:focus { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 30; padding: 12px 20px; font-weight: 700; color: var(--white); background: var(--blue); border-radius: var(--radius); }
+
+@media (min-width: 840px) {
+  main:has(#screen-build:not([hidden])), main:has(#screen-promos:not([hidden])),
+  body:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) .topbar-inner { max-width: 1040px; }
+  .products { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .promo-chains, .promo-cats { flex-wrap: wrap; overflow-x: visible; }
+  /* העמודה רחבה, ואין מקום ל"למעלה" לידה: הוא בתוך הפס התחתון, כמו בטלפון */
+  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 504px)); width: 48px; padding: 0; font-size: 0; }
+  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top::after { content: "↑" / ""; font-size: 22px; line-height: 1; }
+  body.to-top-on :is(#screen-build, #screen-promos):not([hidden]) .action-bar { padding-inline-end: 56px; }
+}
+
+@media (min-width: 1100px) {
+  .promo-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  main:has(#screen-build:not([hidden])), body:has(#screen-build:not([hidden])) .topbar-inner { max-width: 1280px; }
+  #screen-build:not([hidden]) { display: grid; grid-template-columns: 200px minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+  .build-main { display: block; min-width: 0; padding-bottom: 32px; }
+  #build-main .products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #build-main .action-bar, .build-clear, #btn-all-categories, #build-basket .btn-basket-back { display: none; }
+  .tip-narrow { display: none; }
+  .tip-wide { display: block; }
+
+  /* "למעלה" בתוך עמודת המוצרים, ולא מעל הסל */
+  body:has(#screen-build:not([hidden])) .to-top { inset-inline-end: calc(max(0px, 50% - 640px) + 376px); bottom: 24px; }
+
+  .build-cats, .build-basket { position: sticky; top: 8px; max-height: var(--side-h, calc(100vh - 104px)); }
+  .build-cats { overflow-y: auto; }
+  .build-cats .categories-row { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 2px; position: static; margin: 0; padding: 4px; overflow: visible; background: none; }
+  .build-cats .chip, .build-cats .chip-all-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: auto; min-height: 44px; padding: 8px 12px; text-align: start; white-space: normal; border-color: transparent; border-radius: var(--radius); }
+  .build-cats .chip-count { display: inline; flex-shrink: 0; }
+
+  .build-basket { display: flex; flex-direction: column; padding: 16px; background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+  .build-basket > * { flex-shrink: 0; }
+  .build-basket h1 { font-size: 20px; }
+  .build-basket .subtitle { margin-bottom: 8px; }
+  .build-basket #basket { display: block; flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+  .build-basket #basket .card { padding: 10px 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+  .build-basket #basket .card { flex-wrap: wrap; gap: 4px 8px; }
+  .build-basket #basket .item-info { flex: 1 1 100%; }
+  .build-basket .actions { position: static; margin-top: 8px; padding: 12px 0 0; background: none; box-shadow: none; border-top: 1px solid var(--border); }
+}
+
+@media (min-width: 1280px) {
+  #build-main .products { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

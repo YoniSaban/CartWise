@@ -6,6 +6,7 @@ const TIPS = {
   "screen-build": {
     title: "ברוכים הבאים! כך מתחילים",
     text: 'לחצו על ה-+ ליד כל מוצר שאתם רוצים לקנות. רוצים לקצר? לחצו על "סל אוטומטי". כשהסל מוכן, לחצו למטה על "הסל שלי", ואז על "השווה".',
+    wide: 'לחצו על ה-+ ליד כל מוצר שאתם רוצים לקנות, והוא יופיע בסל שבצד. רוצים לקצר? לחצו על "סל אוטומטי". כשהסל מוכן, לחצו בסל על "השווה".',
   },
   "screen-subs": {
     title: "יש מוצרים שחסרים בחלק מהרשתות",
@@ -64,7 +65,10 @@ export function setup(ready) {
     box.setAttribute("aria-labelledby", title.id);
     const logo = make("img", { src: "assets/logo-icon.png", alt: "", width: 44, height: 44 });
     const close = make("button", { type: "button", className: "btn-primary tip-close", textContent: "הבנתי" });
-    box.append(logo, title, make("p", { textContent: tip.text }), close);
+    box.append(logo, title, make("p", { textContent: tip.text, className: tip.wide ? "tip-narrow" : "" }));
+    // נוסח נפרד למסך הרחב, שבו הסל פתוח בצד (מיילסטון 36)
+    if (tip.wide) box.append(make("p", { textContent: tip.wide, className: "tip-wide" }));
+    box.append(close);
     subtitle.before(row);
     row.append(subtitle, btn);
     row.after(box);

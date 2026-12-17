@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=81">
+  <link rel="stylesheet" href="css/style.css?v=82">
 </head>
 <body>
   <header class="topbar">
@@ -56,6 +56,9 @@
 
   <main>
     <section id="screen-build" class="screen" aria-labelledby="build-title">
+      <a id="skip-basket" class="skip-link" href="#screen-build">דילוג לסל</a>
+      <nav id="build-cats" class="build-cats" aria-label="קטגוריות"></nav>
+      <div id="build-main" class="build-main">
       <div class="title-row">
         <h1 id="build-title" tabindex="-1">בניית סל</h1>
         <div class="city">
@@ -67,7 +70,7 @@
       <div class="auto-row">
         <button id="btn-auto" type="button" class="btn-secondary btn-auto" hidden>סל אוטומטי</button>
         <button id="btn-promos" type="button" class="btn-secondary btn-promos">מבצעים</button>
-        <button type="button" class="btn-clear js-clear" disabled>נקה סל</button>
+        <button type="button" class="btn-clear js-clear build-clear" disabled>נקה סל</button>
       </div>
       <p id="auto-note" class="note auto-note"></p>
 
@@ -95,6 +98,8 @@
       <div class="action-bar" role="group" aria-label="פעולות על הסל">
         <button id="btn-to-basket" type="button" class="btn-primary btn-to-basket">הסל שלי (0)</button>
       </div>
+      </div>
+      <aside id="build-basket" class="build-basket" aria-labelledby="basket-title"></aside>
     </section>
 
     <section id="screen-basket" class="screen" aria-labelledby="basket-title" hidden>
@@ -305,6 +310,6 @@
 
   <p id="announcer" class="visually-hidden" aria-live="polite"></p>
 
-  <script type="module" src="js/app.js?v=234"></script>
+  <script type="module" src="js/app.js?v=238"></script>
 </body>
 </html>
