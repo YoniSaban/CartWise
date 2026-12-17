@@ -956,6 +956,13 @@ function renderRecallNotice() {
   }
 }
 
+// סניף אונליין: המשלוח לא בסכום. שורה כהה צמודה למחיר, כדי שלא יחשבו שזה כל מה שמשלמים (סבתא)
+function deliveryNote(onlineChains) {
+  if (!onlineChains.length) return "";
+  const text = onlineChains.length === 1 ? "לא כולל דמי משלוח" : `לא כולל דמי משלוח: ${onlineChains.length} הזמנות, ${onlineChains.length} משלוחים`;
+  return el("p", { class: "delivery-note" }, text);
+}
+
 function renderResults({ results, notFound }, counted) {
   const list = $("results");
   list.replaceChildren();
@@ -993,8 +1000,10 @@ function renderResults({ results, notFound }, counted) {
     if (!r.complete) head.append(el("span", { class: "tag tag-partial" }, "חלקי"));
     li.append(
       head,
-      el("p", { class: "chain-store" }, r.chain.store_name),
+      // באונליין "לא כולל דמי משלוח" כתוב ליד המחיר, ולא פעמיים
+      el("p", { class: "chain-store" }, r.chain.online ? "הזמנה באתר הרשת" : r.chain.store_name),
       el("p", { class: r.complete ? "price" : "price partial" }, formatPrice(r.total)),
+      deliveryNote(r.chain.online ? [r.chain] : []),
       // סל חלקי: אומרים על כמה מוצרים הסכום, כדי שלא ישוו אותו לסל מלא (גרשון)
       el("p", { class: r.complete ? "result-status" : "result-status partial" },
         r.complete ? statusText(r, counted) : `חלקי: הסכום על ${counted - r.missing.length} מתוך ${counted} מוצרים`)
@@ -1055,6 +1064,13 @@ function renderResults({ results, notFound }, counted) {
   box.append(ul);
 }
 
+// בסל מפוצל עם רשת אונליין אחת: אומרים של מי המשלוח. שתי רשתות אונליין: שני משלוחים
+function splitDeliveryNote(split) {
+  const online = split.parts.filter((p) => p.chain.online).map((p) => p.chain);
+  if (online.length !== 1) return deliveryNote(online);
+  return el("p", { class: "delivery-note" }, `לא כולל דמי משלוח של \u2068${online[0].name}\u2069`);
+}
+
 function splitCoverText(n) {
   if (lastNotFound.length) return `כולל את כל ${n} המוצרים שנמצאו`;
   return `סל מלא · ${countText(n)}`;
@@ -1074,6 +1090,7 @@ function renderSplit(split, maxComplete = 0) {
     head,
     el("p", { class: "chain-store" }, names),
     el("p", { class: "price" }, formatPrice(split.total)),
+    splitDeliveryNote(split),
     el("p", { class: "result-status" }, splitCoverText(split.parts.reduce((n, p) => n + p.lines.length, 0)))
   );
   // חיסכון אחד, מצטבר: לעומת הרשת היקרה = הזולה מול היקרה + הפיצול מול הזולה. זה גם הסכום שנספר ב"קניתי"
@@ -1239,7 +1256,7 @@ function showResults(nav = "push") {
   const bestPartial = results.find((r) => r.cheapestPartial);
   tips.setReady("screen-results", Boolean(split || best || bestPartial));
   const partialText = !bestPartial ? ""
-    : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}, ${formatPrice(bestPartial.total)}`;
+    : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}${bestPartial.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(bestPartial.total)}`;
   if (best) announce(`הזול ביותר: ${best.chain.name}${best.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(best.total)}${partialText}${lost}`);
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
