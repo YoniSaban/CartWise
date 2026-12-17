@@ -607,6 +607,11 @@ function setupColumns() {
     e.preventDefault();
     (wide.matches ? $("basket-title") : $("btn-to-basket")).focus();
   });
+  // בסל ארוך יש עשרות כפתורים לפני "השווה" (סבתא)
+  $("skip-compare").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.querySelector("#build-basket .js-compare")?.focus();
+  });
 }
 
 // עמודות הצד לא גבוהות מהמסך, כדי ש"השווה" יהיה גלוי גם בראש הדף וגם אחרי גלילה
@@ -769,6 +774,7 @@ function renderBasket() {
   const n = items.length;
   $("basket-count").textContent = n ? countText(n) : "הסל ריק";
   $("basket-empty").hidden = n > 0;
+  $("skip-compare").hidden = n === 0;
   for (const id of ["btn-to-basket", "btn-promos-basket"]) {
     $(id).textContent = `הסל שלי (${n})`;
     $(id).setAttribute("aria-label", `הסל שלי, ${n ? countText(n) : "ריק"}`);
@@ -777,7 +783,8 @@ function renderBasket() {
   // "השווה" ו"נקה סל" רק בדף "הסל שלי"
   document.querySelectorAll(".js-compare").forEach((btn) => {
     btn.disabled = n === 0;
-    btn.textContent = n ? `השווה (${countText(n)})` : "השווה (סל ריק)";
+    // בעמודת הסל "הסל ריק" כבר כתוב מעל הכפתור
+    btn.replaceChildren(n ? `השווה (${countText(n)})` : "השווה", n ? "" : el("span", { class: "tip-narrow" }, " (סל ריק)"));
   });
   document.querySelectorAll(".js-clear").forEach((btn) => (btn.disabled = n === 0));
 }

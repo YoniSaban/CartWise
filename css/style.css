@@ -480,6 +480,7 @@ h1:focus { outline: none; }
 .action-bar .btn-to-basket { flex: 1 1 auto; }
 
 #basket-empty { margin-bottom: 8px; }
+#basket { grid-template-columns: minmax(0, 1fr); } /* שם ארוך לא מרחיב את הכרטיסים מעבר לשוליים */
 
 /* הסל שלי: "חזרה" צר, מימין ל"השווה" */
 .btn-basket-back { height: 52px; padding: 0 12px; }
@@ -1258,7 +1259,7 @@ main.credits { max-width: 960px; }
 @media (max-width: 839px) {
   /* אותו specificity כמו הכלל של bottom 140 למעלה: הכלל הזה חייב להישאר אחריו בקובץ */
   body.to-top-on #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 264px)); width: 48px; padding: 0; font-size: 0; }
-  body.to-top-on #btn-to-top.to-top::after { content: "↑" / ""; font-size: 22px; line-height: 1; }
+  body.to-top-on #btn-to-top.to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
   body.to-top-on .screen:not([hidden]) :is(.actions, .action-bar) { padding-inline-end: 56px; }
 }
 
@@ -1267,6 +1268,7 @@ main.credits { max-width: 960px; }
 
 /* ---- מחשב (מיילסטון 36). הטלפון לא משתנה ---- */
 .chip-count, .tip-wide { display: none; }
+.skip-compare { display: none; }
 .build-main { display: contents; }
 .build-cats:empty, .build-basket:empty { display: none; }
 .skip-link { position: absolute; inset-inline-start: -9999px; }
@@ -1279,7 +1281,7 @@ main.credits { max-width: 960px; }
   .promo-chains, .promo-cats { flex-wrap: wrap; overflow-x: visible; }
   /* העמודה רחבה, ואין מקום ל"למעלה" לידה: הוא בתוך הפס התחתון, כמו בטלפון */
   body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top { bottom: 16px; inset-inline-end: max(16px, calc(50% - 504px)); width: 48px; padding: 0; font-size: 0; }
-  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top::after { content: "↑" / ""; font-size: 22px; line-height: 1; }
+  body.to-top-on:has(#screen-build:not([hidden]), #screen-promos:not([hidden])) #btn-to-top.to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
   body.to-top-on :is(#screen-build, #screen-promos):not([hidden]) .action-bar { padding-inline-end: 56px; }
 }
 
@@ -1293,8 +1295,12 @@ main.credits { max-width: 960px; }
   .tip-narrow { display: none; }
   .tip-wide { display: block; }
 
-  /* "למעלה" בתוך עמודת המוצרים, ולא מעל הסל */
-  body:has(#screen-build:not([hidden])) .to-top { inset-inline-end: calc(max(0px, 50% - 640px) + 376px); bottom: 24px; }
+  .skip-compare:not([hidden]) { display: block; }
+
+  /* "למעלה": עיגול בשורת החיפוש הדבוקה, שמפנה לו מקום. כך הוא לא מכסה מוצרים ולא את הסל (גרשון) */
+  body:has(#screen-build:not([hidden])) .to-top { top: 8px; bottom: auto; inset-inline-end: calc(max(0px, 50% - 640px) + 360px); width: 48px; padding: 0; font-size: 0; }
+  body:has(#screen-build:not([hidden])) .to-top::after { content: "↑"; content: "↑" / ""; font-size: 22px; line-height: 1; }
+  body:has(.to-top:not([hidden])) #build-main .toolbar { padding-inline-end: 64px; }
 
   .build-cats, .build-basket { position: sticky; top: 8px; max-height: var(--side-h, calc(100vh - 104px)); }
   .build-cats { overflow-y: auto; }
