@@ -1077,12 +1077,21 @@ function moreButton(id, name, body) {
   body.id = id;
   body.hidden = !openDetails.has(id);
   const btn = el("button", { type: "button", class: "btn-details", "aria-expanded": String(!body.hidden), "aria-controls": id, "aria-label": `פירוט: ${name}` }, "פירוט");
-  btn.addEventListener("click", () => {
+  const toggle = () => {
     body.hidden = !body.hidden;
     btn.setAttribute("aria-expanded", String(!body.hidden));
     if (body.hidden) openDetails.delete(id);
     else openDetails.add(id);
+  };
+  btn.addEventListener("click", toggle);
+  // פירוט של סל גדול ארוך כמה מסכים: סוגרים גם מהסוף, וחוזרים לראש אותה רשת (גרשון)
+  const close = el("button", { type: "button", class: "btn-details btn-details-close", "aria-label": `סגירת הפירוט: ${name}` }, "סגירת הפירוט");
+  close.addEventListener("click", () => {
+    toggle();
+    btn.focus({ preventScroll: true });
+    btn.closest(".card, .hero").scrollIntoView({ block: "start" });
   });
+  body.append(close);
   return btn;
 }
 
@@ -1268,9 +1277,20 @@ function splitCoverText(n) {
   return `סל מלא · ${countText(n)}`;
 }
 
+// החיסכון במבצעים בסל המפוצל: המחיר הרגיל של כל שורה נמצא בתוצאה של אותה רשת
+function splitPromoSaving(split, results) {
+  let saving = 0;
+  for (const part of split.parts) {
+    const lines = new Map(results.find((r) => r.chain === part.chain).lines.map((l) => [l.barcode, l]));
+    for (const { barcode, amount } of part.lines) saving += (lines.get(barcode).regular ?? amount) - amount;
+  }
+  return saving;
+}
+
 // כרטיס "בשתי רשתות": הסל הזול ביותר בשתי רשתות. split: מ-splitBasket, null מסתיר את הכרטיס
 // maxComplete: הסל היקר ביותר מבין הרשתות עם סל מלא (באגורות). ממנו נספר החיסכון במונה
-function renderSplit(split, maxComplete = 0) {
+// promoSaving: כמה נחסך במבצעים בשתי הרשתות יחד (באגורות)
+function renderSplit(split, maxComplete = 0, promoSaving = 0) {
   const box = $("split");
   box.replaceChildren();
   box.hidden = !split;
@@ -1285,6 +1305,7 @@ function renderSplit(split, maxComplete = 0) {
     el("p", { class: "result-saving" }, split.base ? `חוסכים ${formatPrice(split.saving)} לעומת קנייה ברשת אחת` : "משלים את כל הסל בשתי רשתות"),
     el("p", { class: "chain-store" }, splitCoverText(split.parts.reduce((n, p) => n + p.lines.length, 0)))
   );
+  if (promoSaving > 0) box.append(el("p", { class: "result-promo" }, `חסכת במבצעים ${formatPrice(promoSaving)}`));
   // חיסכון אחד, מצטבר: לעומת הרשת היקרה = הזולה מול היקרה + הפיצול מול הזולה. זה גם הסכום שנספר ב"קניתי"
   const vsExpensive = maxComplete - split.total;
   const purchase = vsExpensive > 0 ? { amount: vsExpensive, kind: "split", chainId: null } : null;
@@ -1421,7 +1442,7 @@ function showResults(nav = "push") {
     ? "כולל מבצעים לכל הלקוחות. מבצעי מועדון מסומנים ולא נכללים במחיר"
     : "מחירי מדף, לא כולל מבצעים";
   const complete = results.filter((r) => r.complete);
-  renderSplit(split, complete.length ? Math.max(...complete.map((r) => r.total)) : 0);
+  renderSplit(split, complete.length ? Math.max(...complete.map((r) => r.total)) : 0, split ? splitPromoSaving(split, results) : 0);
   $("not-found-section").hidden = false;
   const best = results.find((r) => r.cheapest);
   const lost = !notFound.length ? ""
