@@ -1,11 +1,11 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
-import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=24";
-import { findSubstitutes } from "./substitutes.js?v=21";
+import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=25";
+import { findSubstitutes } from "./substitutes.js?v=22";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
-import * as shoppingList from "./list.js?v=7";
+import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=2";
 
 const $ = (id) => document.getElementById(id);
@@ -1354,7 +1354,7 @@ function subCard(chain, barcode) {
   if (step && !new RegExp(`(מידה|שלב|מס'?|מ['׳])\\s*${step[2].replace("+", "\\+")}(?![\\d+])`).test(subName(s.item))) {
     li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
   }
-  for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: "sub-price" }, line));
+  for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: line.startsWith("⚠") ? "sub-warn" : "sub-price" }, line));
   if (s.reason) li.append(el("p", { class: "sub-reason" }, subReason(s.reason, s.item, p)));
   const buttons = el("div", { class: "sub-actions" });
   buttons.append(
@@ -1399,6 +1399,10 @@ function decideAll(value, chainId = null) {
 // קיצורים של שמות בקבלה ("תח.רחצה", "750מ", "6יח") למילים מלאות, כדי שיהיה ברור מה המוצר
 const ABBREV = [
   [/(^|\s)תח\.\s?/g, "$1תחליב "],
+  [/(^|\s)ש\.אשפה\+?/g, "$1שקיות אשפה "],
+  // מילים בעברית ובאנגלית שהודבקו ("XXLשרוךXPO")
+  [/([א-ת])(?=[A-Za-z]{2})/g, "$1 "],
+  [/([A-Za-z]{2})(?=[א-ת])/g, "$1 "],
   [/(^|\s)דאו(?=\s)/g, "$1דאודורנט"],
   [/(\d)\s?(מל|מ"ל)(?=\s|$)/g, '$1 מ"ל'],
   [/(\d)\s?ל(?=\s|$)/g, "$1 ליטר"],
@@ -1438,7 +1442,13 @@ function prettyName(raw) {
 
 // שם החלופה: מוצר שיש בקטלוג מוצג בשם המלא שלו, כי שם הרשת קטוע או חסר מילים
 function subName(item) {
-  return byBarcode.get(item.item_code)?.name ?? prettyName(item.item_name);
+  const known = byBarcode.get(item.item_code)?.name;
+  if (known) return known;
+  // "750מ" הוא מ"ל ו"1ק" הוא ק"ג רק כשזו גם הכמות של הרשת. בנייר כסף "30מ" הוא מטרים, וב"18-25 ק" זה לא משקל
+  const size = itemSize(item);
+  const raw = String(item.item_name || "").replace(/(\d+)\s?מ(?=\s|$)/g, (all, n) => (size?.base === "ml" && Number(n) === size.amount ? `${n} מ"ל` : all))
+    .replace(/(\d+(?:\.\d+)?)\s?ק(?=\s|$)/g, (all, n) => (size?.base === "g" && Math.round(Number(n) * 1000) === size.amount ? `${n} ק"ג` : all));
+  return prettyName(raw);
 }
 
 function subLabel(item) {
@@ -1451,7 +1461,9 @@ function subLabel(item) {
   // הגודל נכתב בהמשך השם, בלי סוגריים, כמו כשהרשת כותבת אותו בשם ("לחם אחיד פרוס 750 גרם")
   // שם שנגמר במספר של הגודל ("פחית 500"): הגודל המלא בא במקום המספר, לא אחריו
   const bare = sizeStr && name.endsWith(` ${sizeStr.split(" ")[0]}`) ? name.slice(0, name.lastIndexOf(" ")) : name;
-  const full = sizeStr && !named && !name.includes(sizeStr) ? `${bare} ${sizeStr}` : name;
+  // המספר של הגודל באמצע השם בלי יחידה ("750 MATTEO"): היחידה נכנסת אחריו, ולא כותבים את הגודל שוב
+  const middle = /^[\d.]{2,} /.test(sizeStr) && name.includes(` ${sizeStr.split(" ")[0]} `) ? name.replace(` ${sizeStr.split(" ")[0]} `, ` ${sizeStr} `) : "";
+  const full = sizeStr && !named && !name.includes(sizeStr) ? middle || `${bare} ${sizeStr}` : name;
   if (maker && !full.includes(maker)) return `${full} (${maker})`;
   // "לא מציינת גודל" רק כשאין בשם שום מספר
   return sizeStr || maker || unitCount(item) || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
@@ -1491,7 +1503,7 @@ function subPriceLines(item, product) {
   // השם והכמות של הרשת סותרים: אי אפשר לדעת מה נכון, ולכן בלי מחיר ל-100 גרם
   const named = sizeInName(subName(item), size);
   if (named) {
-    parts.push(`בשם כתוב ${sizeText(named)}, והרשת רושמת ${sizeText(size)} (המקורי: ${product.size}). כדאי לבדוק את הגודל על האריזה.`);
+    parts.push(`⚠ בשם כתוב ${sizeText(named)}, והרשת רושמת ${sizeText(size)} (המקורי: ${product.size}). כדאי לבדוק את הגודל על האריזה.`);
     return parts;
   }
   if (size) parts.push(`גודל: ${sizeText(size)} (המקורי: ${product.size})`);

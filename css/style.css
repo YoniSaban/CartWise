@@ -1031,8 +1031,8 @@ button[aria-disabled="true"] { cursor: default; }
 
 /* "לרשימת הקניות" בכרטיס התוצאה */
 .to-list { margin-top: 10px; }
-/* בראש הפירוט: רווח מהקו של המוצר הראשון, גם כששאלת האישור פתוחה (גרשון) */
-.breakdown .to-list { margin: 0 0 12px; }
+/* בראש הפירוט: רווח משורת הפירוט (לחיצה עליה סוגרת) ומהקו של המוצר הראשון, גם כששאלת האישור פתוחה (גרשון) */
+.breakdown .to-list { margin: 8px 0 12px; }
 .btn-to-list {
   min-height: 44px;
   padding: 0 16px;

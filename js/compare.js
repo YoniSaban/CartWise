@@ -258,7 +258,7 @@ export function itemSize(item) {
 export function sizeInName(name, size) {
   // "750+300 מ\"ל" ו"1/2 ליטר": אי אפשר לקרוא מהם גודל אחד
   if (!size || /\d[^\d]{0,8}\+\s*\d/.test(String(name ?? ""))) return null;
-  const m = String(name ?? "").match(/(?<!חלבון\s)(?<![\d.*×xX/-])(\d+(?:\.\d+)?)\s?(גרם|ק"ג|מ"ל|ליטר)(?!\s*(?:של\s)?(?:חלבון|סוכר|שומן|סיבים))/);
+  const m = String(name ?? "").match(/(?<!חלבון\s)(?<![\d.*×xX/-])(\d+(?:\.\d+)?)\s?(גרם|ק"ג|מ"ל|ליטר)(?!\s*(?:של\s)?(?:חלבון?(?![א-ת])|סוכר|שומן|סיבים))/);
   const named = m ? parseSize(m[1], m[2]) : null;
   if (!named || named.base !== size.base) return null;
   const ratio = Math.max(named.amount, size.amount) / Math.min(named.amount, size.amount);
@@ -278,7 +278,8 @@ export function parseSizeText(text) {
     const each = parseSize(pack[2], pack[3]);
     return each && { ...each, amount: each.amount * Number(pack[1]) };
   }
-  const m = String(text ?? "").match(/^([\d.]+)\s*(.+)$/);
+  // "8 יחידות, 500 גרם": המשקל של כל האריזה
+  const m = String(text ?? "").replace(/^\d+\s*יחידות,\s*/, "").match(/^([\d.]+)\s*(.+)$/);
   return m ? parseSize(m[1], m[2]) : null;
 }
 
