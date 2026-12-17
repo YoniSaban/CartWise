@@ -30,6 +30,11 @@ create table if not exists public.openai_image_log (
   barcode text,
   created_at timestamptz not null default now()
 );
+-- המחיר לתמונה, בדולרים, לפי הטוקנים ש-OpenAI מחזירה (gpt-image-2, 1024x1024, עם תמונת ייחוס): 30 דולר למיליון טוקנים של פלט, 8 לקלט.
+-- איכות נמוכה (מ-17.12.2026): 196 פלט ובערך 1,080 קלט, 0.015. בינונית (לפני כן): 1,756 פלט, 0.061.
+-- שינוי איכות ב-n8n/graphic-ai: מעדכנים כאן את ברירת המחדל. השורות הקיימות נשארות במחיר שלהן.
+alter table public.openai_image_log add column if not exists usd numeric not null default 0.061;
+alter table public.openai_image_log alter column usd set default 0.015;
 create index if not exists openai_image_log_created_idx on public.openai_image_log (created_at);
 
 alter table public.health_runs enable row level security;
@@ -68,9 +73,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  -- הגבולות: תקרה חודשית ל-OpenAI, מחיר משוער לתמונה (gpt-image-2, בינונית, 1024x1024, עם תמונת ייחוס), נפח ה-DB בתוכנית החינמית
+  -- הגבולות: תקרה חודשית ל-OpenAI (המחיר לתמונה: openai_image_log.usd), נפח ה-DB בתוכנית החינמית
   c_openai_cap constant numeric := 50;
-  c_image_usd constant numeric := 0.06;
   c_db_mb constant numeric := 500;
   v_today date := (now() at time zone 'Asia/Jerusalem')::date;
   v_month timestamptz := (date_trunc('month', now() at time zone 'Asia/Jerusalem')) at time zone 'Asia/Jerusalem';
@@ -156,9 +160,8 @@ begin
     v_checks := v_checks || jsonb_build_object('group', 'סוכנים', 'name', 'כל הסוכנים', 'status', 'ok', 'text', 'כולם רצו כמתוכנן');
   end if;
 
-  -- 5. OpenAI: הערכה לפי מספר התמונות החודש
-  select count(*) into v_images from public.openai_image_log l where l.created_at >= v_month;
-  v_usd := round(v_images * c_image_usd, 2);
+  -- 5. OpenAI: הערכה לפי סכום המחירים (usd) של התמונות החודש
+  select count(*), round(coalesce(sum(l.usd), 0), 2) into v_images, v_usd from public.openai_image_log l where l.created_at >= v_month;
   v_checks := v_checks || jsonb_build_object('group', 'עלויות', 'name', 'OpenAI',
     'status', case when v_usd >= c_openai_cap then 'fail' when v_usd >= c_openai_cap * 0.8 then 'warn' else 'ok' end,
     'text', 'הערכה: ' || v_images || ' תמונות החודש, בערך $' || v_usd || ' מתוך תקרה של $' || c_openai_cap
