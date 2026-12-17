@@ -23,6 +23,8 @@ const TIPS = {
 
 // מסך -> { btn, box, title, ready, open }
 const views = new Map();
+// חבר קהילה (מחובר לחשבון): בלי בועות ובלי "? הסבר"
+let member = false;
 
 function load() {
   try {
@@ -45,8 +47,8 @@ function make(tag, props) {
 }
 
 function paint(v) {
-  v.box.hidden = !v.ready || !v.open;
-  v.btn.hidden = !v.ready || v.open;
+  v.box.hidden = member || !v.ready || !v.open;
+  v.btn.hidden = member || !v.ready || v.open;
 }
 
 // ready: מסכים שהבועה שלהם מופיעה מיד. בשאר קוראים ל-setReady כשיש מה להסביר
@@ -89,4 +91,11 @@ export function setReady(screen, ready) {
   if (!view) return;
   view.ready = ready;
   paint(view);
+}
+
+// התחבר או התנתק: הבועות נעלמות או חוזרות, לפי מה שכבר נסגר ב"הבנתי"
+export function setMember(value) {
+  if (member === value) return;
+  member = value;
+  views.forEach(paint);
 }

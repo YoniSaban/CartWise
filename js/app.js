@@ -6,7 +6,7 @@ import { findSubstitutes } from "./substitutes.js?v=22";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
-import * as tips from "./tips.js?v=2";
+import * as tips from "./tips.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1751,6 +1751,8 @@ function requireLogin(action) {
 }
 
 function renderProfile(user) {
+  // חברי קהילה כבר מכירים את האתר: בלי בועות הסבר
+  tips.setMember(Boolean(user));
   $("profile").hidden = !user;
   if (!user) {
     closeProfileMenu(false);
@@ -2445,7 +2447,7 @@ function copyFallback(text) {
   return ok;
 }
 
-// בטלפון: חלון השיתוף של המכשיר. במחשב, או כשאין: העתקה ללוח
+// בטלפון: חלון השיתוף של המכשיר. במחשב: וואטסאפ נפתח עם הרשימה, והיא גם מועתקת ללוח
 async function shareList() {
   const list = shoppingList.get();
   if (!list) return;
@@ -2460,14 +2462,32 @@ async function shareList() {
       if (err?.name === "AbortError") return;
     }
   }
-  let ok = false;
-  try {
-    await navigator.clipboard.writeText(text);
-    ok = true;
-  } catch {
-    ok = copyFallback(text);
+  // ההעתקה לפני פתיחת החלון: אחריה הדף מאבד את הפוקוס, והדפדפן חוסם העתקה
+  let copied = copyFallback(text);
+  $("btn-list-share").focus({ preventScroll: true });
+  // לא wa.me: ההפניה שלו הורסת את האימוג'ים
+  const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+  const win = window.open(url, "_blank");
+  if (win) win.opener = null;
+  if (!copied) {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = false;
+    }
   }
-  status.textContent = ok ? "הרשימה הועתקה. אפשר להדביק בוואטסאפ או בהודעה" : "לא הצלחנו להעתיק את הרשימה";
+  if (win) {
+    status.textContent = copied
+      ? "וואטסאפ נפתח עם הרשימה. לא רואים אותה שם? היא גם הועתקה, ואפשר להדביק אותה בהודעה"
+      : "וואטסאפ נפתח עם הרשימה";
+  } else {
+    // הדפדפן חסם חלון חדש: קישור רגיל, שלחיצה עליו לא נחסמת
+    status.append(
+      copied ? "הדפדפן חסם את פתיחת וואטסאפ. הרשימה הועתקה, ואפשר להדביק אותה בהודעה. " : "הדפדפן חסם את פתיחת וואטסאפ. ",
+      el("a", { href: url, target: "_blank", rel: "noopener" }, "לפתיחת וואטסאפ עם הרשימה")
+    );
+  }
 }
 
 // "סיימתי לקנות": מסך סיכום. הרשימה נמחקת, הסל נשאר.
@@ -3107,6 +3127,8 @@ async function init() {
   setupList();
   setupScrollUi();
   const authReady = setupAuth().catch(() => ({}));
+  // החיבור השמור כבר נקרא מהדפדפן: חבר קהילה לא רואה את הבועה אפילו לרגע
+  tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
       loadJson("data/products.json?v=138"),
