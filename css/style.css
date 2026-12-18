@@ -226,8 +226,14 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .category-count { font-weight: 400; color: var(--text-muted); }
 /* "הצג עוד" בסוף כל קטגוריה: לכל הרוחב, כדי שיהיה קל ללחוץ בטלפון */
 .btn-secondary.btn-more { display: block; width: 100%; height: 48px; margin-top: 4px; }
-/* פוקוס מהמקלדת לא נוחת מתחת לשורות הדבוקות */
-.product-groups .product-add { scroll-margin: calc(var(--sticky-h, 64px) + 48px) 0 96px; }
+/* פוקוס מהמקלדת לא נוחת מתחת לשורות הדבוקות. למטה נשאר מקום לשם המוצר ולמסגרת הפוקוס שמתחת לכפתור */
+.product-groups .product-add { scroll-margin: calc(var(--sticky-h, 64px) + 48px) 0 120px; }
+.product-groups .btn-more { scroll-margin: calc(var(--sticky-h, 64px) + 48px) 0 16px; }
+/* כאן גם הפס "הסל שלי" דבוק לתחתית */
+@media (min-width: 840px) and (max-width: 1099px) {
+  .product-groups .product-add { scroll-margin-bottom: 200px; }
+  .product-groups .btn-more { scroll-margin-bottom: 96px; }
+}
 
 /* גם שורת הקטגוריות נשארת למעלה, מתחת לשורת החיפוש */
 .categories-row { position: sticky; top: var(--toolbar-h, 64px); z-index: 3; padding-bottom: 8px; background: var(--cream); }
