@@ -1,5 +1,5 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
-import * as basket from "./basket.js?v=13";
+import * as basket from "./basket.js?v=14";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
 import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize as chainSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=25";
 import { findSubstitutes } from "./substitutes.js?v=22";
@@ -1771,6 +1771,9 @@ function subCard(chain, barcode) {
   if (letter && letter !== offered) {
     li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם מידה ${letter}, ובשם החלופה ${offered ? `כתוב ${offered}` : "זה לא כתוב"}. כדאי לבדוק על האריזה לפני שקונים.`));
   }
+  if (lactoseGap(s.item, p)) {
+    li.append(el("p", { class: "sub-warn" }, "⚠ ביקשתם מוצר נטול לקטוז, והחלופה דלת לקטוז בלבד. מי שרגיש ללקטוז: כדאי לבדוק על האריזה לפני שקונים."));
+  }
   for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: line.startsWith("⚠") ? "sub-warn" : "sub-price" }, line));
   if (s.reason) li.append(el("p", { class: "sub-reason" }, subReason(s.reason, s.item, p)));
   const buttons = el("div", { class: "sub-actions" });
@@ -1944,6 +1947,12 @@ function unitCount(item) {
   return q > 1 && /יח/.test(String(item.unit ?? "")) ? q : null;
 }
 
+// מבקשים נטול לקטוז, והחלופה רק דלת לקטוז: הבדל שחשוב לרגישים
+function lactoseGap(item, product) {
+  const free = /(נטול|ללא)[\s-]לקטוז/;
+  return free.test(product.name) && /דלת?[\s-]לקטוז/.test(subName(item)) && !free.test(subName(item));
+}
+
 // הנימוק השמור אומר "אותו גודל" גם כשהגודל שונה (448 גרם במקום 640): במקרה כזה לא מציגים אותו כמו שהוא
 function subReason(reason, item, product) {
   const size = subSize(item);
@@ -1962,9 +1971,8 @@ function subReason(reason, item, product) {
   // "נטול/דל לקטוז" מטשטש הבדל שחשוב לרגישים: כותבים מה החלופה באמת
   if (/נטול\/דל לקטוז/.test(reason)) {
     const sub = subName(item);
-    if (/דל לקטוז/.test(sub) && /(נטול|ללא)[\s-]לקטוז/.test(product.name)) reason = reason.replace("נטול/דל לקטוז", "דל לקטוז, לא נטול");
-    else if (/(נטול|ללא)[\s-]לקטוז/.test(sub)) reason = reason.replace("נטול/דל לקטוז", "נטול לקטוז");
-    else if (/דל לקטוז/.test(sub)) reason = reason.replace("נטול/דל לקטוז", "דל לקטוז");
+    const free = /(נטול|ללא)[\s-]לקטוז/.test(sub);
+    reason = reason.replace("נטול/דל לקטוז", free ? "נטול לקטוז" : /דלת?[\s-]לקטוז/.test(sub) ? "דל לקטוז" : "נטול/דל לקטוז");
   }
   // נימוקים ארוכים בלי פסיק ("באותו גודל מותג וסוג קרוב")
   reason = reason.replace(/(גודל|כמות|משקל|נפח) (מותג|סוג|יצרן)/g, "$1, $2");

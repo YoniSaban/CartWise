@@ -79,6 +79,8 @@ export function changeQty(barcode, direction) {
 
 export function clear() {
   state.items = [];
+  // אישורים של חלופות שייכים לסל הקודם: בסל חדש מאשרים מחדש
+  state.decisions = {};
   save();
 }
 
