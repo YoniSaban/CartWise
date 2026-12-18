@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=1";
+import { subcategories, subcategory } from "./subcats.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 
@@ -577,13 +577,51 @@ function renderSubcats() {
       renderProducts();
       scrollToResults();
       row.children[i].focus({ preventScroll: true });
+      revealSubcat(row.children[i]);
     });
     return btn;
   }));
+  peekSubcats();
   // בתוך אותה קטגוריה השורה נשארת במקום. קטגוריה חדשה מתחילה מ"הכל"
   row.scrollLeft = row.dataset.category === activeCategory ? scroll : 0;
   row.dataset.category = activeCategory ?? "";
 }
+
+// בטלפון: השבב האחרון שרואים נחתך באמצע, כדי שיהיה ברור שיש עוד בצד. אם השורה נגמרת בין שבבים, משנים מעט את הרווח
+function peekSubcats() {
+  const row = $("subcats");
+  const scroll = row.scrollLeft;
+  row.style.columnGap = "";
+  if (row.hidden || row.scrollWidth <= row.clientWidth + 1) return;
+  const widths = [...row.children].map((chip) => chip.offsetWidth);
+  for (const gap of [8, 7, 9, 6, 10, 5, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+    let start = 8;
+    const cut = widths.some((width) => {
+      const seen = row.clientWidth - start;
+      start += width + gap;
+      return seen >= 12 && width - seen >= 16;
+    });
+    if (cut) {
+      row.style.columnGap = `${gap}px`;
+      row.scrollLeft = scroll;
+      return;
+    }
+  }
+}
+
+// השבב נכנס כולו לשורה: במעבר במקלדת, ואחרי בחירה
+function revealSubcat(target) {
+  const row = $("subcats");
+  const box = row.getBoundingClientRect();
+  const chip = target.getBoundingClientRect();
+  if (chip.left < box.left + 8) row.scrollLeft += chip.left - box.left - 8;
+  else if (chip.right > box.right - 8) row.scrollLeft += chip.right - box.right + 8;
+}
+// רק במקלדת: בעכבר הפוקוס מגיע לפני הלחיצה, והשבב היה זז מתחת לסמן
+$("subcats").addEventListener("focusin", ({ target }) => {
+  if (target.matches(":focus-visible")) revealSubcat(target);
+});
+new ResizeObserver(peekSubcats).observe($("subcats"));
 
 // גובה מה שדבוק למעלה: שורת החיפוש ושורת הקטגוריות
 function stickyHeight() {
@@ -2315,8 +2353,9 @@ async function undoFromMenu() {
 
 // ---- רשימת קניות (מיילסטון 28) ----
 
-// סדר הקטגוריות ברשימה, כמו המחלקות בסופר. קטגוריה שלא ברשימה: בסוף
-const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "עוגות, עוגיות וביסקוויטים", "ביצים, חלב ומוצריו", "נקניקים ופסטרמות", "בשר עוף ודגים", "מזון יבש", "פסטות", "תבלינים ואפייה", "ממתקים ושוקולד", "קפה ותה", "שתייה", "תינוקות", "טואלטיקה וניקיון", "חד פעמי ונייר", "גלידות"];
+// סדר הקטגוריות ברשימה, כמו המחלקות בסופר. קטגוריה שלא ברשימה: בסוף.
+// "בשר עוף ודגים" חולקה ב-18.12.2026, ונשארת כאן בשביל רשימות שנשמרו קודם
+const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "עוגות, עוגיות וביסקוויטים", "ביצים, חלב ומוצריו", "נקניקים ופסטרמות", "בשר", "עוף", "דגים", "בשר עוף ודגים", "מזון יבש", "פסטות", "תבלינים ואפייה", "ממתקים ושוקולד", "קפה ותה", "שתייה", "תינוקות", "טואלטיקה וניקיון", "חד פעמי ונייר", "גלידות"];
 const FREE_CATEGORY = "נוספו ידנית";
 const DONE_OPEN_MAX = 5;
 // השורה שמחכה לאישור "להוציא מהרשימה?" (אחרי מינוס בכמות המינימלית)
@@ -3469,7 +3508,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=145"),
+      loadJson("data/products.json?v=146"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {
