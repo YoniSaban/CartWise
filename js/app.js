@@ -1658,12 +1658,16 @@ function showResults(nav = "push") {
   tips.setReady("screen-results", Boolean(split || best || bestPartial));
   const partialText = !bestPartial ? ""
     : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}${onlineAside(bestPartial.chain)}, ${formatPrice(bestPartial.total)}`;
-  if (best) announce(`הזול ביותר: ${best.chain.name}${onlineAside(best.chain)}, ${formatPrice(best.total)}${partialText}${lost}`);
+  // הודעה אחת: שתי הודעות ברצף, והשנייה מוחקת את הראשונה לפני שקורא המסך הספיק להקריא אותה
+  if (split) {
+    const parts = split.parts.map((p) => p.chain.name + onlineAside(p.chain)).join(" ו");
+    const single = best ? `. הכי זול בקנייה אחת: ${best.chain.name}${onlineAside(best.chain)}, ${formatPrice(best.total)}` : ". אין רשת אחת עם סל מלא";
+    announce(`הזול ביותר: סל מפוצל, ${parts}, ${formatPrice(split.total)}${single}${lost}`);
+  } else if (best) announce(`הזול ביותר: ${best.chain.name}${onlineAside(best.chain)}, ${formatPrice(best.total)}${partialText}${lost}`);
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
   else announce("אף מוצר בסל לא נמצא ברשתות");
   if (nav === "none") window.scrollTo(0, resultsScrollY);
-  if (split) announce(`סל מפוצל: ${split.parts.map((p) => p.chain.name + onlineAside(p.chain)).join(" ו")}, ${formatPrice(split.total)}`);
 }
 
 function decisionText(value) {
@@ -1712,7 +1716,6 @@ function subGroup(chainId, group) {
     head.append(logo);
   }
   head.append(el("h2", { class: "chain-name" }, chain.name));
-  if (chain.online) head.append(el("span", { class: "tag tag-online" }, "אונליין"));
   const approved = decided("approved");
   const counts = [
     group.length === 1 ? "חסר מוצר אחד" : `חסרים ${group.length} מוצרים`,
@@ -1720,6 +1723,7 @@ function subGroup(chainId, group) {
   ];
   if (approved) counts.push(approved === 1 ? "אושרה אחת" : `אושרו ${approved}`);
   summary.append(head, el("p", { class: "sub-count" }, counts.join(" · ")));
+  if (deliveryArea(chain)) summary.append(el("p", { class: "sub-count" }, deliveryArea(chain)));
   details.append(summary);
 
   if (withSub.length > 1) {

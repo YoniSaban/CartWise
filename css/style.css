@@ -548,8 +548,7 @@ h1:focus { outline: none; }
 
 .tag-sub { color: var(--blue); background: #EEF3FA; }
 
-/* סניף אונליין (מיילסטון 35): המחיר בלי דמי משלוח. ההערה על המשלוח צמודה למחיר ב-.delivery-note */
-.tag-online { color: var(--blue); background: #EEF3FA; border: 1px solid var(--blue); }
+/* סניף אונליין (מיילסטון 35): המחיר בלי דמי משלוח. ההערה צמודה למחיר */
 .delivery-note { margin: 0; font-size: 15px; font-weight: 500; color: var(--text); }
 
 .tag-missing { color: var(--error); background: #FEECEB; }

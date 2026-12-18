@@ -200,6 +200,16 @@ function isFormula(product) {
   return (product.keywords || []).includes('תמ"ל') || /תמ"ל|מטרנה|סימילאק|נוטרילון|תחליף חלב/.test(product.name);
 }
 
+// סכיני גילוח: לא מציעים סכינים לנשים במקום סכינים שלא מיועדים לנשים, ולא סכינים לגבר במקום סכינים לנשים.
+// "ונוס", "סילק" ו"אינטואישן" הן סדרות לנשים, גם כשהמילה "לנשים" לא כתובה בשם
+const isRazor = (name) => /סכיני?\s+גילוח/.test(name);
+const FOR_WOMEN = /(?<![א-ת])ל?(נשים|אי?שה)(?![א-ת])|(?<![א-ת])וו?י?נוס|סילק|אינטוא|שיק אינט(?![א-ת])|venus/i;
+const FOR_MEN = /(?<![א-ת])ל?(גבר|גברים)(?![א-ת])/;
+function fitsRazor(row, product) {
+  if (!isRazor(product.name)) return true;
+  return !(FOR_WOMEN.test(product.name) ? FOR_MEN : FOR_WOMEN).test(row.item_name);
+}
+
 // יש רשתות שחותכות שמות ב-20 תווים ("טונה סטארקיסט רביעיו"), ואז המודל לא יודע אם זה במים או בשמן.
 // לאותו ברקוד לוקחים שם מלא מרשת אחרת (אותו כלל כמו completeNames ב-js/substitutes.js). כשל כאן לא עוצר את החיפוש
 async function completeNames(rows) {
@@ -249,7 +259,7 @@ async function findCandidates(chainId, product) {
     return target && q ? Math.abs(Math.log(q / target)) : 10;
   };
   return [...rows.values()]
-    .filter((row) => !pack || fitsPack(row, pack))
+    .filter((row) => (!pack || fitsPack(row, pack)) && fitsRazor(row, product))
     .sort((a, b) => score(b) - score(a) || distance(a) - distance(b))
     .slice(0, MAX_CANDIDATES);
 }
@@ -468,6 +478,8 @@ export default async function handler(req, res) {
     await Promise.all(jobs.map(async (job) => (job.candidates = await findCandidates(job.chain_id, job.product))));
     // פעם אחת לכל הבקשה, ולא לכל מוצר
     await completeNames(jobs.flatMap((job) => job.candidates)).catch(() => {});
+    // שוב אחרי השלמת השמות: "לנשים" יכול להיות בחלק שהרשת חתכה
+    for (const job of jobs) job.candidates = job.candidates.filter((row) => fitsRazor(row, job.product));
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
     let downCode = null; // Gemini לא זמין: מנות שעוד לא נשלחו לא מחכות שוב
