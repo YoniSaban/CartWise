@@ -1,5 +1,5 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
-import * as basket from "./basket.js?v=14";
+import * as basket from "./basket.js?v=15";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
 import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize as chainSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=25";
 import { findSubstitutes } from "./substitutes.js?v=22";
@@ -1977,7 +1977,7 @@ function subReason(reason, item, product) {
   // נימוקים ארוכים בלי פסיק ("באותו גודל מותג וסוג קרוב")
   reason = reason.replace(/(גודל|כמות|משקל|נפח) (מותג|סוג|יצרן)/g, "$1, $2");
   // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
-  return reason.replace(/אותו מוצר/g, "אותו סוג מוצר");
+  return reason.replace(/אותו מוצר/g, "אותו סוג מוצר").replace(/(^|\s)(ו?)אתו(?=\s|$)/g, "$1$2אותו");
 }
 
 function sizeText({ amount, base }) {

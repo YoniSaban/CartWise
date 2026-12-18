@@ -86,6 +86,8 @@ export function clear() {
 
 export function remove(barcode) {
   state.items = state.items.filter((it) => it.barcode !== barcode);
+  // האישורים של החלופות למוצר שהוסר נמחקים איתו
+  for (const key of Object.keys(state.decisions)) if (key.endsWith(`:${barcode}`)) delete state.decisions[key];
   save();
 }
 
