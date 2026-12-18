@@ -113,6 +113,14 @@ function scoreTag(item) {
   return h("span", { class: `adm-tag adm-tag--${level}` }, `התאמה אוטומטית: ${item.img_score} מתוך 100`);
 }
 
+// ביצים בלי שם משק בשם (ביצים רגילות L, ביצי חופש M): מסומנות, כדי להשלים את שם המשק מהאריזה
+const EGG_GENERIC = /^(ביצים|ביצי|ביצת|רגילות|רגילה|חופש|אורגניות|אורגני|אומגה|גדולות|בינוניות|קטנות|טריות|מארז|תריסר|יחידות|גודל|ללא|כלוב|מגודלות|חופשי|בר|קיימא|XL|L|M|S|יח|מס|3|[0-9]+|[-,.]|ו)$/;
+function eggMissingFarm(name) {
+  const words = String(name || "").replace(/["'״׳()]/g, " ").split(/[\s/-]+/).filter(Boolean);
+  if (!words.length || !/^ביצ/.test(words[0])) return false;
+  return words.every((w) => EGG_GENERIC.test(w));
+}
+
 function toAddCard(item, onChange) {
   const titleOf = () => `${item.name}${item.size ? ` ${item.size}` : ""}`;
   let title = titleOf();
@@ -277,6 +285,9 @@ function toAddCard(item, onChange) {
   const editBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary adm-acard__edit", "aria-label": `ערוך את שם המוצר: ${title}` }, "ערוך שם");
   editBtn.hidden = isViewer();
   const nameBox = h("p", { class: "adm-acard__title" }, titleEl, " ", editBtn);
+  const farmTag = h("p", { class: "adm-acard__line" }, h("span", { class: "adm-tag adm-tag--warning" }, "בדוק שם משק"));
+  const syncFarmTag = () => { farmTag.hidden = !eggMissingFarm(item.name); };
+  syncFarmTag();
   editBtn.addEventListener("click", () => {
     const input = h("input", { type: "text", class: "adm-input adm-acard__name", value: item.name, maxlength: "100", "aria-label": "שם המוצר" });
     const save = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "שמור שם");
@@ -300,6 +311,7 @@ function toAddCard(item, onChange) {
         item.name = next;
         title = titleOf();
         titleEl.textContent = title;
+        syncFarmTag();
         editBtn.setAttribute("aria-label", `ערוך את שם המוצר: ${title}`);
         promptBtn.setAttribute("aria-label", `העתק פרומפט: ${title}`);
         genImg.alt = `התמונה שנוצרה: ${title}`;
@@ -331,6 +343,7 @@ function toAddCard(item, onChange) {
       "div",
       { class: "adm-acard__body" },
       nameBox,
+      farmTag,
       compare,
       reviewBox,
       item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,
