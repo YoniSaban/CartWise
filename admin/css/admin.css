@@ -236,6 +236,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
    מיילסטון 23: אישורים ויומן
    Tabs, Chips, ApprovalCard, כפתורי החלטה ורשימת סיבות, Toast, יומן הפעולות
    ====================================================================== */
+.adm-others { margin: 0; padding-inline-start: 1.25rem; }
 .adm-warn { color: var(--color-feedback-warning-fg); font-weight: var(--font-weight-medium); }
 
 /* לשוניות */

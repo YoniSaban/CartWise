@@ -92,6 +92,14 @@ function requestCard(r, targets, onDone) {
   });
 }
 
+// איך אותו קוד של הרשת נקרא בשאר הרשתות: השם, היצרן והגודל, ובכמה רשתות. עוזר להכריע בלי לחפש.
+function othersLine(ctx) {
+  if (!ctx || !ctx.names || !ctx.names.length) return null;
+  const rows = ctx.names.map((n) =>
+    h("li", {}, [n.name, n.manufacturer && n.manufacturer !== "לא ידוע" ? n.manufacturer : null, n.size].filter(Boolean).join(" · "), ` (${num(n.chains)} רשתות)`));
+  return h("span", {}, h("b", {}, `הקוד הזה בכל הרשתות (${num(ctx.chains)}): `), h("ul", { class: "adm-others" }, rows));
+}
+
 function matchCard(cat, m, onDone) {
   const p = cat.product(null, m.barcode);
   const size = [m.quantity, m.unit].filter((v) => v != null && v !== "").join(" ");
@@ -102,6 +110,7 @@ function matchCard(cat, m, onDone) {
       // היצרן מהקטלוג (products.json) קודם, כי הסוכן לא תמיד שומר אותו
       h("span", {}, h("b", {}, "בקטלוג: "), [m.ref_name, p?.manufacturer || m.ref_manufacturer].filter(Boolean).join(" · "), " · ברקוד ", h("bdi", { dir: "ltr" }, m.barcode)),
       h("span", {}, h("b", {}, `נמצא ב${cat.chainLabel(m.chain_id)}: `), [m.item_name, m.manufacturer, size].filter(Boolean).join(" · "), " · ברקוד ", h("bdi", { dir: "ltr" }, m.item_code)),
+      othersLine(m.context),
       m.has_active ? h("span", { class: "adm-warn" }, "⚠ כבר יש התאמה פעילה למוצר הזה בסניף. אפשר רק לדחות.") : null,
     ],
     advice: adviceLine(m.verdict, m.reason),
@@ -195,6 +204,16 @@ export async function render(target, { setSub, sub = "" }) {
   } else {
     if (!GROUPS[group].kinds.some(([k]) => k === kind)) kind = GROUPS[group].kinds[0][0];
     data = await rpc("admin_queue", { p_kind: kind === "to_add" ? "suggestions" : kind === "barcodes" ? "matches" : kind });
+  }
+
+  // התאמות: מוסיפים לכל כרטיס איך הקוד נקרא ברשתות האחרות. כשל כאן לא שובר את המסך.
+  if (kind === "matches" && data.items?.length) {
+    try {
+      const ctx = await rpc("admin_match_context", { p_ids: data.items.map((m) => m.id) });
+      for (const m of data.items) m.context = ctx[m.id];
+    } catch {
+      /* בלי הקשר: הכרטיס נשאר כמו קודם */
+    }
   }
 
   const pending = { ...data.pending };
