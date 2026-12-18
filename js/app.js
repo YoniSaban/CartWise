@@ -1603,7 +1603,10 @@ function breakdownList(r) {
   const ul = el("ul", { class: "breakdown-list" });
   for (const { barcode, qty, amount, regular, sub, promo, hint, club } of r.lines) {
     const li = el("li", amount == null ? { class: "missing" } : {});
-    const name = sub ? `⇄ ${subName(sub)}` : byBarcode.get(barcode).name;
+    // כמו בשורת החלופה: גם שם היצרן, כדי שיהיה ברור שמחליפים מותג ("קטשופ בקבוק לחיץ (אסם)")
+    const subTitle = sub && subName(sub);
+    const subBy = sub && subMaker(sub, subTitle);
+    const name = sub ? `⇄ ${subBy && subTitle && !subTitle.includes(subBy) ? `${subTitle} (${subBy})` : subTitle}` : byBarcode.get(barcode).name;
     const price = el("span", { class: "breakdown-price" });
     if (amount == null) price.append(missingWord(r.chain, barcode));
     else if (promo) {
@@ -1825,6 +1828,10 @@ const ABBREV = [
   // מילים בעברית ובאנגלית שהודבקו ("XXLשרוךXPO")
   [/([א-ת])(?=[A-Za-z]{2})/g, "$1 "],
   [/([A-Za-z]{2})(?=[א-ת])/g, "$1 "],
+  // יחידות שנכתבו בגרש או בגרשיים אחרים (מ״ל, מ'ל, ק״ג, ג')
+  [/(\d)\s?מ["״'׳`]{1,2}ל(?=\s|$)/g, '$1 מ"ל'],
+  [/(\d)\s?ק["״'׳`]{1,2}ג(?=\s|$)/g, '$1 ק"ג'],
+  [/(\d)\s?(?:ג["״'׳`]{1,2}ר?|גר["״׳`])(?=\s|$)/g, "$1 גרם"],
   [/(^|\s)דאו(?=\s)/g, "$1דאודורנט"],
   [/(\d)\s?(מל|מ"ל)(?=\s|$)/g, '$1 מ"ל'],
   [/(\d)\s?ל(?=\s|$)/g, "$1 ליטר"],
@@ -1880,12 +1887,29 @@ function subName(item) {
   return prettyName(raw);
 }
 
+// כמות שכתובה בשם ("תה 100 יחידות", "סטיביה 150 טבליות"). גם מילה שנקטעה ("100 שקי")
+function countInName(item) {
+  const m = subName(item).match(/(?<![\d.])(\d+) (?:יחידות|יח|שקיות|שקיקים|שקי|שק|קפסולות|כמוסות|טבליות|גלילים|כביסות|מגבונים)(?=\s|$)/);
+  return m ? Number(m[1]) : null;
+}
+
+// הגודל של החלופה. רשת שרשמה את מספר היחידות כגרם (100 יחידות, "100 גרם"): הגודל לא ידוע
+function subSize(item) {
+  const size = itemSize(item);
+  return size && countInName(item) === size.amount ? null : size;
+}
+
+// היצרן של החלופה: מה שהרשת רשמה, ואם חסר, המותג מהקטלוג
+function subMaker(item, name) {
+  const listed = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
+  return listed || catalogBrand(item, name);
+}
+
 function subLabel(item) {
   const name = subName(item);
-  const size = itemSize(item);
+  const size = subSize(item);
   const sizeStr = size ? sizeText(size) : "";
-  const listed = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
-  const maker = listed || catalogBrand(item, name);
+  const maker = subMaker(item, name);
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
   const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
   // הגודל נכתב בהמשך השם, בלי סוגריים, כמו כשהרשת כותבת אותו בשם ("לחם אחיד פרוס 750 גרם")
@@ -1922,7 +1946,7 @@ function unitCount(item) {
 
 // הנימוק השמור אומר "אותו גודל" גם כשהגודל שונה (448 גרם במקום 640): במקרה כזה לא מציגים אותו כמו שהוא
 function subReason(reason, item, product) {
-  const size = itemSize(item);
+  const size = subSize(item);
   // הגודל לא ברור: נימוק שמזכיר משקל היה סותר את ההערה "כדאי לבדוק"
   if (sizeInName(subName(item), size)) return "אותו סוג מוצר";
   // אין גודל ברשת וגם לא בשם: נימוק כמו "באותו גודל בדיוק" לא מבוסס
@@ -1931,6 +1955,12 @@ function subReason(reason, item, product) {
   const original = parseSizeText(product.size);
   const differs = size && original && size.base === original.base && Math.abs(size.amount - original.amount) > original.amount * 0.05;
   if (differs && /אות(ו|ה) (גודל|כמות|משקל|נפח)|(גודל|משקל|נפח|כמות)( \S+)? זהה/.test(reason)) return "אותו סוג מוצר, בגודל שונה";
+  // "כמות קרובה" כשמספר היחידות זהה: כותבים "אותה כמות"
+  const wanted = Number(String(product.size ?? "").match(/^(\d+)\s*יח/)?.[1]);
+  const offered = unitCount(item);
+  if (wanted && wanted === offered) reason = reason.replace(/כמות קרובה( של \d+ \S+)?/, "אותה כמות");
+  // נימוקים ארוכים בלי פסיק ("באותו גודל מותג וסוג קרוב")
+  reason = reason.replace(/(גודל|כמות|משקל|נפח) (מותג|סוג|יצרן)/g, "$1, $2");
   // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
   return reason.replace(/אותו מוצר/g, "אותו סוג מוצר");
 }
@@ -1944,9 +1974,10 @@ function sizeText({ amount, base }) {
 // גודל שלא מזוהה: רק המחיר, בלי השוואה.
 function subPriceLines(item, product) {
   const parts = [`מחיר: ${formatPrice(Math.round(Number(item.price) * 100))}`];
-  const size = itemSize(item);
+  const size = subSize(item);
   const original = parseSizeText(product.size);
-  const count = unitCount(item);
+  // הרשת רשמה את הכמות כגרם: מציגים אותה ככמות
+  const count = unitCount(item) ?? (size || !itemSize(item) ? null : countInName(item));
   if (count) parts.push(`כמות: ${count} יחידות (המקורי: ${product.size})`);
   // השם והכמות של הרשת סותרים: אי אפשר לדעת מה נכון, ולכן בלי מחיר ל-100 גרם
   const named = sizeInName(subName(item), size);
