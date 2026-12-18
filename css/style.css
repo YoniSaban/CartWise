@@ -1085,7 +1085,8 @@ button[aria-disabled="true"] { cursor: default; }
 .list-name { font-weight: 500; overflow-wrap: anywhere; }
 .list-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .list-tags .tag { padding: 0 8px; font-size: 12px; white-space: normal; }
-.list-side { grid-column: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.list-side { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+.list-side .list-price { margin-inline-start: auto; }
 .list-qty { gap: 4px; }
 .list-qty .btn-qty { width: 44px; height: 44px; }
 .list-price { font-weight: 700; direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
@@ -1401,15 +1402,24 @@ html:has(#screen-subs:not([hidden])) { scroll-padding-bottom: 168px; }
   #screen-build .action-bar, #screen-promos .action-bar, #screen-results .actions, #btn-promos, #btn-basket-back, .topbar-inner .btn-my-list { display: none; }
   #screen-basket .actions { bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
 
-  /* "למעלה" בתוך הניווט, שמפנה לו מקום, ולא מעל התוכן */
-  body.to-top-on:not(:has(#screen-subs:not([hidden]))) #btn-to-top.to-top { bottom: calc(8px + env(safe-area-inset-bottom)); inset-inline-end: max(6px, calc(50% - 274px)); z-index: 11; }
-  body.to-top-on:not(:has(#screen-subs:not([hidden]))) .bottom-nav { padding-inline-end: max(58px, calc(50% - 222px)); }
+  /* "למעלה": הכפתור של המסך הנוכחי מתחלף בו, וכך שום כפתור בסרגל לא זז (גרשון). בתוצאות הוא צף מעל הסרגל */
+  .nav-up { display: none; }
+  .bottom-nav .nav-deep :is(svg, .nav-label, .nav-count) { display: none; }
+  .bottom-nav .nav-deep .nav-up { display: grid; justify-items: center; gap: 3px; }
+  .nav-up b { height: 24px; font-size: 22px; line-height: 24px; }
+  body.to-top-on:not(:has(#screen-subs:not([hidden]))) #btn-to-top.to-top { bottom: calc(76px + env(safe-area-inset-bottom)); inset-inline-end: max(12px, calc(50% - 268px)); }
+
+  /* כפתורי הכמות בדף הסל בגודל 44, כמו ברשימה (סבתא, גרשון) */
+  #screen-basket .btn-qty { width: 44px; height: 44px; }
 
   html { scroll-padding-bottom: 80px; }
   html:has(#screen-results:not([hidden])) { scroll-padding-bottom: 80px; }
   html:has(#screen-basket:not([hidden])) { scroll-padding-bottom: 180px; }
 }
+/* בטלפון צר השם בשורה משלו, מעל הכפתורים, ולא נדחס לעמודה של מילה אחת */
+@media (max-width: 399px) {
+  #screen-basket .item-info { flex-basis: 100%; }
+}
 @media (max-width: 359px) {
   .bottom-nav button { letter-spacing: -0.3px; }
-  body.to-top-on:not(:has(#screen-subs:not([hidden]))) .bottom-nav button { font-size: 13px; }
 }

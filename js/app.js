@@ -685,6 +685,13 @@ function updateScrollUi() {
   const actions = nav ?? (wide.matches && !$("screen-build").hidden ? null
     : document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar"));
   if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
+  // בטלפון, אחרי גלילה ארוכה, הכפתור של המסך הנוכחי בסרגל הופך ל"למעלה" (לחיצה עליו כבר מעלה לראש הדף).
+  // כך שום כפתור בסרגל לא זז (גרשון). בתוצאות הכפתור המסומן מוביל לסל, ולכן שם "למעלה" צף מעל הסרגל
+  // במסך הסיכום אחרי "סיימתי לקנות" אין רשימה, והלחיצה על "הרשימה שלי" לא מעלה לראש הדף
+  let page = nav?.querySelector('[aria-current="page"]');
+  if (page?.dataset.nav === "list" && !shoppingList.get()) page = null;
+  for (const btn of $("bottom-nav").querySelectorAll("[data-nav]")) setNavDeep(btn, Boolean(page) && !top.hidden && btn === page);
+  if (page) top.hidden = true;
   document.body.classList.toggle("to-top-on", !top.hidden && Boolean(actions));
 }
 
@@ -939,7 +946,18 @@ function navCount(tab, n, label) {
   const badge = $(`nav-${tab}-count`);
   badge.textContent = n === 0 ? "" : n > 999 ? "999+" : String(n);
   badge.hidden = n === 0;
-  badge.parentElement.setAttribute("aria-label", label);
+  const btn = badge.parentElement;
+  btn.dataset.label = label;
+  if (!btn.classList.contains("nav-deep")) btn.setAttribute("aria-label", label);
+}
+
+// כפתור בסרגל שמשמש עכשיו "למעלה". התווית הרגילה שמורה ב-data-label
+function setNavDeep(btn, deep) {
+  if (btn.classList.contains("nav-deep") === deep) return;
+  btn.classList.toggle("nav-deep", deep);
+  if (deep) btn.setAttribute("aria-label", "למעלה, לראש הדף");
+  else if (btn.dataset.label) btn.setAttribute("aria-label", btn.dataset.label);
+  else btn.removeAttribute("aria-label");
 }
 
 // המוצרים, המחירים והמבצעים מוכנים. עד אז הניווט פותח רק את בניית הסל ואת הרשימה
