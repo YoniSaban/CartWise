@@ -3512,7 +3512,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=149"),
+      loadJson("data/products.json?v=151"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {
