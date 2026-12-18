@@ -10,6 +10,7 @@
     {"farm": "ברכת יוסף", "aliases": ["ברכת יוסף", "א.ב. אברהם ביטון", "אברהם ביטון"], "barcode_prefixes": ["723098308"], "status": "verify"},
     {"farm": "גבעות עולם", "aliases": ["חוות גבעות עולם", "גבעות עולם", "גרין"], "barcode_prefixes": ["729607322", "729607323", "729607324"], "status": "confirmed"},
     {"farm": "ביו אומגה", "aliases": ["ביו אומגה"], "barcode_prefixes": ["729607348"], "status": "confirmed"},
+    {"farm": "ביצה פלוס", "aliases": ["ביצה פלוס"], "barcode_prefixes": [], "status": "confirmed", "note": "מותג שיווק בקידומת 729608200, 5 קודים"},
     {"farm": "יולק", "aliases": ["יולק"], "barcode_prefixes": ["729001522"], "status": "verify"},
     {"farm": "תנובה", "aliases": ["תנובה"], "barcode_prefixes": [], "status": "external"},
     {"farm": "הולנדר", "aliases": ["הולנדר"], "barcode_prefixes": [], "status": "external"},
