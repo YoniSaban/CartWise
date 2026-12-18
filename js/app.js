@@ -1,7 +1,7 @@
 // מעבר בין מסכים: "בניית סל", "הסל שלי", "המלצת חלופות", "הסל הזול שלכם" (התוצאות) ו"מבצעים"
 import * as basket from "./basket.js?v=13";
 import { fetchAutoBasket, fetchChainUpdates, fetchMatches, fetchPrices, fetchPromos, fetchRecalls, fetchSetting } from "./prices.js?v=21";
-import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=25";
+import { allCodes, codeIn, compareBasket, formatPrice, isFormula, itemSize as chainSize, parseSizeText, promoAmount, splitBasket, sizeInName, splitUnavailable, unitPrice } from "./compare.js?v=25";
 import { findSubstitutes } from "./substitutes.js?v=22";
 import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
@@ -64,6 +64,7 @@ function searchTexts(p) {
 
 // גם הגודל: "קוקה קולה 1 ליטר". בגודל המילה חייבת להיות שלמה, כדי ש"1" לא ימצא "1.5"
 function matches(p, query) {
+  if (inSection(p, query)) return true;
   const texts = searchTexts(p);
   const size = normalize(String(p.size)).split(/[\s*]+/);
   return query.replace(/(\d)(?=[א-ת])/g, "$1 ").split(" ")
@@ -73,11 +74,19 @@ function matches(p, query) {
 // מילה שלמה: אחת המילים בשם, ביצרן או במילות המפתח היא המילה שחיפשו (גם עם ו/ה/ב/ל/מ/ש/כ לפניה).
 // "חלב" מוצא "חלב 3%" ו"משקה חלב", אבל לא "חלבון" ולא "תחליב". בכמה מילים כל אחת צריכה להיות שלמה, ומספר ("3%") מספיק שמופיע
 function wholeWord(p, query) {
+  if (inSection(p, query)) return true;
   const texts = searchTexts(p);
   const words = texts.flatMap((text) => text.split(/[\s,.\-()%0-9]+/));
   return query.split(" ").every((word) => (/\d/.test(word)
     ? texts.some((text) => text.includes(word))
     : words.some((w) => w === word || (w.length === word.length + 1 && "והבלמשכ".includes(w[0]) && w.slice(1) === word))));
+}
+
+// המילה היא שם של קטגוריה או תת-קטגוריה ("ממרחים", "יוגורטים"): כל המוצרים שבה הם תוצאות
+const sections = new WeakMap();
+function inSection(p, query) {
+  if (!sections.has(p)) sections.set(p, [p.category, subcategory(p)].filter(Boolean).map(normalize));
+  return sections.get(p).includes(query);
 }
 
 // סדר תוצאות החיפוש: קודם שם שמתחיל במילה, אחריו מוצר שהקטגוריה או תת-הקטגוריה שלו היא המילה ("בשר" -> המבורגר לפני נקניק),
@@ -89,7 +98,7 @@ function rank(p, query) {
   const words = name.split(/\s+/);
   if (name === query) return -2;
   if (words[0] === query || (query.includes(" ") && name.startsWith(query))) return -1;
-  if ([p.category, subcategory(p)].some((c) => c && normalize(c) === query)) return -0.5;
+  if (inSection(p, query)) return -0.5;
   if (words[0].startsWith(query) || keys.includes(query) || (query.includes(" ") && name.includes(query))) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
   if (query.split(" ").every((word) => words.includes(word))) return 2;
@@ -577,7 +586,7 @@ function renderSubcats() {
       activeSub = sub === activeSub ? null : sub;
       renderSubcats();
       renderProducts();
-      scrollToResults();
+      scrollToResults({ keepSubs: true });
       row.children[i].focus({ preventScroll: true });
       revealChip(row.children[i]);
     });
@@ -611,7 +620,7 @@ function peekSubcats() {
   }
 }
 
-// השבב נכנס כולו לשורה שלו (קטגוריות או תתי-קטגוריות): אחרי בחירה, ובתתי-הקטגוריות גם במעבר במקלדת
+// השבב נכנס כולו לשורה שלו (קטגוריות או תתי-קטגוריות): אחרי בחירה ובמעבר במקלדת
 function revealChip(target) {
   const row = target.parentElement;
   const box = row.getBoundingClientRect();
@@ -620,9 +629,11 @@ function revealChip(target) {
   else if (chip.right > box.right - 8) row.scrollLeft += chip.right - box.right + 8;
 }
 // רק במקלדת: בעכבר הפוקוס מגיע לפני הלחיצה, והשבב היה זז מתחת לסמן
-$("subcats").addEventListener("focusin", ({ target }) => {
-  if (target.matches(":focus-visible")) revealChip(target);
-});
+for (const id of ["categories", "subcats"]) {
+  $(id).addEventListener("focusin", ({ target }) => {
+    if (target.matches(":focus-visible")) revealChip(target);
+  });
+}
 new ResizeObserver(peekSubcats).observe($("subcats"));
 
 // גובה מה שדבוק למעלה: שורת החיפוש, שורת הקטגוריות ושורת תתי-הקטגוריות
@@ -633,8 +644,14 @@ function stickyHeight({ subs = true } = {}) {
 }
 
 // אחרי סינון או חיפוש מלמטה: חוזרים לתחילת התוצאות, מתחת לשורת הקטגוריות. תתי-הקטגוריות הן חלק מהתוצאות
-function scrollToResults() {
-  const top = $("products-title").getBoundingClientRect().top + window.scrollY - stickyHeight({ subs: false });
+// keepSubs: אחרי בחירה בתת-קטגוריה עוצרים במקום שבו השורה שלה כבר קבועה, כדי שהשבבים לא יזוזו מתחת לאצבע
+function scrollToResults({ keepSubs = false } = {}) {
+  const row = $("subcats");
+  const start = keepSubs && stuckHeight(row) ? row : $("products-title");
+  // שורה קבועה מדווחת איפה היא דבוקה. לרגע היא לא קבועה, כדי למדוד את המקום שלה בדף
+  if (start === row) row.style.position = "static";
+  const top = start.getBoundingClientRect().top + window.scrollY - stickyHeight({ subs: false });
+  row.style.position = "";
   if (window.scrollY > top) window.scrollTo(0, top);
 }
 
@@ -780,7 +797,10 @@ function setupScrollUi() {
   sizes.observe($("categories"));
   sizes.observe($("subcats"));
   // שינוי של גובה החלון בלבד מפעיל או מבטל את הקיבוע של תתי-הקטגוריות (ב-style.css), בלי לשנות גודל של שורה
-  window.matchMedia("(min-height: 560px)").addEventListener("change", updateStickyHeight);
+  // וכך גם של שורת הקטגוריות
+  for (const query of ["(min-height: 560px)", "(min-height: 560px) and (max-width: 839px), (min-height: 720px)"]) {
+    window.matchMedia(query).addEventListener("change", updateStickyHeight);
+  }
   $("btn-to-top").addEventListener("click", () => {
     window.scrollTo(0, 0);
     document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
@@ -1820,6 +1840,13 @@ function prettyName(raw) {
   }
   for (const [re, to] of ABBREV) name = name.replace(re, to);
   return name.replace(/\s+/g, " ").trim();
+}
+
+// הגודל של מוצר ברשת. מוצר שיש בקטלוג: הגודל מהקטלוג, כי רשתות טועות לפעמים (225 גרם במקום 255)
+function itemSize(item) {
+  const size = chainSize(item);
+  const known = parseSizeText(byBarcode.get(item.item_code)?.size);
+  return known && (!size || size.base === known.base) ? known : size;
 }
 
 // שם החלופה: מוצר שיש בקטלוג מוצג בשם המלא שלו, כי שם הרשת קטוע או חסר מילים
@@ -3534,7 +3561,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=152"),
+      loadJson("data/products.json?v=153"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {

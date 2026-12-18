@@ -168,8 +168,8 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .subcats .chip { min-height: 44px; }
 .subcats .chip[aria-pressed="false"] { background: #EEF3FA; }
 @media (min-width: 840px) { .subcats { flex-wrap: wrap; overflow-x: visible; } }
-/* קבועה בזמן גלילה, בטלפון ובמחשב: מתחת לשורת הקטגוריות, ומ-1100 מתחת לשורת החיפוש. במסך נמוך (טלפון לרוחב, הגדלה של 200%) לא, כדי להשאיר מקום למוצרים */
-@media (min-height: 560px) { .subcats { position: sticky; top: var(--subcats-top, 120px); z-index: 2; background: var(--cream); } }
+/* קבועה בזמן גלילה, בטלפון ובמחשב: מתחת לשורת הקטגוריות, ומ-1100 מתחת לשורת החיפוש. במסך נמוך לא, כדי להשאיר מקום למוצרים: פחות מ-560, ומרוחב 840 (שם היא נשברת לכמה שורות) פחות מ-720. אותו תנאי ב-js/app.js */
+@media (min-height: 560px) and (max-width: 839px), (min-height: 720px) { .subcats { position: sticky; top: var(--subcats-top, 120px); z-index: 2; background: var(--cream); } }
 
 .chip {
   flex-shrink: 0;
@@ -233,6 +233,13 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-row { position: sticky; top: var(--toolbar-h, 64px); z-index: 3; padding-bottom: 8px; background: var(--cream); }
 .toolbar.stuck { box-shadow: none; }
 .toolbar.stuck + .categories-row { box-shadow: 0 8px 8px -8px rgba(31, 42, 68, 0.18); }
+/* מסך נמוך (הגדלה של 200%, טלפון לרוחב): רק שורת החיפוש קבועה, כדי שמוצר שמקבל פוקוס ייראה במלואו */
+@media (max-height: 559px) {
+  .categories-row { position: static; }
+  .product-groups .product-add { scroll-margin-bottom: 8px; }
+}
+/* כאן הפס "הסל שלי" דבוק לתחתית */
+@media (max-height: 559px) and (min-width: 840px) and (max-width: 1099px) { .product-groups .product-add { scroll-margin-bottom: 84px; } }
 
 /* "למעלה": מופיע אחרי גלילה ארוכה, בצד שמאל מעל הפס התחתון */
 .to-top { position: fixed; inset-inline-end: max(12px, calc(50% - 400px)); bottom: 96px; z-index: 4; min-height: 48px; padding: 0 16px; font-weight: 700; color: var(--white); background: var(--blue-dark); border: 2px solid var(--white); border-radius: 999px; box-shadow: 0 4px 12px rgba(31, 42, 68, 0.3); }
@@ -253,6 +260,9 @@ body:has(#screen-basket:not([hidden]), #screen-subs:not([hidden])) .to-top { bot
 }
 
 .product-card.in-basket { border-color: var(--green); }
+/* הכרטיס חותך את מה שיוצא ממנו, ולכן מסגרת הפוקוס סביב הכרטיס ולא סביב הכפתור שבתוכו */
+.product-card:has(.product-add:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.product-card:has(.product-add:focus-visible) .product-add { outline: none; }
 
 .product-add {
   position: relative;
