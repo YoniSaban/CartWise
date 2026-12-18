@@ -7,6 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
+import { subcategories, subcategory } from "./subcats.js?v=1";
 
 const $ = (id) => document.getElementById(id);
 
@@ -19,6 +20,8 @@ let matchesReady = Promise.resolve();
 // ריקולים פעילים (מיילסטון 18): ברקוד -> { title, url, source, published_at }
 let recalls = new Map();
 let activeCategory = null;
+// תת-הקטגוריה שנבחרה בתוך activeCategory (מיילסטון 39). null: כל הקטגוריה
+let activeSub = null;
 // כמה מוצרים מוצגים בכל קטגוריה לפני "הצג עוד", ואילו קטגוריות כבר נפתחו
 const CATEGORY_PREVIEW = 12;
 const expandedCats = new Set();
@@ -162,7 +165,7 @@ function markCard(btn, p) {
 function renderProducts() {
   const query = normalize($("search").value);
   let shown = products.filter(
-    (p) => (!activeCategory || p.category === activeCategory) && (!query || matches(p, query))
+    (p) => (!activeCategory || p.category === activeCategory) && (!activeSub || subcategory(p) === activeSub) && (!query || matches(p, query))
   );
   // כשיש מוצרים עם המילה השלמה, רק הם מוצגים. בזמן הקלדה ("חל") עדיין מוצג כל מה שמכיל את האותיות
   const whole = query ? shown.filter((p) => wholeWord(p, query)) : [];
@@ -189,8 +192,8 @@ function renderProducts() {
     const item = el("li", { class: "category-group" });
     grid = el("ul", { class: "list products" });
     if (category) {
-      grid.setAttribute("aria-label", category);
-      const title = el("h3", { class: "category-title" }, category);
+      grid.setAttribute("aria-label", activeSub ?? category);
+      const title = el("h3", { class: "category-title" }, activeSub ?? category);
       title.append(" ", el("span", { class: "category-count" }, `(${counts.get(category)})`));
       item.append(title);
     }
@@ -550,11 +553,36 @@ function categoryButton(label, category, onSelect) {
 
 function selectCategory(category) {
   activeCategory = category;
+  activeSub = null;
   $("search").value = "";
   $("search-clear").hidden = true;
   renderCategories();
   renderProducts();
   scrollToResults();
+}
+
+// שורת תתי-הקטגוריות, רק בקטגוריה שיש לה חלוקה. לחיצה נוספת על תת-קטגוריה, או "הכל", מחזירה את כל הקטגוריה
+function renderSubcats() {
+  const row = $("subcats");
+  const subs = activeCategory ? subcategories(activeCategory, products) : [];
+  const scroll = row.scrollLeft;
+  row.hidden = !subs.length;
+  const total = subs.reduce((sum, [, n]) => sum + n, 0);
+  row.replaceChildren(...(subs.length ? [["הכל", total], ...subs] : []).map(([name, n], i) => {
+    const sub = i ? name : null;
+    const btn = el("button", { type: "button", class: "chip", "aria-pressed": String(sub === activeSub) }, `${name} (${n})`);
+    btn.addEventListener("click", () => {
+      activeSub = sub === activeSub ? null : sub;
+      renderSubcats();
+      renderProducts();
+      scrollToResults();
+      row.children[i].focus({ preventScroll: true });
+    });
+    return btn;
+  }));
+  // בתוך אותה קטגוריה השורה נשארת במקום. קטגוריה חדשה מתחילה מ"הכל"
+  row.scrollLeft = row.dataset.category === activeCategory ? scroll : 0;
+  row.dataset.category = activeCategory ?? "";
 }
 
 // גובה מה שדבוק למעלה: שורת החיפוש ושורת הקטגוריות
@@ -737,6 +765,7 @@ function renderCategories() {
   });
   row.scrollLeft = scroll;
   $("build-cats").scrollTop = sideScroll;
+  renderSubcats();
 }
 
 function openCategories() {
@@ -3479,6 +3508,7 @@ async function init() {
   $("search").addEventListener("input", () => {
     if (activeCategory) {
       activeCategory = null;
+      activeSub = null;
       renderCategories();
     }
     $("search-clear").hidden = !$("search").value;

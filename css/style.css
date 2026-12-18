@@ -160,6 +160,13 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .categories-grid .chip-all { grid-column: 1 / -1; }
 /* במחשב כמו בטלפון: שורה אחת שגוללת לצדדים, וכפתור "כל הקטגוריות" (14.12.2026, במקום כשבע שורות של כפתורים) */
 
+/* תתי-קטגוריות (מיילסטון 39): בטלפון שורה שגוללת לצדדים, ומ-840 כל השבבים גלויים. רקע תכלת, כדי להבדיל משורת הקטגוריות */
+.subcats { display: flex; gap: 8px; margin: 0 -8px 4px; padding: 4px 8px 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 8px; }
+.subcats[hidden] { display: none; }
+.subcats .chip { min-height: 44px; scroll-snap-align: start; }
+.subcats .chip[aria-pressed="false"] { background: #EEF3FA; }
+@media (min-width: 840px) { .subcats { flex-wrap: wrap; overflow-x: visible; } }
+
 .chip {
   flex-shrink: 0;
   min-width: 44px; /* גם שם קצר, כמו "יין", רחב מספיק ללחיצה (סבתא) */
