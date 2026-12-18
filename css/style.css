@@ -1096,7 +1096,7 @@ button[aria-disabled="true"] { cursor: default; }
 .list-remove { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 8px; cursor: default; }
 .list-remove span { font-size: 14px; font-weight: 500; }
 
-/* "זול יותר?" בשורה (מיילסטון 30). לחיצה עליו לא מסמנת את השורה */
+/* "עדכן מחיר" בשורה (מיילסטון 30, השם שונה ב-18.12.2026). לחיצה עליו לא מסמנת את השורה */
 .list-row.has-report { position: relative; }
 .list-row.has-report { --report-w: 104px; }
 /* השם עוטף את הכפתור: מקום שמור רק בגובה הכפתור, ומתחתיו השם ממשיך לכל הרוחב */
@@ -1402,7 +1402,7 @@ html:has(#screen-subs:not([hidden])) { scroll-padding-bottom: 168px; }
   #screen-build .action-bar, #screen-promos .action-bar, #screen-results .actions, #btn-promos, #btn-basket-back, .topbar-inner .btn-my-list { display: none; }
   #screen-basket .actions { bottom: calc(64px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
 
-  /* "למעלה": הכפתור של המסך הנוכחי מתחלף בו, וכך שום כפתור בסרגל לא זז (גרשון). בתוצאות הוא צף מעל הסרגל */
+  /* "למעלה": הכפתור של המסך הנוכחי מתחלף בו, וכך שום כפתור בסרגל לא זז (גרשון). "למעלה" צף נשאר רק במסך הסיכום אחרי "סיימתי לקנות" */
   .nav-up { display: none; }
   .bottom-nav .nav-deep :is(svg, .nav-label, .nav-count) { display: none; }
   .bottom-nav .nav-deep .nav-up { display: grid; justify-items: center; gap: 3px; }
@@ -1419,6 +1419,15 @@ html:has(#screen-subs:not([hidden])) { scroll-padding-bottom: 168px; }
 /* בטלפון צר השם בשורה משלו, מעל הכפתורים, ולא נדחס לעמודה של מילה אחת */
 @media (max-width: 399px) {
   #screen-basket .item-info { flex-basis: 100%; }
+}
+/* רשימה בטלפון צר: "זול יותר?" בשורה משלו מתחת לשם, ולא תופס לו מקום בצד. השם נשבר רק בין מילים (גרשון) */
+@media (max-width: 374px) {
+  .list-row.has-report .list-info { display: grid; min-height: 0; }
+  .list-row.has-report .list-info::before { content: none; }
+  .list-row.has-report .list-report { position: static; grid-column: 3; justify-self: end; width: auto; min-width: 44px; padding: 0 4px; }
+  .list-name { overflow-wrap: break-word; }
+  /* הכמות והמחיר גם מתחת לתמונה, כדי שייכנסו בשורה אחת */
+  .list-row .list-side { grid-column: 2 / -1; }
 }
 @media (max-width: 359px) {
   .bottom-nav button { letter-spacing: -0.3px; }

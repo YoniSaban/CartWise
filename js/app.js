@@ -685,10 +685,10 @@ function updateScrollUi() {
   const actions = nav ?? (wide.matches && !$("screen-build").hidden ? null
     : document.querySelector(".screen:not([hidden]) .actions, .screen:not([hidden]) .action-bar"));
   if (!top.hidden && actions && actions.getBoundingClientRect().bottom < window.innerHeight - 1) top.hidden = true;
-  // בטלפון, אחרי גלילה ארוכה, הכפתור של המסך הנוכחי בסרגל הופך ל"למעלה" (לחיצה עליו כבר מעלה לראש הדף).
-  // כך שום כפתור בסרגל לא זז (גרשון). בתוצאות הכפתור המסומן מוביל לסל, ולכן שם "למעלה" צף מעל הסרגל
-  // במסך הסיכום אחרי "סיימתי לקנות" אין רשימה, והלחיצה על "הרשימה שלי" לא מעלה לראש הדף
-  let page = nav?.querySelector('[aria-current="page"]');
+  // בטלפון, אחרי גלילה ארוכה, הכפתור המסומן בסרגל הופך ל"למעלה". כך שום כפתור בסרגל לא זז,
+  // ושום כפתור לא צף מעל התוכן (גרשון). גם בתוצאות: "הסל שלי" חוזר כשגוללים למעלה.
+  // במסך הסיכום אחרי "סיימתי לקנות" אין רשימה, ושם "למעלה" נשאר הכפתור הצף
+  let page = nav?.querySelector("[aria-current]");
   if (page?.dataset.nav === "list" && !shoppingList.get()) page = null;
   for (const btn of $("bottom-nav").querySelectorAll("[data-nav]")) setNavDeep(btn, Boolean(page) && !top.hidden && btn === page);
   if (page) top.hidden = true;
@@ -930,7 +930,7 @@ function showScreen(id, nav = "push") {
 
 // ---- ניווט תחתון בטלפון (מיילסטון 38) ----
 
-// התוצאות שייכות ל"הסל שלי": הכפתור מסומן, אבל הוא לא הדף הנוכחי, ולחיצה עליו מחזירה לסל
+// התוצאות שייכות ל"הסל שלי": הכפתור מסומן, אבל הוא לא הדף הנוכחי, ולחיצה עליו מחזירה לסל (חוץ מאחרי גלילה ארוכה, כשהוא "למעלה")
 const NAV_SCREENS = { "screen-build": ["build", "page"], "screen-promos": ["promos", "page"], "screen-basket": ["basket", "page"], "screen-results": ["basket", "true"], "screen-list": ["list", "page"] };
 
 function updateNav() {
@@ -981,7 +981,7 @@ function setupNav() {
     const btn = event.target.closest("button[data-nav]");
     if (!btn) return;
     // לחיצה על המסך הנוכחי: חזרה לראש הדף. אחרי "סיימתי לקנות" אין רשימה, ומסך הסיכום נשאר
-    if (btn.getAttribute("aria-current") === "page" && (btn.dataset.nav !== "list" || shoppingList.get())) {
+    if (btn.classList.contains("nav-deep") || (btn.getAttribute("aria-current") === "page" && (btn.dataset.nav !== "list" || shoppingList.get()))) {
       window.scrollTo(0, 0);
       document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
       return;
@@ -2479,7 +2479,7 @@ function listRow(line, free) {
   if (!free && !line.subFor && byBarcode.has(line.barcode)) {
     li.classList.add("has-report");
     reportBtn = el("button", { type: "button", class: "list-report", "data-act": "report", "data-id": line.id,
-      "aria-label": `מצאתי זול יותר: ${line.name}` }, "💰 זול יותר?");
+      "aria-label": `עדכן מחיר: ${line.name}` }, "עדכן מחיר");
   }
 
   const side = el("div", { class: "list-side" });
