@@ -264,6 +264,10 @@ async function completeNames(rows) {
   }
 }
 
+// מוצר נטול או דל לקטוז: חלופה בלי הפחתת לקטוז אסורה, גם אם הטעם או השומן שלה זהים (לקטוז קודם לטעם).
+// 2 = נטול/ללא לקטוז, 1 = דל לקטוז, 0 = בלי הפחתה
+const lactoseLevel = (name) => (/(נטול|ללא)[\s-]לקטוז/.test(name) ? 2 : /דלת?[\s-]לקטוז/.test(name) ? 1 : 0);
+
 // מועמדים בקוד: שורות של אותה רשת שהשם שלהן מכיל לפחות מילת מפתח אחת.
 // מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל, וגם לא מוצר שהרשת הפסיקה למכור.
 async function findCandidates(chainId, product) {
@@ -281,6 +285,7 @@ async function findCandidates(chainId, product) {
   const rows = new Map();
   for (const row of lists.flat()) if (row.item_code !== original) rows.set(row.item_code, row);
 
+  const lactoseOnly = lactoseLevel(product.name) > 0;
   const pack = packOf(product.size);
   const target = pack ? pack.total : sizeNumber(product.size);
   const score = (row) => product.keywords.filter((w) => row.item_name.includes(w)).length;
@@ -291,7 +296,7 @@ async function findCandidates(chainId, product) {
   };
   return [...rows.values()]
     .filter((row) => (!pack || fitsPack(row, pack)) && fitsRazor(row, product))
-    .sort((a, b) => score(b) - score(a) || distance(a) - distance(b))
+    .sort((a, b) => (lactoseOnly ? lactoseLevel(b.item_name) - lactoseLevel(a.item_name) : 0) || score(b) - score(a) || distance(a) - distance(b))
     .slice(0, MAX_CANDIDATES);
 }
 
@@ -302,6 +307,7 @@ const PROMPT = `אתה עוזר שמציע חלופה למוצר שחסר ברש
 1. בחר רק item_code מתוך רשימת המועמדים שקיבלת לאותו מוצר. אסור להמציא מוצר או מחיר.
 2. רק מוצר מאותו סוג ובגודל קרוב. אם אין כזה, החזר null. אל תחליף בשקט בין סוגים, גדלים או כמויות.
 3. התבסס רק על הרשימה שקיבלת, לא על ידע כללי. אם אין מוצר מתאים, דווח null במקום לנחש.
+4. לקטוז קודם לטעם: אם המוצר נטול לקטוז או דל לקטוז, בחר מועמד נטול לקטוז או דל לקטוז, גם אם הטעם או אחוז השומן שונים. אסור לבחור מועמד בלי הפחתת לקטוז. מועמד נטול לקטוז עדיף על דל לקטוז.
 
 לכל מוצר החזר אובייקט אחד: id (כמו שקיבלת), suggested_item_code (או null), ו-reason: משפט קצר בעברית, עד 10 מילים, שמסביר את הבחירה (למשל "אותו סוג שמן, אותו גודל") או למה אין חלופה.`;
 
@@ -400,7 +406,9 @@ function checkAnswer(answer, jobs) {
     const want = String(job.product.size || "").trim().match(/^(\d+)\s*יחידות$/);
     const count = pick && want ? packCount(pick) : null;
     const wrongCount = Boolean(pick && want && (!count || Math.abs(count - Number(want[1])) > Number(want[1]) * 0.2));
-    const valid = Boolean(pick) && !wrongCount;
+    // המוצר נטול או דל לקטוז והחלופה בלי הפחתת לקטוז: לא חלופה (גם אם הטעם זהה)
+    const noLactose = Boolean(pick) && lactoseLevel(job.product.name) > 0 && lactoseLevel(pick.item_name) === 0;
+    const valid = Boolean(pick) && !wrongCount && !noLactose;
     let reason = typeof a?.reason === "string" ? a.reason.trim().slice(0, MAX_REASON) : "";
     // מילים באנגלית מהפרומפט או מהסכמה ("Missing", "null") לא מגיעות למשתמש. שם מותג באנגלית מהמוצר עצמו נשאר
     if (/\b(missing|candidate|null|none|id)\b/i.test(reason)) reason = valid ? "אותו סוג מוצר, בגודל הקרוב ביותר" : "";
