@@ -1959,6 +1959,13 @@ function subReason(reason, item, product) {
   const wanted = Number(String(product.size ?? "").match(/^(\d+)\s*יח/)?.[1]);
   const offered = unitCount(item);
   if (wanted && wanted === offered) reason = reason.replace(/כמות קרובה( של \d+ \S+)?/, "אותה כמות");
+  // "נטול/דל לקטוז" מטשטש הבדל שחשוב לרגישים: כותבים מה החלופה באמת
+  if (/נטול\/דל לקטוז/.test(reason)) {
+    const sub = subName(item);
+    if (/דל לקטוז/.test(sub) && /(נטול|ללא)[\s-]לקטוז/.test(product.name)) reason = reason.replace("נטול/דל לקטוז", "דל לקטוז, לא נטול");
+    else if (/(נטול|ללא)[\s-]לקטוז/.test(sub)) reason = reason.replace("נטול/דל לקטוז", "נטול לקטוז");
+    else if (/דל לקטוז/.test(sub)) reason = reason.replace("נטול/דל לקטוז", "דל לקטוז");
+  }
   // נימוקים ארוכים בלי פסיק ("באותו גודל מותג וסוג קרוב")
   reason = reason.replace(/(גודל|כמות|משקל|נפח) (מותג|סוג|יצרן)/g, "$1, $2");
   // החלופה היא תמיד ברקוד אחר, ולכן לא "אותו מוצר" (גם בנימוקים שכבר שמורים במסד)
@@ -1988,7 +1995,8 @@ function subPriceLines(item, product) {
   if (size) parts.push(`גודל: ${sizeText(size)} (המקורי: ${product.size})`);
   if (!size || !original || size.base !== original.base) return parts;
 
-  const per = size.base === "g" ? "ל-100 גרם" : 'ל-100 מ"ל';
+  // רווח שלא נשבר: "ל-100" ו"גרם" נשארים באותה שורה בטלפון
+  const per = size.base === "g" ? "ל-100\u00a0גרם" : 'ל-100\u00a0מ"ל';
   parts.push(`מחיר ${per}: ${formatPrice(unitPrice(item.price, size))}`);
   const codes = new Set(allCodes(product));
   const prices = lastRows.filter((r) => codes.has(r.item_code) && r.price != null).map((r) => Number(r.price));
