@@ -34,7 +34,7 @@ create table if not exists public.openai_image_log (
 -- איכות נמוכה (מ-17.12.2026): 196 פלט ובערך 1,080 קלט, 0.015. בינונית (לפני כן): 1,756 פלט, 0.061.
 -- שינוי איכות ב-n8n/graphic-ai: מעדכנים כאן את ברירת המחדל. השורות הקיימות נשארות במחיר שלהן.
 alter table public.openai_image_log add column if not exists usd numeric not null default 0.061;
-alter table public.openai_image_log alter column usd set default 0.015;
+alter table public.openai_image_log alter column usd set default 0.061;
 create index if not exists openai_image_log_created_idx on public.openai_image_log (created_at);
 
 alter table public.health_runs enable row level security;
