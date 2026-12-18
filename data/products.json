@@ -31942,5 +31942,75 @@
     ],
     "manufacturer": "יוניליוור",
     "image": "assets/products/8712561571388.jpg?h=397093a0"
+  },
+  {
+    "barcode": "7290119371860",
+    "name": "מעדן ביו סויה אפרסק שטראוס",
+    "size": "150 גרם",
+    "category": "טבעוני",
+    "keywords": [
+      "מעדן סויה",
+      "ביו סויה",
+      "טבעוני",
+      "שטראוס"
+    ],
+    "manufacturer": "שטראוס",
+    "image": "assets/products/7290119371860.jpg?h=e5d1f7dc"
+  },
+  {
+    "barcode": "7290119371877",
+    "name": "מעדן ביו סויה קרם לימון שטראוס",
+    "size": "150 גרם",
+    "category": "טבעוני",
+    "keywords": [
+      "מעדן סויה",
+      "ביו סויה",
+      "טבעוני",
+      "שטראוס"
+    ],
+    "manufacturer": "שטראוס",
+    "image": "assets/products/7290119371877.jpg?h=1afab277"
+  },
+  {
+    "barcode": "7290119382538",
+    "name": "חטיף פסק זמן לבן עלית",
+    "size": "45 גרם",
+    "category": "ממתקים ושוקולד",
+    "keywords": [
+      "פסק זמן",
+      "עלית",
+      "שוקולד לבן",
+      "וופל ממולא"
+    ],
+    "manufacturer": "עלית",
+    "image": "assets/products/7290119382538.jpg?h=7cd8c9b6"
+  },
+  {
+    "barcode": "7290119386253",
+    "name": "אבקה להכנת משקה פטל זיפ",
+    "size": "120 גרם",
+    "category": "שתייה",
+    "keywords": [
+      "זיפ",
+      "אבקת משקה",
+      "פטל",
+      "מיץ"
+    ],
+    "manufacturer": "עלית",
+    "image": "assets/products/7290119386253.jpg?h=8e40bebb"
+  },
+  {
+    "barcode": "7290119386260",
+    "name": "אבקה להכנת משקה תפוזים זיפ",
+    "size": "120 גרם",
+    "category": "שתייה",
+    "keywords": [
+      "זיפ",
+      "אבקת משקה",
+      "תפוזים",
+      "מיץ"
+    ],
+    "manufacturer": "עלית",
+    "image": "assets/products/7290119386260.jpg?h=c6faab6b"
   }
 ]
