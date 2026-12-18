@@ -2,13 +2,13 @@
 // ולשוניות עיר עם רשת תמונות המוצרים. בלי עריכה: הסל נבנה לבד בטריגר אחרי כל עדכון מחירים.
 // הנתונים מ-admin_auto_baskets(). כתובת: #baskets או #baskets/<עיר>
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=6";
+import { loadCatalog, onlineLast, ONLINE } from "./catalog.js?v=7";
 import { h, icon, whenIL, num, timeNow } from "./ui.js?v=1";
 
 export async function render(target, { setSub, sub = "" }) {
   const [cat, d] = await Promise.all([loadCatalog(), rpc("admin_auto_baskets")]);
-  const cities = d.cities || [];
-  setSub(`המינימום ${num(d.min)} מוצרים לכל עיר · נטען ב-${timeNow()}`);
+  const cities = onlineLast(d.cities || []);
+  setSub(`המינימום ${num(d.min)} מוצרים לכל עיר ולאונליין · נטען ב-${timeNow()}`);
 
   if (!cities.length) {
     target.append(h("p", { class: "cw-notice" }, "עוד אין סלים אוטומטיים."));
@@ -33,7 +33,7 @@ export async function render(target, { setSub, sub = "" }) {
         { class: `adm-stat${small ? " adm-stat--problem" : ""}`, href: `#baskets/${encodeURIComponent(c.city)}`, "aria-current": c.city === city ? "true" : null },
         h("span", { class: "adm-stat__title" }, icon("basket"), c.city),
         h("span", { class: "adm-stat__value" }, num(c.items), h("span", { class: "adm-sr" }, " מוצרים")),
-        h("span", { class: "adm-stat__note" }, `מוצרים · ${num(c.branches)} סניפים · עודכן ${whenIL(c.built_at)}`),
+        h("span", { class: "adm-stat__note" }, `מוצרים · ${num(c.branches)} ${c.city === ONLINE ? "רשתות" : "סניפים"} · עודכן ${whenIL(c.built_at)}`),
         small ? h("span", { class: "adm-tag adm-tag--error" }, "⚠ מתחת למינימום") : null,
       );
     }),
@@ -41,7 +41,7 @@ export async function render(target, { setSub, sub = "" }) {
 
   const tabs = h(
     "nav",
-    { class: "adm-tabs", "aria-label": "ערים" },
+    { class: "adm-tabs", "aria-label": "ערים ואונליין" },
     cities.map((c) => h("a", { class: "adm-tabs__item", href: `#baskets/${encodeURIComponent(c.city)}`, "aria-current": c.city === city ? "page" : null }, c.city)),
   );
 
@@ -59,11 +59,11 @@ export async function render(target, { setSub, sub = "" }) {
             { class: "adm-pgrid__item" },
             h("div", { class: "adm-pgrid__img" }, img ? h("img", { src: img, alt: "", width: 96, height: 96, loading: "lazy" }) : icon("basket", "adm-icon")),
             h("p", { class: "adm-pgrid__name" }, name),
-            h("p", { class: "adm-pgrid__note" }, `ב-${num(p.chains_found)} מתוך ${num(p.chains_total)} סניפים`),
+            h("p", { class: "adm-pgrid__note" }, `ב-${num(p.chains_found)} מתוך ${num(p.chains_total)} ${city === ONLINE ? "רשתות" : "סניפים"}`),
           );
         }),
       )
-    : h("p", { class: "cw-notice" }, "הסל של העיר הזו ריק.");
+    : h("p", { class: "cw-notice" }, "הסל הזה ריק.");
 
   target.append(
     cards,

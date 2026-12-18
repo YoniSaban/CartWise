@@ -1,7 +1,7 @@
 // אישור הצעות קטלוג במנות (מיילסטון 35): הכל מסומן מראש, מבטלים את מה שלא מתאים, ולחיצה אחת מאשרת את המסומנים
 // ודוחה את השאר (מבין המוצגים). סינון לפי קטגוריה, ושינוי קטגוריה לכל המוצגים. הנתונים מ-admin_queue('suggestions').
 import { rpc } from "./api.js?v=2";
-import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=5";
+import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=6";
 import { toast, errorText, reloadScreen } from "./actions.js?v=5";
 import { h, money, num } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";

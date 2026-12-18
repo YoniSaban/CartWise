@@ -1,9 +1,9 @@
 // מסך מחירים וסניפים: "מבצעים: בדיקה ידנית", טבלת הסניפים, ושינויי המחיר מעל הסף בעדכון האחרון של כל סניף.
 // הנתונים מ-admin_branches(), עם הברקודים של הקטלוג לכל סניף (catalog.js). הסף מההגדרות (מיילסטון 26), ברירת מחדל 10%.
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=6";
+import { loadCatalog } from "./catalog.js?v=7";
 import { h, whenIL, money, num, statusTag, timeNow } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=10";
+import { promoCheck } from "./promo-check.js?v=11";
 
 export const STATUS = {
   updated: { kind: "ok", text: "✓ עודכן" },
@@ -26,7 +26,7 @@ function branchesTable(cat, branches) {
       "tr",
       { class: b.status === "failed" ? "is-problem" : null },
       cell("מס'", i + 1),
-      cell("עיר", c.city),
+      cell("עיר / אונליין", c.place),
       cell("רשת", h("span", { class: "adm-chain" }, logo ? h("img", { src: logo, alt: "", width: 24, height: 24 }) : null, c.name)),
       cell("סניף", c.store_name),
       cell("עדכון אחרון", whenIL(b.last_loaded)),
@@ -42,7 +42,7 @@ function branchesTable(cat, branches) {
     "table",
     { class: "adm-table" },
     h("caption", { class: "adm-sr" }, "הסניפים ומצב העדכון שלהם"),
-    h("thead", {}, h("tr", {}, ...["מס'", "עיר", "רשת", "סניף", "עדכון אחרון", "סטטוס", "מוצרים שנמצאו"].map((t) => h("th", { scope: "col" }, t)))),
+    h("thead", {}, h("tr", {}, ...["מס'", "עיר / אונליין", "רשת", "סניף", "עדכון אחרון", "סטטוס", "מוצרים שנמצאו"].map((t) => h("th", { scope: "col" }, t)))),
     h("tbody", {}, rows),
   );
 }

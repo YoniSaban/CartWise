@@ -12,7 +12,7 @@ import { subcategories, subcategory } from "./subcats.js?v=4";
 const $ = (id) => document.getElementById(id);
 
 let products = [];
-// כל הסניפים מ-chains.json, והסניפים של העיר שנבחרה. ההשוואה רק מול הסניפים של העיר
+// כל הסניפים מ-chains.json, והסניפים של המקום שנבחר: עיר (סניפים פיזיים בלבד) או "אונליין". ההשוואה רק ביניהם
 let allChains = [];
 let chains = [];
 let byBarcode = new Map();
@@ -462,7 +462,7 @@ function renderPromos() {
     if (!promoState.loading) scrollToChain = false;
   }
   const chain = chains.find((c) => c.chain_id === promoChain);
-  $("promos-store").textContent = chain ? `${chain.name}, ${chain.store_name}` : "";
+  $("promos-store").textContent = chain ? [`${chain.name}, ${chain.store_name}`, deliveryArea(chain)].filter(Boolean).join(" · ") : "";
   const list = $("promos-list");
   list.replaceChildren();
   const status = $("promos-status");
@@ -1221,7 +1221,17 @@ function deliveryNote(onlineChains) {
 }
 
 // באונליין "לא כולל דמי משלוח" כתוב ליד המחיר, ולכן לא חוזרים עליו בשורת הסניף
-const storeText = (chain) => (chain.online ? "הזמנה באתר הרשת" : chain.store_name);
+const storeText = (chain) => (chain.online ? ["הזמנה באתר הרשת", deliveryArea(chain)].filter(Boolean).join(" · ") : chain.store_name);
+
+// לקורא מסך, אחרי שם הרשת: " (לא כולל משלוח, משלוח להרצליה בלבד)". בסניף פיזי ריק
+const onlineAside = (chain) => (chain.online ? ` (${["לא כולל משלוח", deliveryArea(chain)].filter(Boolean).join(", ")})` : "");
+
+// רשת אונליין שלא מספקת לכל הערים שבאתר (cities ב-chains.json): "משלוח להרצליה בלבד". אחרת ריק
+function deliveryArea(chain) {
+  const all = new Set(allChains.filter((c) => !c.online).map((c) => c.city));
+  if (!chain.online || !chain.cities || chain.cities.length >= all.size) return "";
+  return `משלוח ל${chain.cities.join(" ול")} בלבד`;
+}
 
 // כמה רשתות רואים לפני "הצג עוד". נשאר פתוח עד ההשוואה הבאה
 const ROWS_SHOWN = 5;
@@ -1307,6 +1317,7 @@ function resultRow(r, { counted, saving, tag, stale, updatedText }) {
   const n = r.missing.length;
   // התווית כבר אומרת כמה חסרים
   if (n === 1 || (n && !tag)) info.append(el("p", { class: "result-status" }, n === 1 ? `חסר: ${productNames(r.missing)}` : `חסרים ${n} מוצרים`));
+  if (deliveryArea(r.chain)) info.append(el("p", { class: "result-status" }, deliveryArea(r.chain)));
   if (stale) info.append(el("p", { class: "result-updated stale" }, stale));
   const cost = el("div", { class: "result-cost" });
   cost.append(
@@ -1493,6 +1504,7 @@ function renderSplit(split, maxComplete = 0, promoSaving = 0) {
     const row = el("div", { class: "split-part" });
     const info = el("div", { class: "result-info" });
     info.append(el("h3", { class: "chain-name" }, part.chain.name), el("p", { class: "chain-store" }, countText(part.lines.length)));
+    if (deliveryArea(part.chain)) info.append(el("p", { class: "chain-store" }, deliveryArea(part.chain)));
     const logo = el("div", { class: "result-logo" });
     logo.append(resultLogo(part.chain));
     const cost = el("div", { class: "result-cost" });
@@ -1625,13 +1637,13 @@ function showResults(nav = "push") {
   const bestPartial = best || split ? null : results.find((r) => r.cheapestPartial);
   tips.setReady("screen-results", Boolean(split || best || bestPartial));
   const partialText = !bestPartial ? ""
-    : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}${bestPartial.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(bestPartial.total)}`;
-  if (best) announce(`הזול ביותר: ${best.chain.name}${best.chain.online ? " (לא כולל משלוח)" : ""}, ${formatPrice(best.total)}${partialText}${lost}`);
+    : `. ${partialBestText(bestPartial)}: ${bestPartial.chain.name}${onlineAside(bestPartial.chain)}, ${formatPrice(bestPartial.total)}`;
+  if (best) announce(`הזול ביותר: ${best.chain.name}${onlineAside(best.chain)}, ${formatPrice(best.total)}${partialText}${lost}`);
   else if (bestPartial) announce(`אין רשת עם סל מלא${partialText}${lost}`);
   else if (notFound.length < lastItems.length) announce(`התוצאות מוכנות. אין רשת עם סל מלא${lost}`);
   else announce("אף מוצר בסל לא נמצא ברשתות");
   if (nav === "none") window.scrollTo(0, resultsScrollY);
-  if (split) announce(`סל מפוצל: ${split.parts.map((p) => p.chain.name + (p.chain.online ? " (לא כולל משלוח)" : "")).join(" ו")}, ${formatPrice(split.total)}`);
+  if (split) announce(`סל מפוצל: ${split.parts.map((p) => p.chain.name + onlineAside(p.chain)).join(" ו")}, ${formatPrice(split.total)}`);
 }
 
 function decisionText(value) {
@@ -2070,10 +2082,16 @@ async function loadAutoBasket() {
   }
 }
 
-// העיר נשמרת בדפדפן. אם אין שמירה, או שהעיר כבר לא קיימת: העיר הראשונה ב-chains.json
+// "איפה קונים?": עיר (רק סניפים פיזיים) או "אונליין" (רק רשתות האונליין). כך מי שמשווה סניפים לא רואה אונליין, ולהפך.
+// $("city").value הוא המקום שנבחר, גם בסל האוטומטי ובפופולריים ב-Supabase
+const ONLINE = "אונליין";
+const placeOf = (chain) => (chain.online ? ONLINE : chain.city);
+// הבחירה נשמרת בדפדפן. אם אין שמירה, או שהמקום כבר לא קיים: העיר הראשונה ב-chains.json
 const CITY_KEY = "cartwise-city";
 function setupCity() {
-  const cities = [...new Set(allChains.map((c) => c.city))];
+  // הערים לפי הסדר ב-chains.json, ו"אונליין" תמיד אחרון
+  const cities = [...new Set(allChains.filter((c) => !c.online).map(placeOf))];
+  if (allChains.some((c) => c.online)) cities.push(ONLINE);
   let saved = null;
   try {
     saved = localStorage.getItem(CITY_KEY);
@@ -2084,8 +2102,7 @@ function setupCity() {
   select.replaceChildren(...cities.map((city) => el("option", { value: city }, city)));
   select.value = cities.includes(saved) ? saved : cities[0];
   const apply = () => {
-    // סניף אונליין (מיילסטון 35) מופיע בכמה ערים: cities. סניף רגיל: city
-    chains = allChains.filter((c) => (c.cities ?? [c.city]).includes(select.value));
+    chains = allChains.filter((c) => placeOf(c) === select.value);
   };
   apply();
   select.addEventListener("change", () => {
@@ -2095,7 +2112,7 @@ function setupCity() {
     } catch {
       // לא נשמר, אבל הבחירה עובדת עד רענון הדף
     }
-    announce(`העיר: ${select.value}. ההשוואה תהיה מול ${chains.length} סניפים`);
+    announce(select.value === ONLINE ? `קונים אונליין. ההשוואה תהיה מול ${chains.length} רשתות אונליין` : `העיר: ${select.value}. ההשוואה תהיה מול ${chains.length} סניפים`);
   });
 }
 
@@ -2728,8 +2745,10 @@ function handleListClick(event) {
   const promosBtn = event.target.closest("[data-promos-chain]");
   if (promosBtn) {
     listScrollY = window.scrollY;
-    // רשימה מעיר אחרת: קודם עוברים לעיר שלה, כדי שהרשת תהיה במסך המבצעים
-    const city = shoppingList.get()?.city;
+    // רשת ממקום אחר: קודם עוברים אליו, כדי שהרשת תהיה במסך המבצעים.
+    // לפי הרשת ולא לפי העיר של הרשימה: ברשימה ישנה רשת אונליין נשמרה תחת עיר
+    const listChain = allChains.find((c) => c.chain_id === promosBtn.dataset.promosChain);
+    const city = listChain ? placeOf(listChain) : shoppingList.get()?.city;
     if (city && city !== $("city").value && [...$("city").options].some((o) => o.value === city)) {
       $("city").value = city;
       $("city").dispatchEvent(new Event("change"));

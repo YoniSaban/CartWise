@@ -91,7 +91,7 @@ insert into public.auto_basket_candidates (barcode, name, priority) values
 ('7290000688381','מים מינרליים',87),
 ('7290110115203','קוקה קולה',88);
 
--- הסניפים והעיר של כל סניף (לפי data/chains.json)
+-- הסניפים והעיר של כל סניף (לפי data/chains.json). רשת אונליין: "אונליין" במקום עיר
 delete from public.auto_basket_branches where true;
 insert into public.auto_basket_branches (chain_id, city) values
 ('shufersal','תל אביב'),
@@ -109,11 +109,9 @@ insert into public.auto_basket_branches (chain_id, city) values
 ('rami_levi_herzliya','הרצליה'),
 ('yohananof','תל אביב'),
 ('freshmarket','תל אביב'),
--- סניפי אונליין (מיילסטון 35): שופרסל ורמי לוי בשתי הערים, קרפור אונליין (כפר סבא) רק בהרצליה
-('shufersal_online','תל אביב'),
-('shufersal_online','הרצליה'),
-('rami_levi_online','תל אביב'),
-('rami_levi_online','הרצליה'),
-('carrefour_online','הרצליה');
+-- רשתות אונליין: בנפרד מהערים (18.12.2026, supabase/online-separate.sql)
+('shufersal_online','אונליין'),
+('rami_levi_online','אונליין'),
+('carrefour_online','אונליין');
 
 select public.refresh_auto_basket();

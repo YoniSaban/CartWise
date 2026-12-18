@@ -9,7 +9,7 @@ create table if not exists public.auto_basket_candidates (
   priority int not null
 );
 
--- סניף אונליין מופיע בכמה ערים, ולכן המפתח הוא (סניף, עיר). שונה ב-supabase/online-stores.sql (מיילסטון 35)
+-- city הוא עיר, או "אונליין" לרשתות האונליין (מיילסטון 40). המפתח הוא (סניף, עיר), מאז supabase/online-stores.sql
 create table if not exists public.auto_basket_branches (
   chain_id text not null,
   city text not null,

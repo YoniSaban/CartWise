@@ -2,9 +2,9 @@
 // הנתונים מ-admin_agents(). n8n כותב סטטוס לכל סוכן ושלב שרצים בו, ו-.agency/cloud.py את סבתא, גרשון וסוקר הקוד.
 // כתובות: #agents, #agents/<סוכן> (הפאנל פתוח). agentViews() משמש גם את פס ההתראות במסך הבית.
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=6";
+import { loadCatalog } from "./catalog.js?v=7";
 import { h, whenIL, num, timeNow, dayIL } from "./ui.js?v=1";
-import { promoCheck } from "./promo-check.js?v=10";
+import { promoCheck } from "./promo-check.js?v=11";
 import { isViewer } from "./role.js?v=1";
 
 const TZ = "Asia/Jerusalem";

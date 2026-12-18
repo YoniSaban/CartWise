@@ -2,7 +2,7 @@
 // רק מספרים מצטברים מ-admin_usage(). אין במסך אף שם, מייל או רשימת משתמשים.
 // כתובת: #usage או #usage/<עיר> (העיר של הפופולריים)
 import { rpc } from "./api.js?v=2";
-import { loadCatalog } from "./catalog.js?v=6";
+import { loadCatalog, onlineLast } from "./catalog.js?v=7";
 import { h, icon, moneyRound, num, timeNow } from "./ui.js?v=1";
 
 function stat({ iconName, title, value, note, variant }) {
@@ -63,7 +63,7 @@ export async function render(target, { setSub, sub = "" }) {
     stat({ iconName: "check", title: "דיווחים · בקשות · קולות", value: `${num(d.reports_week)} · ${num(d.requests_week)} · ${num(d.votes_week)}`, note: "ב-7 הימים האחרונים" }),
   );
 
-  const popular = d.popular || [];
+  const popular = onlineLast(d.popular || []);
   let wanted = "";
   try {
     wanted = decodeURIComponent(sub);
@@ -75,7 +75,7 @@ export async function render(target, { setSub, sub = "" }) {
   const chips = popular.length
     ? h(
         "nav",
-        { class: "adm-chips", "aria-label": "עיר" },
+        { class: "adm-chips", "aria-label": "עיר או אונליין" },
         popular.map((c) => h("a", { class: "adm-chips__item", href: `#usage/${encodeURIComponent(c.city)}`, "aria-current": c.city === city ? "page" : null }, c.city)),
       )
     : null;
@@ -95,7 +95,7 @@ export async function render(target, { setSub, sub = "" }) {
           );
         }),
       )
-    : h("p", { class: "cw-notice" }, "אין הוספות לסל בעיר הזו ב-7 הימים האחרונים.");
+    : h("p", { class: "cw-notice" }, "אין כאן הוספות לסל ב-7 הימים האחרונים.");
 
   target.append(
     stats,

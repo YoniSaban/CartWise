@@ -92,10 +92,13 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .center { text-align: center; }
 
 /* חיפוש וקטגוריות: שורת חיפוש, ומתחתיה כל הקטגוריות בשורה אחת שגוללת לצדדים (מיילסטון 34) */
-/* בחירת עיר: באותה שורה של הכותרת, בצד שמאל. ההשוואה רק מול הסניפים של העיר */
+/* "איפה קונים?" (עיר או אונליין): באותה שורה של הכותרת, בצד שמאל */
 .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .title-row h1 { margin-bottom: 0; }
 .title-row + .subtitle { margin-top: 4px; }
+/* טלפון צר (320): "איפה קונים?" יורד לשורה מתחת לכותרת, במקום לשבור אותה */
+#screen-build .title-row { flex-wrap: wrap; row-gap: 4px; }
+#build-title { white-space: nowrap; }
 .city { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .city label { font-weight: 500; }
 .city select {

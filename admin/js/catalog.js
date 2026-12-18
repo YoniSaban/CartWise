@@ -15,11 +15,18 @@ function codeFor(product, chain) {
   return product.chain_codes[chain.codes_from || chain.chain_id] || null;
 }
 
+// רשתות האונליין מוצגות בנפרד מהערים, כמו בבורר "איפה קונים?" באתר
+export const ONLINE = "אונליין";
+// רשימות מהשרת עם city: הערים לפי א-ב, ו"אונליין" אחרון
+export const onlineLast = (list) => [...list].sort((a, b) => (a.city === ONLINE) - (b.city === ONLINE));
+
 export async function loadCatalog({ fresh = false } = {}) {
   if (cache && !fresh) return cache;
   const [chains, products] = await Promise.all([getJson("data/chains.json"), getJson("data/products.json")]);
-  // הסדר בכל הדשבורד: לפי עיר, ובתוך העיר לפי שם הרשת (א-ב)
-  chains.sort((a, b) => a.city.localeCompare(b.city, "he") || a.name.localeCompare(b.name, "he"));
+  // place: "אונליין" לרשת אונליין, ולסניף פיזי העיר שלו
+  for (const c of chains) c.place = c.online ? ONLINE : c.city;
+  // הסדר בכל הדשבורד: לפי עיר, ובתוך העיר לפי שם הרשת (א-ב). אונליין אחרון
+  chains.sort((a, b) => Boolean(a.online) - Boolean(b.online) || a.city.localeCompare(b.city, "he") || a.name.localeCompare(b.name, "he"));
   const codes = {};
   const byCode = {};
   for (const c of chains) {
@@ -49,10 +56,11 @@ export async function loadCatalog({ fresh = false } = {}) {
     },
     // שם המוצר לפי הקוד בסניף, או לפי הברקוד של הקטלוג
     product: (chainId, code) => byCode[chainId]?.get(String(code)) || byBarcode.get(String(code)) || null,
-    // שם קצר של סניף: "שופרסל, תל אביב"
+    // שם קצר של סניף: "שופרסל, תל אביב". ברשת אונליין השם כבר אומר את זה: "שופרסל אונליין"
     chainLabel: (id) => {
       const c = chainById.get(id);
-      return c ? `${c.name}, ${c.city}` : id;
+      if (!c) return id;
+      return c.online ? c.name : `${c.name}, ${c.place}`;
     },
     // תמונת מוצר מהאתר החי, או null
     image: (product) => (product?.image ? `${BASE}${product.image}` : null),

@@ -205,7 +205,7 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-table td { padding: var(--space-3); border-block-start: var(--border-width-hairline) solid var(--color-border-default); vertical-align: middle; }
 .adm-table td:first-child { color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .adm-table tr.is-problem td { background: var(--color-feedback-error-bg); }
-.adm-table td[data-label="עיר"], .adm-table td[data-label="עדכון אחרון"], .adm-table td[data-label="מוצרים שנמצאו"] { white-space: nowrap; }
+.adm-table td[data-label="עיר / אונליין"], .adm-table td[data-label="עדכון אחרון"], .adm-table td[data-label="מוצרים שנמצאו"] { white-space: nowrap; }
 .adm-chain { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: var(--font-weight-medium); }
 .adm-chain img { border-radius: var(--radius-sm); object-fit: contain; background: var(--color-surface-card); }
 .adm-cell-note { display: block; margin-block-start: var(--space-1); color: var(--color-feedback-error-fg); font-size: var(--text-style-label-s-size); }
