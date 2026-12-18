@@ -114,7 +114,8 @@ function scoreTag(item) {
 }
 
 function toAddCard(item, onChange) {
-  const title = `${item.name}${item.size ? ` ${item.size}` : ""}`;
+  const titleOf = () => `${item.name}${item.size ? ` ${item.size}` : ""}`;
+  let title = titleOf();
   const imgBox = h("div", { class: "adm-acard__img" }, icon("basket", "adm-icon"));
   const tagBox = h("p", { class: "adm-acard__line" }, stateTag(item));
   const fileInput = h("input", { type: "file", accept: "image/jpeg,.jpg,.jpeg", class: "adm-sr", tabindex: "-1", "aria-hidden": "true", disabled: isViewer() });
@@ -271,6 +272,57 @@ function toAddCard(item, onChange) {
     }
   });
 
+  // תיקון שם המוצר: נשמר מיד בהצעה, ובהוספה לאתר משתמשים בו. התמונה לא משתנה.
+  const titleEl = h("span", {}, title);
+  const editBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary adm-acard__edit", "aria-label": `ערוך את שם המוצר: ${title}` }, "ערוך שם");
+  editBtn.hidden = isViewer();
+  const nameBox = h("p", { class: "adm-acard__title" }, titleEl, " ", editBtn);
+  editBtn.addEventListener("click", () => {
+    const input = h("input", { type: "text", class: "adm-input adm-acard__name", value: item.name, maxlength: "100", "aria-label": "שם המוצר" });
+    const save = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "שמור שם");
+    const cancel = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "ביטול");
+    const close = () => {
+      nameBox.replaceChildren(titleEl, " ", editBtn);
+      editBtn.focus();
+    };
+    save.addEventListener("click", async () => {
+      const next = input.value.replace(/\s+/g, " ").trim();
+      if (next === item.name) return close();
+      if (next.length < 2 || next.length > 100 || /[<>]/.test(next)) {
+        msg.className = "adm-toadd__msg adm-error";
+        msg.textContent = "השם צריך להיות 2 עד 100 תווים, בלי הסימנים < ו->.";
+        input.focus();
+        return;
+      }
+      save.disabled = cancel.disabled = input.disabled = true;
+      try {
+        await rpc("admin_suggestion_name", { p_id: item.id, p_name: next });
+        item.name = next;
+        title = titleOf();
+        titleEl.textContent = title;
+        editBtn.setAttribute("aria-label", `ערוך את שם המוצר: ${title}`);
+        promptBtn.setAttribute("aria-label", `העתק פרומפט: ${title}`);
+        genImg.alt = `התמונה שנוצרה: ${title}`;
+        msg.className = "adm-toadd__msg";
+        msg.textContent = "";
+        toast(`השם נשמר: ${title}`);
+        close();
+      } catch (e) {
+        save.disabled = cancel.disabled = input.disabled = false;
+        msg.className = "adm-toadd__msg adm-error";
+        msg.textContent = `השם לא נשמר: ${errorText(e)}`;
+      }
+    });
+    cancel.addEventListener("click", close);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") save.click();
+      if (e.key === "Escape") close();
+    });
+    nameBox.replaceChildren(input, " ", save, " ", cancel);
+    input.focus();
+    input.select();
+  });
+
   const card = h(
     "li",
     { class: `adm-acard adm-acard--toadd${needsReview(item) ? " adm-acard--review" : ""}` },
@@ -278,7 +330,7 @@ function toAddCard(item, onChange) {
     h(
       "div",
       { class: "adm-acard__body" },
-      h("p", { class: "adm-acard__title" }, title),
+      nameBox,
       compare,
       reviewBox,
       item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,

@@ -14,7 +14,7 @@ declare
     'admin_decide(''product_matches'', -1, ''approved'', null)', 'admin_image_decide(-1, ''approve'', null)',
     'admin_match_check_mark(-1, ''fixed'')', 'admin_match_unlink(-1)', 'admin_merge(-1, -2)', 'admin_promo_check()',
     'admin_recall_end(-1)', 'admin_security_mark(-1, ''fixed'')', 'admin_settings_set(''price_change_pct'', null)',
-    'admin_suggestion_category(-1, null)', 'admin_suggestions_decide(array[]::bigint[], array[]::bigint[])', 'admin_undo(-1)'];
+    'admin_suggestion_category(-1, null)', 'admin_suggestion_name(-1, ''xx'')', 'admin_suggestions_decide(array[]::bigint[], array[]::bigint[])', 'admin_undo(-1)'];
   v_fn text;
   v_who text;
   v_state text;
