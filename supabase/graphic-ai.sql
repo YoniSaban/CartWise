@@ -5,6 +5,7 @@
 -- (אם אין תמונת ייחוס היא מחפשת אחת), יוצרת תמונה, מעלה אותה לדלי catalog-images (אותו קובץ <ברקוד>.jpg כמו העלאה ידנית), ומשווה לייחוס.
 -- התמונה מחכה לאישור של יוני במסך "להוספה": img_status = pending. אישור = approved. "צור מחדש" = regen.
 -- מוצר נחשב "מוכן" רק עם תמונה שהועלתה ידנית, או תמונה אוטומטית שיוני אישר.
+-- אחרי הקובץ הזה מריצים את image-hold.sql (מצב hold: "השאר לטיפול בהמשך"). בלעדיו ההגדרות כאן מוחקות אותו.
 
 alter table public.catalog_suggestions add column if not exists img_source text;
 alter table public.catalog_suggestions add column if not exists img_status text;

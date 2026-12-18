@@ -85,14 +85,15 @@ function refBox(item, title) {
 }
 
 // מוצר "מוכן" עם תמונה שהועלתה ידנית, או תמונה אוטומטית (מיילסטון 33) שיוני אישר
-export const isReady = (item) => !!item.has_image && (item.img_source === "upload" || item.img_status === "approved");
+export const isReady = (item) => !!item.has_image && item.img_status !== "hold" && (item.img_source === "upload" || item.img_status === "approved");
 // תמונה בדלי שלא אושרה (נוצרה אוטומטית, או הגיעה בלי רישום) מחכה להחלטה. "צור מחדש" כבר הוחלט
-const needsReview = (item) => !!item.has_image && !isReady(item) && item.img_status !== "regen";
+const needsReview = (item) => !!item.has_image && !isReady(item) && item.img_status !== "regen" && item.img_status !== "hold";
 
 function stateTag(item) {
   if (isReady(item)) return h("span", { class: "adm-tag adm-tag--ok" }, "✓ מוכן. בקש מ-Claude להוסיף");
   if (needsReview(item)) return h("span", { class: "adm-tag adm-tag--warning" }, "ממתין לאישור שלך");
   if (item.img_status === "regen") return h("span", { class: "adm-tag adm-tag--warning" }, "ייווצר מחדש בריצה הבאה");
+  if (item.img_status === "hold") return h("span", { class: "adm-tag adm-tag--warning" }, `שמור לטיפול בהמשך${item.img_note ? `: ${item.img_note}` : ""}`);
   return h("span", { class: "adm-tag adm-tag--warning" }, "מחכה לתמונה");
 }
 
@@ -156,9 +157,13 @@ function toAddCard(item, onChange) {
     : null;
   const approveBtn = h("button", { type: "button", class: "cw-btn cw-btn--primary" }, "אשר תמונה");
   const regenBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "צור מחדש");
-  const reviewBox = h("div", { class: "adm-toadd__actions adm-cmp__actions", hidden: isViewer() || !needsReview(item) }, approveBtn, regenBtn);
+  const holdBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "השאר לטיפול בהמשך");
+  const reviewBox = h("div", { class: "adm-toadd__actions adm-cmp__actions", hidden: isViewer() || !needsReview(item) }, approveBtn, regenBtn, holdBtn);
+  // תמונה שנשמרה לטיפול בהמשך: לא נוצרת מחדש ולא עולה לאתר, עד שמחזירים אותה לבדיקה
+  const returnBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary" }, "החזר לבדיקה");
+  const holdBox = h("div", { class: "adm-toadd__actions", hidden: isViewer() || item.img_status !== "hold" }, returnBtn);
   const decide = async (decision, note) => {
-    approveBtn.disabled = regenBtn.disabled = true;
+    approveBtn.disabled = regenBtn.disabled = holdBtn.disabled = true;
     try {
       await rpc("admin_image_decide", { p_id: item.id, p_decision: decision, p_note: note || null });
       const list = card.parentElement;
@@ -170,6 +175,14 @@ function toAddCard(item, onChange) {
         reviewBox.hidden = true;
         card.classList.remove("adm-acard--review");
         toast(`${title}: התמונה אושרה. המוצר מוכן להוספה.`, { undo, undoLabel: "בטל אישור" });
+      } else if (decision === "hold") {
+        item.img_status = "hold";
+        item.img_note = (note || "").trim().slice(0, 300) || null;
+        compare.hidden = true;
+        reviewBox.hidden = true;
+        holdBox.hidden = isViewer();
+        card.classList.remove("adm-acard--review");
+        toast(`${title}: נשמר לטיפול בהמשך. לא ייווצר מחדש ולא יעלה לאתר.`, { undo });
       } else {
         item.img_status = "regen";
         compare.hidden = true;
@@ -184,7 +197,7 @@ function toAddCard(item, onChange) {
       msg.className = "adm-toadd__msg adm-error";
       msg.textContent = `הפעולה נכשלה: ${errorText(e)}`;
     } finally {
-      approveBtn.disabled = regenBtn.disabled = false;
+      approveBtn.disabled = regenBtn.disabled = holdBtn.disabled = false;
     }
   };
   // "בטל" בהודעה: המוצר חוזר להמתנה לאישור, והכרטיס חוזר למקומו
@@ -196,8 +209,10 @@ function toAddCard(item, onChange) {
       return;
     }
     item.img_status = "pending";
+    item.img_note = null;
     compare.hidden = false;
     reviewBox.hidden = false;
+    holdBox.hidden = true;
     card.classList.add("adm-acard--review");
     tagBox.replaceChildren(stateTag(item));
     if (list) list.insertBefore(card, next && next.parentElement === list ? next : null);
@@ -206,6 +221,16 @@ function toAddCard(item, onChange) {
     toast(`${title}: בוטל. התמונה מחכה שוב לאישור שלך.`);
   };
   approveBtn.addEventListener("click", () => decide("approve"));
+  holdBtn.addEventListener("click", () => {
+    const note = prompt("למה להשאיר לטיפול בהמשך? (אפשר להשאיר ריק)", "");
+    if (note === null) return;
+    decide("hold", note);
+  });
+  returnBtn.addEventListener("click", async () => {
+    returnBtn.disabled = true;
+    await undoDecision(null, null);
+    returnBtn.disabled = false;
+  });
   regenBtn.addEventListener("click", () => {
     const note = prompt("מה לתקן בתמונה? (אפשר להשאיר ריק)", "");
     if (note === null) return;
@@ -346,6 +371,7 @@ function toAddCard(item, onChange) {
       farmTag,
       compare,
       reviewBox,
+      holdBox,
       item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,
       h("p", { class: "adm-acard__line" }, categoryPicker({ id: item.id, current: item.category })),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
@@ -416,7 +442,7 @@ export function buildToAdd(items) {
     toast(failed.length ? `ירדו ${files.length} תמונות. לא ירדו: ${failed.join(", ")}.` : `ירדו ${files.length} תמונות ייחוס. העלה את ה-ZIP ל-ChatGPT יחד עם הפרומפט.`, { error: false });
   });
   // התמונות שמחכות לאישור קודם, מהציון הנמוך לגבוה: החשודות בראש
-  const rank = (i) => (needsReview(i) ? Number(i.img_score ?? 0) : 1000);
+  const rank = (i) => (needsReview(i) ? Number(i.img_score ?? 0) : i.img_status === "hold" ? 2000 : 1000);
   items.sort((a, b) => rank(a) - rank(b));
   const good = items.filter((i) => needsReview(i) && Number(i.img_score) >= GOOD_SCORE);
   const goodBtn = good.length && !isViewer() ? h("button", { type: "button", class: "cw-btn cw-btn--confirm" }, `אשר את כל התמונות עם ציון ${GOOD_SCORE} ומעלה (${good.length})`) : null;
