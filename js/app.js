@@ -1763,6 +1763,11 @@ function subCard(chain, barcode) {
   if (step && !new RegExp(`(מידה|שלב|מס'?|מ['׳])\\s*${step[2].replace("+", "\\+")}(?![\\d+])`).test(subName(s.item))) {
     li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם ${step[1]} ${step[2]}, ובשם החלופה זה לא כתוב. כדאי לבדוק על האריזה לפני שקונים.`));
   }
+  const letter = letterSize(p.name);
+  const offered = letterSize(subName(s.item));
+  if (letter && letter !== offered) {
+    li.append(el("p", { class: "sub-warn" }, `⚠ ביקשתם מידה ${letter}, ובשם החלופה ${offered ? `כתוב ${offered}` : "זה לא כתוב"}. כדאי לבדוק על האריזה לפני שקונים.`));
+  }
   for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: line.startsWith("⚠") ? "sub-warn" : "sub-price" }, line));
   if (s.reason) li.append(el("p", { class: "sub-reason" }, subReason(s.reason, s.item, p)));
   const buttons = el("div", { class: "sub-actions" });
@@ -1778,6 +1783,14 @@ function subCard(chain, barcode) {
   const state = decisionText(value);
   li.append(el("p", { class: value === "approved" ? "sub-state approved" : "sub-state" }, state));
   return li;
+}
+
+// מידה באותיות (M, L, XL, XXL), רק בשקיות אשפה ובביצים. ב"משקה אנרגיה XL" זה שם המותג
+function letterSize(name) {
+  if (!/שקיות|אשפה|ביצ/.test(name)) return null;
+  const upper = name.toUpperCase().replace(/(?<!\d)([23])XL/g, (all, n) => "X".repeat(Number(n)) + "L");
+  // אות שצמודה למספר ("75L") היא ליטרים, לא מידה
+  return upper.match(/(?<![A-Z\d])(X{0,3}L|M|S)(?![A-Z])/)?.[1] ?? null;
 }
 
 let subsPairs = [];
@@ -1871,7 +1884,8 @@ function subLabel(item) {
   const name = subName(item);
   const size = itemSize(item);
   const sizeStr = size ? sizeText(size) : "";
-  const maker = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
+  const listed = item.manufacturer && !/^(לא ידוע|-+|,|---)$/.test(item.manufacturer.trim()) ? item.manufacturer.trim() : "";
+  const maker = listed || catalogBrand(item, name);
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
   const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
   // הגודל נכתב בהמשך השם, בלי סוגריים, כמו כשהרשת כותבת אותו בשם ("לחם אחיד פרוס 750 גרם")
@@ -1885,6 +1899,21 @@ function subLabel(item) {
   return sizeStr || maker || unitCount(item) || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
 }
 
+// מותגים ששמם שונה משם החברה ("ממרח נוטלה" של פררו): המותג כבר בשם, ולכן לא מוסיפים את החברה
+const SUB_BRANDS = /דנונה|נוטלה|קינדר|טיק טק|מילקי|דניאלה|סימפוניה|קרמיסימו|אחלה|יטבתה|אקטימל|הגולן|אנרג'י|טעם הטבע|יופלה|אלטרנטיב|פיראוס|נפוליאון|מעדנות|השף הלבן|יולו|עמק|פיטנס|נסקפה|נסקוויק|מולר|גולדסטאר|מכבי|היי?ניקן|נשר|פפסי|סבן אפ|צ'יטוס|דוריטוס|תפוצ'יפס|מאסט|בזוקה|שוקולד פרה|לורפק|אג'קס|ספיד סטיק|ריינהולדס|פילגד|לינדור|טודיי|מיימונס|פארודונטקס|BLU|XL/;
+
+// המותג מהקטלוג, כשהוא חסר בשם ("קטשופ בקבוק לחיץ" של אסם), כדי שיהיה ברור שמחליפים מותג.
+// חברה ששמה לא מופיע באף מוצר בקטלוג ("יוניליוור") לא עוזרת לזהות, ולא מוצגת
+function catalogBrand(item, name) {
+  const maker = byBarcode.get(item.item_code)?.manufacturer;
+  if (!maker || SUB_BRANDS.test(name)) return "";
+  const parts = maker.split(/[\s,()-]+/);
+  // "חטיף שוקולד אגוזי עלית" של שטראוס: מותג אחר מהקטלוג כבר כתוב בשם
+  const makers = new Set([...byBarcode.values()].map((p) => p.manufacturer));
+  if (name.split(" ").some((w) => makers.has(w)) || parts.some((w) => w.length > 1 && name.includes(w))) return "";
+  return parts.length > 2 || !catalogWords().has(parts[0]) ? "" : maker;
+}
+
 // כמות ביחידות שהרשת רושמת ("20 יחידות"). 1 הוא ערך ברירת מחדל של הרשת, ולא אומר כלום על האריזה
 function unitCount(item) {
   const q = Number(item.quantity);
@@ -1896,6 +1925,9 @@ function subReason(reason, item, product) {
   const size = itemSize(item);
   // הגודל לא ברור: נימוק שמזכיר משקל היה סותר את ההערה "כדאי לבדוק"
   if (sizeInName(subName(item), size)) return "אותו סוג מוצר";
+  // אין גודל ברשת וגם לא בשם: נימוק כמו "באותו גודל בדיוק" לא מבוסס
+  const unknown = !size && !unitCount(item) && !byBarcode.get(item.item_code)?.size && !/\d/.test(subName(item));
+  if (unknown && /גודל|כמות|משקל|נפח|\d/.test(reason)) return "אותו סוג מוצר";
   const original = parseSizeText(product.size);
   const differs = size && original && size.base === original.base && Math.abs(size.amount - original.amount) > original.amount * 0.05;
   if (differs && /אות(ו|ה) (גודל|כמות|משקל|נפח)|(גודל|משקל|נפח|כמות)( \S+)? זהה/.test(reason)) return "אותו סוג מוצר, בגודל שונה";
