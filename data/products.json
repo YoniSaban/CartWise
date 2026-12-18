@@ -27346,5 +27346,47 @@
     ],
     "manufacturer": "שטראוס",
     "image": "assets/products/7290119390526.jpg?h=7becd6b9"
+  },
+  {
+    "barcode": "7290001201862",
+    "name": "ביצי חופש L לסר",
+    "size": "12 יחידות",
+    "category": "ביצים, חלב ומוצריו",
+    "keywords": [
+      "ביצים",
+      "ביצה",
+      "קרטון ביצים",
+      "חופש"
+    ],
+    "manufacturer": "לסר",
+    "image": "assets/products/7290001201862.jpg?h=ebd7ce78"
+  },
+  {
+    "barcode": "7290001201824",
+    "name": "ביצים אורגניות L לסר",
+    "size": "12 יחידות",
+    "category": "ביצים, חלב ומוצריו",
+    "keywords": [
+      "ביצים",
+      "ביצה",
+      "קרטון ביצים",
+      "אורגניות"
+    ],
+    "manufacturer": "לסר",
+    "image": "assets/products/7290001201824.jpg?h=2596f488"
+  },
+  {
+    "barcode": "742259241901",
+    "name": "ביצים רגילות L",
+    "size": "12 יחידות",
+    "category": "ביצים, חלב ומוצריו",
+    "keywords": [
+      "ביצים",
+      "ביצה",
+      "קרטון ביצים",
+      "רגילות"
+    ],
+    "manufacturer": "",
+    "image": "assets/products/742259241901.jpg?h=6a1aaac7"
   }
 ]
