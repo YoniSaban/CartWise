@@ -108,7 +108,7 @@
        },
        {
         "name": "quality",
-        "value": "={{ /^ביצ(ים|י )/.test($json.name || '') && !/שוקולד|קינדר/.test($json.name) ? 'medium' : 'low' }}"
+        "value": "={{ /^ביצ(ים|י )/.test($json.name || '') && !/שוקולד|קינדר/.test($json.name) ? 'high' : 'low' }}"
        },
        {
         "name": "output_format",
