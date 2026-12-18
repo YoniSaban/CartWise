@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=3";
+import { subcategories, subcategory } from "./subcats.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 
@@ -80,7 +80,8 @@ function wholeWord(p, query) {
     : words.some((w) => w === word || (w.length === word.length + 1 && "והבלמשכ".includes(w[0]) && w.slice(1) === word))));
 }
 
-// סדר תוצאות החיפוש: קודם מוצר שהשם שלו מתחיל במילה או שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב).
+// סדר תוצאות החיפוש: קודם שם שמתחיל במילה, אחריו מוצר שהקטגוריה או תת-הקטגוריה שלו היא המילה ("בשר" -> המבורגר לפני נקניק),
+// ואחריו מוצר שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב).
 // בכמה מילים: קודם שם שמכיל אותן ברצף, אחר כך שם שמכיל את כולן
 function rank(p, query) {
   const keys = (p.keywords || []).map(normalize);
@@ -88,6 +89,7 @@ function rank(p, query) {
   const words = name.split(/\s+/);
   if (name === query) return -2;
   if (words[0] === query || (query.includes(" ") && name.startsWith(query))) return -1;
+  if ([p.category, subcategory(p)].some((c) => c && normalize(c) === query)) return -0.5;
   if (words[0].startsWith(query) || keys.includes(query) || (query.includes(" ") && name.includes(query))) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
   if (query.split(" ").every((word) => words.includes(word))) return 2;
@@ -577,7 +579,7 @@ function renderSubcats() {
       renderProducts();
       scrollToResults();
       row.children[i].focus({ preventScroll: true });
-      revealSubcat(row.children[i]);
+      revealChip(row.children[i]);
     });
     return btn;
   }));
@@ -609,9 +611,9 @@ function peekSubcats() {
   }
 }
 
-// השבב נכנס כולו לשורה: במעבר במקלדת, ואחרי בחירה
-function revealSubcat(target) {
-  const row = $("subcats");
+// השבב נכנס כולו לשורה שלו (קטגוריות או תתי-קטגוריות): אחרי בחירה, ובתתי-הקטגוריות גם במעבר במקלדת
+function revealChip(target) {
+  const row = target.parentElement;
   const box = row.getBoundingClientRect();
   const chip = target.getBoundingClientRect();
   if (chip.left < box.left + 8) row.scrollLeft += chip.left - box.left - 8;
@@ -619,7 +621,7 @@ function revealSubcat(target) {
 }
 // רק במקלדת: בעכבר הפוקוס מגיע לפני הלחיצה, והשבב היה זז מתחת לסמן
 $("subcats").addEventListener("focusin", ({ target }) => {
-  if (target.matches(":focus-visible")) revealSubcat(target);
+  if (target.matches(":focus-visible")) revealChip(target);
 });
 new ResizeObserver(peekSubcats).observe($("subcats"));
 
@@ -803,6 +805,7 @@ function renderCategories() {
     row.append(categoryButton(category, category, (pressed) => {
       selectCategory(pressed ? null : category);
       row.children[i + 1].focus({ preventScroll: true });
+      revealChip(row.children[i + 1]);
     }));
   });
   row.scrollLeft = scroll;
@@ -3512,7 +3515,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=151"),
+      loadJson("data/products.json?v=152"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {

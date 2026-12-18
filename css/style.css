@@ -145,8 +145,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 
 
 /* בניית סל: כל הקטגוריות בשורה אחת שגוללת לצדדים. הכפתור האחרון נחתך בקצה, כדי שיהיה ברור שיש עוד */
-.categories-row { margin: 0 -8px; padding: 0 8px 4px; overflow-x: auto; scroll-snap-type: x proximity; }
-.categories-row .chip { scroll-snap-align: start; }
+.categories-row { margin: 0 -8px; padding: 0 8px 4px; overflow-x: auto; }
 
 /* כפתור שפותח את כל הקטגוריות ברשימה, בטלפון ובמחשב */
 /* הכפתור בשורה של החיפוש, באותו גובה ובאותן פינות */
