@@ -162,6 +162,7 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 
 .chip {
   flex-shrink: 0;
+  min-width: 44px; /* גם שם קצר, כמו "יין", רחב מספיק ללחיצה (סבתא) */
   min-height: 48px;
   padding: 0 10px;
   font-size: 14px;
@@ -339,10 +340,11 @@ button:disabled { cursor: default; }
 
 .qty-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
+/* 44 על 44 בכל מסך, גם בעמודת הסל במחשב (סבתא, 18.12.2026) */
 .btn-qty {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   font-size: 18px;
   font-weight: 500;
   color: var(--blue);
@@ -352,8 +354,6 @@ button:disabled { cursor: default; }
 }
 
 .btn-qty:disabled { color: var(--divider); border-color: var(--border); }
-/* אזור לחיצה של 44 על 44 סביב הכפתור של 36 (גרשון). ה-gap של 8 בין הכפתורים משאיר אותם בלי חפיפה */
-.btn-qty::before { content: ""; position: absolute; inset: -5px; }
 .qty-controls .btn-link { min-width: 44px; min-height: 44px; margin-top: 0; }
 #results-updated { margin-bottom: 8px; }
 
