@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=2";
+import { subcategories, subcategory } from "./subcats.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 
@@ -623,16 +623,16 @@ $("subcats").addEventListener("focusin", ({ target }) => {
 });
 new ResizeObserver(peekSubcats).observe($("subcats"));
 
-// גובה מה שדבוק למעלה: שורת החיפוש ושורת הקטגוריות
-function stickyHeight() {
-  const row = $("categories");
-  const rowStuck = getComputedStyle(row).position === "sticky" ? row.offsetHeight : 0;
-  return document.querySelector("#screen-build .toolbar").offsetHeight + rowStuck;
+// גובה מה שדבוק למעלה: שורת החיפוש, שורת הקטגוריות ושורת תתי-הקטגוריות
+const stuckHeight = (row) => (getComputedStyle(row).position === "sticky" ? row.offsetHeight : 0);
+function stickyHeight({ subs = true } = {}) {
+  return document.querySelector("#screen-build .toolbar").offsetHeight
+    + stuckHeight($("categories")) + (subs ? stuckHeight($("subcats")) : 0);
 }
 
-// אחרי סינון או חיפוש מלמטה: חוזרים לתחילת התוצאות, מתחת לשורת החיפוש
+// אחרי סינון או חיפוש מלמטה: חוזרים לתחילת התוצאות, מתחת לשורת הקטגוריות. תתי-הקטגוריות הן חלק מהתוצאות
 function scrollToResults() {
-  const top = $("products-title").getBoundingClientRect().top + window.scrollY - stickyHeight();
+  const top = $("products-title").getBoundingClientRect().top + window.scrollY - stickyHeight({ subs: false });
   if (window.scrollY > top) window.scrollTo(0, top);
 }
 
@@ -766,6 +766,7 @@ function updateStickyHeight() {
   const screen = $("screen-build");
   if (screen.hidden) return;
   screen.style.setProperty("--toolbar-h", `${screen.querySelector(".toolbar").offsetHeight}px`);
+  screen.style.setProperty("--subcats-top", `${stickyHeight({ subs: false })}px`);
   screen.style.setProperty("--sticky-h", `${stickyHeight()}px`);
 }
 
@@ -775,6 +776,9 @@ function setupScrollUi() {
   const sizes = new ResizeObserver(updateStickyHeight);
   sizes.observe(document.querySelector("#screen-build .toolbar"));
   sizes.observe($("categories"));
+  sizes.observe($("subcats"));
+  // שינוי של גובה החלון בלבד מפעיל או מבטל את הקיבוע של תתי-הקטגוריות (ב-style.css), בלי לשנות גודל של שורה
+  window.matchMedia("(min-height: 560px)").addEventListener("change", updateStickyHeight);
   $("btn-to-top").addEventListener("click", () => {
     window.scrollTo(0, 0);
     document.querySelector(".screen:not([hidden]) h1")?.focus({ preventScroll: true });
@@ -2354,8 +2358,8 @@ async function undoFromMenu() {
 // ---- רשימת קניות (מיילסטון 28) ----
 
 // סדר הקטגוריות ברשימה, כמו המחלקות בסופר. קטגוריה שלא ברשימה: בסוף.
-// "בשר עוף ודגים" חולקה ב-18.12.2026, ונשארת כאן בשביל רשימות שנשמרו קודם
-const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "עוגות, עוגיות וביסקוויטים", "ביצים, חלב ומוצריו", "נקניקים ופסטרמות", "בשר", "עוף", "דגים", "בשר עוף ודגים", "מזון יבש", "פסטות", "תבלינים ואפייה", "ממתקים ושוקולד", "קפה ותה", "שתייה", "תינוקות", "טואלטיקה וניקיון", "חד פעמי ונייר", "גלידות"];
+// אחרי "בשר, עוף, דגים" באים השמות הקודמים שלה (עד 18.12.2026), בשביל רשימות שנשמרו קודם
+const LIST_CATEGORIES = ["ירקות ופירות", "לחם", "עוגות, עוגיות וביסקוויטים", "ביצים, חלב ומוצריו", "נקניקים ופסטרמות", "בשר, עוף, דגים", "בשר עוף ודגים", "בשר", "עוף", "דגים", "מזון יבש", "פסטות", "תבלינים ואפייה", "ממתקים ושוקולד", "קפה ותה", "שתייה", "תינוקות", "טואלטיקה וניקיון", "חד פעמי ונייר", "גלידות"];
 const FREE_CATEGORY = "נוספו ידנית";
 const DONE_OPEN_MAX = 5;
 // השורה שמחכה לאישור "להוציא מהרשימה?" (אחרי מינוס בכמות המינימלית)
@@ -3508,7 +3512,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=146"),
+      loadJson("data/products.json?v=147"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {

@@ -166,6 +166,8 @@ h2 { margin: 24px 0 8px; font-size: 16px; font-weight: 700; }
 .subcats .chip { min-height: 44px; }
 .subcats .chip[aria-pressed="false"] { background: #EEF3FA; }
 @media (min-width: 840px) { .subcats { flex-wrap: wrap; overflow-x: visible; } }
+/* קבועה בזמן גלילה, בטלפון ובמחשב: מתחת לשורת הקטגוריות, ומ-1100 מתחת לשורת החיפוש. במסך נמוך (טלפון לרוחב, הגדלה של 200%) לא, כדי להשאיר מקום למוצרים */
+@media (min-height: 560px) { .subcats { position: sticky; top: var(--subcats-top, 120px); z-index: 2; background: var(--cream); } }
 
 .chip {
   flex-shrink: 0;
