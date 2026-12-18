@@ -529,10 +529,10 @@ h1:focus { outline: none; }
 
 .btn-reject { color: var(--text-muted); background: var(--white); border: 1.5px solid var(--field-border); }
 
-/* ההחלטה שנבחרה מודגשת, והשנייה נחלשת */
+/* ההחלטה שנבחרה מודגשת, והשנייה במסגרת בלבד. בלי שקיפות, כדי שהטקסט יישאר קריא (סבתא) */
 .btn-approve[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--white); }
 .btn-reject[aria-pressed="true"] { color: var(--text); border-color: var(--text-muted); background: var(--border); }
-.sub-actions:has([aria-pressed="true"]) [aria-pressed="false"] { opacity: 0.6; }
+.sub-actions:has([aria-pressed="true"]) .btn-approve[aria-pressed="false"] { color: var(--green); background: var(--white); }
 
 .sub-state { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); }
 .sub-state.approved { color: var(--green); font-weight: 500; }

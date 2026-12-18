@@ -205,9 +205,40 @@ function isFormula(product) {
 const isRazor = (name) => /סכיני?\s+גילוח/.test(name);
 const FOR_WOMEN = /(?<![א-ת])ל?(נשים|אי?שה)(?![א-ת])|(?<![א-ת])וו?י?נוס|סילק|אינטוא|שיק אינט(?![א-ת])|venus/i;
 const FOR_MEN = /(?<![א-ת])ל?(גבר|גברים)(?![א-ת])/;
+// סכין חד פעמי, לפי המילה או לפי הסדרה
+const DISPOSABLE = /חד[ -]?פעמי|חד["״']?פ(?![א-ת])|אקסטרים|אקסטרא|אקזקטה|בלו\s?(2|3|II)|סימפל|לה בלה|la belle/i;
+// ראשי גילוח להחלפה מתאימים רק לידית של אותה סדרה
+const RAZOR_SERIES = [/אדג|edge(?!well)|גילוח לחות מוג/i, /מאך/, /פיוז|(גילט|ג'ילט) פיו(?![א-ת])/, /(?<![א-ת])וו?י?נוס|venus/i, /שיק הייד/, /אינטוא|שיק אינט(?![א-ת])/];
+const seriesOf = (name) => RAZOR_SERIES.find((re) => re.test(name));
 function fitsRazor(row, product) {
   if (!isRazor(product.name)) return true;
-  return !(FOR_WOMEN.test(product.name) ? FOR_MEN : FOR_WOMEN).test(row.item_name);
+  const name = row.all_names || row.item_name;
+  if ((FOR_WOMEN.test(product.name) ? FOR_MEN : FOR_WOMEN).test(name)) return false;
+  // מכשיר עם ידית הוא מוצר אחר
+  if (/מכשיר|ידית/.test(name)) return false;
+  if (DISPOSABLE.test(product.name)) return DISPOSABLE.test(name) || !seriesOf(name);
+  const series = seriesOf(product.name);
+  return !DISPOSABLE.test(name) && (!series || series.test(name));
+}
+
+// רשת אחת כותבת "סכיני גילוח ללא טרימר", ורשת אחרת כותבת על אותו ברקוד שזה פיוז'ן. לסכינים בודקים את כל השמות
+// של הברקוד (all_names). כשל כאן לא עוצר את החיפוש
+async function addRazorNames(jobs) {
+  const rows = jobs.filter((job) => isRazor(job.product.name)).flatMap((job) => job.candidates).filter((r) => r.item_code.length >= 12);
+  const codes = [...new Set(rows.map((r) => r.item_code))];
+  const parts = [];
+  for (let i = 0; i < codes.length; i += 50) parts.push(codes.slice(i, i + 50));
+  const names = (await Promise.all(parts.map((part) =>
+    supabase(`chain_items?select=item_code,item_name&item_code=${encodeURIComponent(inList(part))}`)))).flat();
+  const byCode = new Map();
+  for (const n of names) byCode.set(n.item_code, (byCode.get(n.item_code) || new Set()).add(n.item_name));
+  for (const row of rows) row.all_names = [row.item_name, ...(byCode.get(row.item_code) || [])].join(" ; ");
+}
+
+// הנימוק לסכינים נכתב בקוד: המודל כתב שם יצרן שלא מופיע במוצר, ולא ציין את מספר הלהבים. הכמות כבר נבדקה ב-checkAnswer
+function razorReason(row) {
+  const blades = row.item_name.match(/(\d)\s?להב/);
+  return blades ? `סכיני גילוח עם ${blades[1]} להבים, באותה כמות` : "סכיני גילוח, באותה כמות";
 }
 
 // יש רשתות שחותכות שמות ב-20 תווים ("טונה סטארקיסט רביעיו"), ואז המודל לא יודע אם זה במים או בשמן.
@@ -375,6 +406,7 @@ function checkAnswer(answer, jobs) {
     if (/\b(missing|candidate|null|none|id)\b/i.test(reason)) reason = valid ? "אותו סוג מוצר, בגודל הקרוב ביותר" : "";
     if (wrongCount) reason = "אין ברשת אריזה עם אותה כמות";
     else if (!valid) reason = code ? "לא נמצאה חלופה מתאימה ברשת" : reason || "לא נמצאה חלופה מתאימה ברשת";
+    else if (isRazor(job.product.name)) reason = razorReason(pick);
     return { chain_id: job.chain_id, barcode: job.barcode, suggested_item_code: valid ? code : null, reason };
   });
 }
@@ -478,7 +510,8 @@ export default async function handler(req, res) {
     await Promise.all(jobs.map(async (job) => (job.candidates = await findCandidates(job.chain_id, job.product))));
     // פעם אחת לכל הבקשה, ולא לכל מוצר
     await completeNames(jobs.flatMap((job) => job.candidates)).catch(() => {});
-    // שוב אחרי השלמת השמות: "לנשים" יכול להיות בחלק שהרשת חתכה
+    await addRazorNames(jobs).catch(() => {});
+    // שוב אחרי השלמת השמות: "לנשים" יכול להיות בחלק שהרשת חתכה, או רק בשם של רשת אחרת
     for (const job of jobs) job.candidates = job.candidates.filter((row) => fitsRazor(row, job.product));
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.

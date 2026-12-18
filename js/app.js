@@ -1327,13 +1327,16 @@ function chainDetails(r, updatedText) {
   return box;
 }
 
+// "⇄ חלופה" או "⇄ 8 חלופות"
+const subTag = (r) => el("span", { class: "tag tag-sub" }, r.substituted.length === 1 ? "⇄ חלופה" : `⇄ ${r.substituted.length} חלופות`);
+
 // שורה קצרה לרשת: שם, מחיר, כפתורים, והשאר ב"פירוט"
 function resultRow(r, { counted, saving, tag, stale, updatedText }) {
   const li = el("li", { class: tag ? "card result marked" : "card result" });
   const info = el("div", { class: "result-info" });
   info.append(el("h3", { class: "chain-name", tabindex: "-1" }, r.chain.name));
   if (tag) info.append(el("span", { class: r.complete ? "tag tag-cheapest" : "tag tag-cheapest-partial" }, `✓ ${tag}`));
-  if (r.substituted.length) info.append(el("span", { class: "tag tag-sub" }, r.substituted.length === 1 ? "⇄ חלופה" : `⇄ ${r.substituted.length} חלופות`));
+  if (r.substituted.length) info.append(subTag(r));
   const n = r.missing.length;
   // התווית כבר אומרת כמה חסרים
   if (n === 1 || (n && !tag)) info.append(el("p", { class: "result-status" }, n === 1 ? `חסר: ${productNames(r.missing)}` : `חסרים ${n} מוצרים`));
@@ -1367,7 +1370,7 @@ function renderBest(r, { counted, saving, split, stale, updatedText }) {
   box.classList.toggle("main", !split);
   const title = el("div", { class: "hero-title" });
   title.append(resultLogo(r.chain), el("h2", {}, r.chain.name));
-  if (r.substituted.length) title.append(el("span", { class: "tag tag-sub" }, "⇄ חלופה"));
+  if (r.substituted.length) title.append(subTag(r));
   box.append(
     el("span", { class: split ? "tag tag-one" : "tag tag-cheapest" }, split ? "✓ הכי זול בקנייה אחת" : "✓ הזול ביותר"),
     title,
