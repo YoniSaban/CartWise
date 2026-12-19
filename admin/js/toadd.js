@@ -3,7 +3,7 @@
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
 import { toast, errorText, reloadScreen } from "./actions.js?v=6";
-import { categoryPicker } from "./category-picker.js?v=7";
+import { categoryPicker } from "./category-picker.js?v=8";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, tivTaamUrl, REF_SOURCE } from "./graphic-prompts.js?v=6";
@@ -305,6 +305,7 @@ function toAddCard(item, onChange) {
     }
   });
 
+  const catPicker = categoryPicker({ item });
   // תיקון שם המוצר: נשמר מיד בהצעה, ובהוספה לאתר משתמשים בו. התמונה לא משתנה.
   const titleEl = h("span", {}, title);
   const editBtn = h("button", { type: "button", class: "cw-btn cw-btn--secondary adm-acard__edit", "aria-label": `ערוך את שם המוצר: ${title}` }, "ערוך שם");
@@ -337,6 +338,7 @@ function toAddCard(item, onChange) {
         title = titleOf();
         titleEl.textContent = title;
         syncFarmTag();
+        catPicker.refreshSub();
         editBtn.setAttribute("aria-label", `ערוך את שם המוצר: ${title}`);
         promptBtn.setAttribute("aria-label", `העתק פרומפט: ${title}`);
         genImg.alt = `התמונה שנוצרה: ${title}`;
@@ -373,7 +375,7 @@ function toAddCard(item, onChange) {
       reviewBox,
       holdBox,
       item.manufacturer ? h("p", { class: "adm-acard__line" }, item.manufacturer) : null,
-      h("p", { class: "adm-acard__line" }, categoryPicker({ id: item.id, current: item.category })),
+      h("p", { class: "adm-acard__line" }, catPicker),
       h("p", { class: "adm-acard__line" }, "ברקוד ", h("bdi", { dir: "ltr" }, item.barcode), item.decided_at ? ` · אושר ${whenIL(item.decided_at)}` : ""),
       tagBox,
       scoreTag(item) ? h("p", { class: "adm-acard__line" }, scoreTag(item)) : null,

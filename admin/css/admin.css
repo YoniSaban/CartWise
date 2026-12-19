@@ -519,6 +519,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-cmp__actions { margin-block-end: var(--space-2); }
 
 /* שינוי קטגוריה בכרטיס הצעה (מיילסטון 33) */
+.adm-catpicks { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.adm-catpick[hidden] { display: none; }
 .adm-catpick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .adm-catpick__label { font-weight: 600; color: var(--color-text-default); }
 .adm-catpick select { min-height: 44px; max-width: 100%; padding-inline: var(--space-2); font: inherit; }

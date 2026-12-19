@@ -45,7 +45,7 @@ def call(method, path, body=None, prefer=None):
 def approved():
     rows = []
     while True:
-        page = json.loads(call('GET', '/rest/v1/catalog_suggestions?select=id,barcode,name,size,manufacturer,category,keywords,img_source,img_status'
+        page = json.loads(call('GET', '/rest/v1/catalog_suggestions?select=id,barcode,name,size,manufacturer,category,subcategory,keywords,img_source,img_status'
                                       f'&status=eq.approved&order=id&limit=1000&offset={len(rows)}'))
         rows += page
         if len(page) < 1000:
@@ -108,6 +108,8 @@ def add():
         maker = re.sub(r'\s+בע"?מ$', '', (s['manufacturer'] or '').strip())
         have[b] = {'barcode': b, 'name': name, 'size': s['size'] or '', 'category': s['category'], 'keywords': words,
                    'manufacturer': maker, 'image': image}
+        if s['subcategory']:  # נבחרה ידנית בדשבורד. ריק: האתר משייך לפי השם (js/subcats.js)
+            have[b]['subcategory'] = s['subcategory']
         items.append(have[b])
         added.append(b)
     if added or replaced:

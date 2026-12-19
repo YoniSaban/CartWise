@@ -1,7 +1,7 @@
 // אישור הצעות קטלוג במנות (מיילסטון 35): הכל מסומן מראש, מבטלים את מה שלא מתאים, ולחיצה אחת מאשרת את המסומנים
 // ודוחה את השאר (מבין המוצגים). סינון לפי קטגוריה, ושינוי קטגוריה לכל המוצגים. הנתונים מ-admin_queue('suggestions').
 import { rpc } from "./api.js?v=2";
-import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=7";
+import { categoryPicker, allCategories, onCategories } from "./category-picker.js?v=8";
 import { toast, errorText, reloadScreen } from "./actions.js?v=6";
 import { h, money, num } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";
@@ -16,7 +16,7 @@ export function buildBulkSuggestions(items) {
     const box = h("input", { type: "checkbox", class: "adm-bulk__check", "aria-label": `לאשר: ${title}`, checked: true, disabled: isViewer() });
     const row = { item: s, box, li: null, picker: null };
     const price = s.price_min == null ? null : Number(s.price_min) === Number(s.price_max) ? money(s.price_min) : `${money(s.price_min)} עד ${money(s.price_max)}`;
-    const picker = categoryPicker({ id: s.id, current: s.category, onChange: (c) => { s.category = c || null; fillFilter(); } });
+    const picker = categoryPicker({ item: s, onChange: fillFilter });
     row.picker = picker;
     row.li = h(
       "li",
@@ -69,12 +69,12 @@ export function buildBulkSuggestions(items) {
     bulkSel.value = "";
     if (!category || !window.confirm(`להעביר ${list.length} מוצרים לקטגוריה "${category}"?`)) return;
     bulkSel.disabled = true;
+    for (const r of list) r.picker.setLocked(true);
     let failed = 0;
     for (const [i, r] of list.entries()) {
       status.textContent = `מעדכן קטגוריה… ${i + 1} מתוך ${list.length}`;
       try {
         await rpc("admin_suggestion_category", { p_id: r.item.id, p_category: category });
-        r.item.category = category;
         // מעדכנים במקום, בלי לבנות את המסך מחדש, כדי שהסימונים שבוטלו יישארו
         r.picker.setCategory(category);
       } catch {
@@ -82,6 +82,7 @@ export function buildBulkSuggestions(items) {
       }
     }
     bulkSel.disabled = false;
+    for (const r of list) r.picker.setLocked(false);
     status.textContent = "";
     if (failed) toast(`${failed} מוצרים לא עודכנו. נסה שוב.`, { error: true });
     fillFilter();

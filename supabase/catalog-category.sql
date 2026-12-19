@@ -16,7 +16,9 @@ begin
   if c is not null and (char_length(c) > 30 or c ~ '[<>"\\]') then
     raise exception 'bad_category' using errcode = '22023';
   end if;
-  update public.catalog_suggestions s set category = c
+  update public.catalog_suggestions s set category = c,
+    -- קטגוריה אחרת: תת-הקטגוריה חוזרת לאוטומטי (catalog-subcategory.sql)
+    subcategory = case when s.category is distinct from c then null else s.subcategory end
   where s.id = p_id and s.status in ('pending', 'approved');
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
