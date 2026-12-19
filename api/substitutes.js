@@ -139,7 +139,7 @@ function sizeNumber(text) {
 function packCount(row) {
   const q = Number(row.quantity);
   if (q > 1 && /יח/.test(String(row.unit || ""))) return q;
-  const m = String(row.item_name).match(/(\d+)\s?(יח|יחידות)/);
+  const m = String(row.item_name).match(/(\d+)\s?(יח|קפסול)/);
   return m ? Number(m[1]) : null;
 }
 

@@ -1777,7 +1777,11 @@ function subCard(chain, barcode) {
     li.append(el("p", { class: "sub-warn" }, "⚠ ביקשתם מוצר נטול לקטוז, והחלופה דלת לקטוז בלבד. מי שרגיש ללקטוז: כדאי לבדוק על האריזה לפני שקונים."));
   }
   for (const line of subPriceLines(s.item, p)) li.append(el("p", { class: line.startsWith("⚠") ? "sub-warn" : "sub-price" }, line));
-  if (s.reason) li.append(el("p", { class: "sub-reason" }, subReason(s.reason, s.item, p)));
+  if (glutenGap(s.item, p)) {
+    li.append(el("p", { class: "sub-warn" }, "⚠ ביקשתם מוצר ללא גלוטן, ובשם החלופה זה לא כתוב. מי שרגיש לגלוטן: כדאי לבדוק על האריזה לפני שקונים."));
+  }
+  const reason = [s.reason && subReason(s.reason, s.item, p), traitGap(s.item, p)].filter(Boolean).join(". ");
+  if (reason) li.append(el("p", { class: "sub-reason" }, reason));
   const buttons = el("div", { class: "sub-actions" });
   buttons.append(
     el("button", { type: "button", class: "btn-approve", "data-sub": "approved", "data-chain": chain.chain_id,
@@ -1839,7 +1843,7 @@ const ABBREV = [
   [/(\d)\s?(?:ג["״'׳`]{1,2}ר?|גר["״׳`])(?=\s|$)/g, "$1 גרם"],
   [/(^|\s)דאו(?=\s)/g, "$1דאודורנט"],
   [/(\d)\s?(מל|מ"ל)(?=\s|$)/g, '$1 מ"ל'],
-  [/(\d)\s?ל(?=\s|$)/g, "$1 ליטר"],
+  [/(\d)\s?ל['׳]?(?=\s|$)/g, "$1 ליטר"],
   [/(\d)\s?(גר'?|ג)(?=\s|$)/g, "$1 גרם"],
   [/(\d)\s?(קג|ק"ג)(?=\s|$)/g, '$1 ק"ג'],
   [/(\d)\s?(יח'?|יח׳)(?=\s|$)/g, "$1 יחידות"],
@@ -1964,6 +1968,26 @@ function unitCount(item) {
 function lactoseGap(item, product) {
   const free = /(נטול|ללא)[\s-]לקטוז/;
   return free.test(product.name) && /דלת?[\s-]לקטוז/.test(subName(item)) && !free.test(subName(item));
+}
+
+// מבקשים ללא גלוטן, ובשם החלופה אין מילה על גלוטן
+function glutenGap(item, product) {
+  return /(ללא|נטול)[\s-]גלוטן/.test(product.name) && !/גלוטן/.test(subName(item));
+}
+
+// תכונה חשובה שכתובה רק באחד משני השמות ("עם סטיביה", "דיאט"): מוסיפים אותה לנימוק, כדי שההחלפה לא תהיה שקטה.
+// אומרים רק מה כתוב בשם, כי שם הרשת קטוע לפעמים
+const TRAITS = [/סטיביה/, /דיאט|זירו|zero|(?:(?:ללא|בלי) (?:תוספת )?|ל\.\s?)סוכר/i, /(?<![א-ת])לייט(?![א-ת])/, /רכיבים טבעיים/, /אורגני(?:ת|ים|ות)?/, /נטולת? קפאין/];
+function traitGap(item, product) {
+  const name = subName(item);
+  const parts = [];
+  for (const re of TRAITS) {
+    const wanted = product.name.match(re)?.[0];
+    const offered = name.match(re)?.[0];
+    if (wanted && !offered) parts.push(`לא כתוב "${wanted}"`);
+    if (offered && !wanted) parts.push(`כתוב "${offered}"`);
+  }
+  return parts.length ? `שימו לב: בשם החלופה ${parts.join(" ו")}` : "";
 }
 
 // הנימוק השמור אומר "אותו גודל" גם כשהגודל שונה (448 גרם במקום 640): במקרה כזה לא מציגים אותו כמו שהוא
@@ -3672,7 +3696,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=164"),
+      loadJson("data/products.json?v=165"),
       loadJson("data/chains.json?v=21"),
     ]);
   } catch {
