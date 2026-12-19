@@ -2217,6 +2217,13 @@ async function loadAutoBasket() {
 // $("city").value הוא המקום שנבחר, גם בסל האוטומטי ובפופולריים ב-Supabase
 const ONLINE = "אונליין";
 const placeOf = (chain) => (chain.online ? ONLINE : chain.city);
+
+// כמה סניפים של אותה רשת באותה עיר (למשל פרשמרקט בתל אביב): מוסיפים את שם הסניף הקצר (short_name) לשם, כדי שיהיה ברור מי מהם בשורה
+function nameBranches(chains) {
+  const count = new Map();
+  for (const c of chains) count.set(`${placeOf(c)}|${c.name}`, (count.get(`${placeOf(c)}|${c.name}`) || 0) + 1);
+  for (const c of chains) if (c.short_name && count.get(`${placeOf(c)}|${c.name}`) > 1) c.name = `${c.name} ${c.short_name}`;
+}
 // הבחירה נשמרת בדפדפן. אם אין שמירה, או שהמקום כבר לא קיים: העיר הראשונה ב-chains.json
 const CITY_KEY = "cartwise-city";
 function setupCity() {
@@ -3666,13 +3673,14 @@ async function init() {
   try {
     [products, allChains] = await Promise.all([
       loadJson("data/products.json?v=164"),
-      loadJson("data/chains.json?v=20"),
+      loadJson("data/chains.json?v=21"),
     ]);
   } catch {
     $("products-status").textContent = "לא הצלחנו לטעון את רשימת המוצרים. נסו לרענן את הדף.";
     return;
   }
 
+  nameBranches(allChains);
   byBarcode = new Map(products.map((p) => [p.barcode, p]));
   matchesReady = fetchMatches().then(applyMatches).catch(() => {});
   // ריקולים לא מעכבים את האתר. אם לא נטענו, האתר עובד כרגיל בלי סימון

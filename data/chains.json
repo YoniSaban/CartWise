@@ -138,7 +138,8 @@
     "store_name": "רמת אביב, איינשטיין 64",
     "city": "תל אביב",
     "chain_code": "7290876100000",
-    "logo": "assets/chains/freshmarket.png"
+    "logo": "assets/chains/freshmarket.png",
+    "short_name": "רמת אביב"
   },
   {
     "chain_id": "freshmarket_greenberg",
@@ -148,7 +149,8 @@
     "city": "תל אביב",
     "chain_code": "7290876100000",
     "codes_from": "freshmarket",
-    "logo": "assets/chains/freshmarket.png"
+    "logo": "assets/chains/freshmarket.png",
+    "short_name": "גרינברג"
   },
   {
     "chain_id": "shufersal_online",
