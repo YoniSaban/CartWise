@@ -268,6 +268,15 @@ async function completeNames(rows) {
 // 2 = נטול/ללא לקטוז, 1 = דל לקטוז, 0 = בלי הפחתה
 const lactoseLevel = (name) => (/(נטול|ללא)[\s-]לקטוז/.test(name) ? 2 : /דלת?[\s-]לקטוז/.test(name) ? 1 : 0);
 
+// קפה, תה ומאצה הם סוגים שונים: לא מציעים "מאצה לאטה וניל" במקום קפה קר בטעם וניל.
+// "לקפה" ("חלב לקפה") הוא לא קפה. מוצר או מועמד שהסוג שלו לא ברור מהשם לא נפסל כאן
+const hotKind = (name) => (/מאצ/.test(name) ? "matcha" : /(?<!ל)קפה|אספרסו|קפוצ/.test(name) ? "coffee" : /(^|\s)תה(\s|$)|חליט/.test(name) ? "tea" : null);
+function fitsKind(row, product) {
+  const want = hotKind(product.name);
+  const got = hotKind(row.item_name);
+  return !want || !got || want === got;
+}
+
 // מועמדים בקוד: שורות של אותה רשת שהשם שלהן מכיל לפחות מילת מפתח אחת.
 // מיון לפי מספר מילות המפתח שנמצאו, ואז קרבה בגודל. המוצר המקורי לא נכלל, וגם לא מוצר שהרשת הפסיקה למכור.
 async function findCandidates(chainId, product) {
@@ -295,7 +304,7 @@ async function findCandidates(chainId, product) {
     return target && q ? Math.abs(Math.log(q / target)) : 10;
   };
   return [...rows.values()]
-    .filter((row) => (!pack || fitsPack(row, pack)) && fitsRazor(row, product))
+    .filter((row) => (!pack || fitsPack(row, pack)) && fitsRazor(row, product) && fitsKind(row, product))
     .sort((a, b) => (lactoseOnly ? lactoseLevel(b.item_name) - lactoseLevel(a.item_name) : 0) || score(b) - score(a) || distance(a) - distance(b))
     .slice(0, MAX_CANDIDATES);
 }
@@ -520,7 +529,7 @@ export default async function handler(req, res) {
     await completeNames(jobs.flatMap((job) => job.candidates)).catch(() => {});
     await addRazorNames(jobs).catch(() => {});
     // שוב אחרי השלמת השמות: "לנשים" יכול להיות בחלק שהרשת חתכה, או רק בשם של רשת אחרת
-    for (const job of jobs) job.candidates = job.candidates.filter((row) => fitsRazor(row, job.product));
+    for (const job of jobs) job.candidates = job.candidates.filter((row) => fitsRazor(row, job.product) && fitsKind(row, job.product));
 
     // מנה שנכשלה לא נשמרת, כדי שאפשר יהיה לנסות שוב. המוצרים בה חוזרים בלי חלופה.
     let downCode = null; // Gemini לא זמין: מנות שעוד לא נשלחו לא מחכות שוב

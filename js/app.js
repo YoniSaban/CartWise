@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=7";
+import { subcategories, subcategory } from "./subcats.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 
@@ -1898,9 +1898,19 @@ function countInName(item) {
   return m ? Number(m[1]) : null;
 }
 
-// הגודל של החלופה. רשת שרשמה את מספר היחידות כגרם (100 יחידות, "100 גרם"): הגודל לא ידוע
+// מספר השקיקים של תה או חליטה מהקטלוג ("25 שקיקים"), או null
+function bagCount(item) {
+  const m = String(byBarcode.get(item.item_code)?.size ?? "").match(/^(\d+) שקיקים$/);
+  return m ? Number(m[1]) : null;
+}
+
+// הגודל של החלופה. רשת שרשמה את מספר היחידות כגרם (100 יחידות, "100 גרם"): הגודל לא ידוע.
+// תה בשקיקים מהקטלוג: מציגים את מספר השקיקים ולא את המשקל של הרשת. תה אחר: יותר מ-10 גרם לשקיק,
+// או יותר מחצי קילו, הוא טעות של הרשת ("938" במקום 37.5 גרם)
 function subSize(item) {
+  if (bagCount(item)) return null;
   const size = itemSize(item);
+  if (size?.base === "g" && /(^|\s)(תה|חליט[א-ת]*)(\s|$)/.test(subName(item)) && !/נקניק|פסטרמה/.test(subName(item)) && size.amount > (countInName(item) ?? 50) * 10) return null;
   return size && countInName(item) === size.amount ? null : size;
 }
 
@@ -1913,7 +1923,8 @@ function subMaker(item, name) {
 function subLabel(item) {
   const name = subName(item);
   const size = subSize(item);
-  const sizeStr = size ? sizeText(size) : "";
+  const bags = bagCount(item);
+  const sizeStr = size ? sizeText(size) : bags ? `${bags} שקיקים` : "";
   const maker = subMaker(item, name);
   // גודל שכבר כתוב בשם (גם ביחידה אחרת, "1000 מ\"ל" מול "1 ליטר") לא נכתב שוב
   const named = /\d\s?(מ"ל|ליטר|גרם|ק"ג)/.test(name);
@@ -1957,6 +1968,9 @@ function lactoseGap(item, product) {
 
 // הנימוק השמור אומר "אותו גודל" גם כשהגודל שונה (448 גרם במקום 640): במקרה כזה לא מציגים אותו כמו שהוא
 function subReason(reason, item, product) {
+  // תה: מספר שקיקים אחר מהמקורי, והנימוק טוען לאותה כמות או לאותו גודל
+  const bags = bagCount(item);
+  if (bags && bags !== Number(String(product.size ?? "").match(/^(\d+) שקיקים$/)?.[1]) && /גודל|כמות|משקל|שקיקים/.test(reason)) return "אותו סוג מוצר, בכמות שונה";
   const size = subSize(item);
   // הגודל לא ברור: נימוק שמזכיר משקל היה סותר את ההערה "כדאי לבדוק"
   if (sizeInName(subName(item), size)) return "אותו סוג מוצר";
@@ -1995,7 +2009,9 @@ function subPriceLines(item, product) {
   const original = parseSizeText(product.size);
   // הרשת רשמה את הכמות כגרם: מציגים אותה ככמות
   const count = unitCount(item) ?? (size || !itemSize(item) ? null : countInName(item));
-  if (count) parts.push(`כמות: ${count} יחידות (המקורי: ${product.size})`);
+  const bags = bagCount(item);
+  if (bags) parts.push(`כמות: ${bags} שקיקים (המקורי: ${product.size})`);
+  else if (count) parts.push(`כמות: ${count} יחידות (המקורי: ${product.size})`);
   // השם והכמות של הרשת סותרים: אי אפשר לדעת מה נכון, ולכן בלי מחיר ל-100 גרם
   const named = sizeInName(subName(item), size);
   if (named) {
@@ -3649,7 +3665,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=163"),
+      loadJson("data/products.json?v=164"),
       loadJson("data/chains.json?v=20"),
     ]);
   } catch {
