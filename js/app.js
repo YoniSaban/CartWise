@@ -1653,7 +1653,7 @@ function showResults(nav = "push") {
   const split = splitAny && (!splitAny.base || splitAny.saving >= splitMinSaving * 100) ? splitAny : null;
   renderResults(comparison, lastItems.length - notFound.length, split);
   $("price-note").textContent = lastPromos
-    ? "כולל מבצעים לכל הלקוחות. מבצעי מועדון מסומנים ולא נכללים במחיר"
+    ? "כולל מבצעים לכל הלקוחות. מבצעי מועדון מסומנים ולא נכללים במחיר" + (results.some((r) => r.substituted.length) ? ". חלופה שאושרה מחושבת במחיר מדף, בלי מבצעים" : "")
     : "מחירי מדף, לא כולל מבצעים";
   const complete = results.filter((r) => r.complete);
   renderSplit(split, complete.length ? Math.max(...complete.map((r) => r.total)) : 0, split ? splitPromoSaving(split, results) : 0);
@@ -1730,6 +1730,8 @@ function subGroup(chainId, group) {
     !withSub.length ? "אין חלופות" : withSub.length === 1 ? "חלופה אחת" : `${withSub.length} חלופות`,
   ];
   if (approved) counts.push(approved === 1 ? "אושרה אחת" : `אושרו ${approved}`);
+  const rejected = decided("rejected");
+  if (rejected) counts.push(rejected === 1 ? "נדחתה אחת" : `נדחו ${rejected}`);
   summary.append(head, el("p", { class: "sub-count" }, counts.join(" · ")));
   if (deliveryArea(chain)) summary.append(el("p", { class: "sub-count" }, deliveryArea(chain)));
   details.append(summary);
@@ -1848,6 +1850,8 @@ const ABBREV = [
   [/(\d)\s?(קג|ק"ג)(?=\s|$)/g, '$1 ק"ג'],
   [/(\d)\s?(יח'?|יח׳)(?=\s|$)/g, "$1 יחידות"],
   [/([א-ת])(\d)/g, "$1 $2"],
+  // "10קפסולות": מספר שצמוד למילה שלמה. מילים קצרות ("2ב1", "30מ") נשארות
+  [/(\d)(?=[א-ת]{4})/g, "$1 "],
   // מספרים צמודים: פסיק לפני "8 יחידות" ואחריו, כדי שיהיה ברור מה כל מספר ("פיתה פרו 21, 8 יחידות, 560 גרם")
   [/(\d) (\d+ יחידות)/g, "$1, $2"],
   [/(יחידות) (?=\d)/g, "$1, "],
@@ -1873,6 +1877,8 @@ function prettyName(raw) {
     // שם שנחתך בדיוק ב-20 תווים: גם שארית של 3 אותיות ("פאולנר ביתר חיטה מעו"), אלא אם זו מילה מהקטלוג ("חלב", "לבן")
     const tail = name.length === 20 && name.match(/(?<![\d.])\s([א-ת]{3})$/);
     if (tail && !catalogWords().has(tail[1])) name = name.slice(0, -4);
+    // שם קטוע שנשארה בסופו מילת קישור ("נוטלה ממרח קקאו עם")
+    if (String(raw).trim().length >= 20) name = name.replace(/\s(עם|של|ללא|בטעם|ברוטב|בתוספת|או|על)$/, "");
   }
   for (const [re, to] of ABBREV) name = name.replace(re, to);
   return name.replace(/\s+/g, " ").trim();
@@ -1908,11 +1914,18 @@ function bagCount(item) {
   return m ? Number(m[1]) : null;
 }
 
+// מספר הקפסולות, מהשם ("10 קפסולות קפה") או מהקטלוג ("10 יחידות"). את המשקל אי אפשר להשוות ל"10 יחידות"
+function capsuleCount(item) {
+  if (!/קפסול/.test(subName(item))) return null;
+  const known = String(byBarcode.get(item.item_code)?.size ?? "").match(/^(\d+) יחידות$/);
+  return known ? Number(known[1]) : countInName(item);
+}
+
 // הגודל של החלופה. רשת שרשמה את מספר היחידות כגרם (100 יחידות, "100 גרם"): הגודל לא ידוע.
 // תה בשקיקים מהקטלוג: מציגים את מספר השקיקים ולא את המשקל של הרשת. תה אחר: יותר מ-10 גרם לשקיק,
 // או יותר מחצי קילו, הוא טעות של הרשת ("938" במקום 37.5 גרם)
 function subSize(item) {
-  if (bagCount(item)) return null;
+  if (bagCount(item) || capsuleCount(item)) return null;
   const size = itemSize(item);
   if (size?.base === "g" && /(^|\s)(תה|חליט[א-ת]*)(\s|$)/.test(subName(item)) && !/נקניק|פסטרמה/.test(subName(item)) && size.amount > (countInName(item) ?? 50) * 10) return null;
   return size && countInName(item) === size.amount ? null : size;
@@ -1940,7 +1953,7 @@ function subLabel(item) {
   const full = sizeStr && !named && !name.includes(sizeStr) ? middle || `${bare} ${sizeStr}` : name;
   if (maker && !full.includes(maker)) return `${full} (${maker})`;
   // "לא מציינת גודל" רק כשאין בשם שום מספר
-  return sizeStr || maker || unitCount(item) || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
+  return sizeStr || maker || capsuleCount(item) || unitCount(item) || /\d/.test(full) ? full : `${full} (הרשת לא מציינת גודל)`;
 }
 
 // מותגים ששמם שונה משם החברה ("ממרח נוטלה" של פררו): המותג כבר בשם, ולכן לא מוסיפים את החברה
@@ -1977,16 +1990,24 @@ function glutenGap(item, product) {
 
 // תכונה חשובה שכתובה רק באחד משני השמות ("עם סטיביה", "דיאט"): מוסיפים אותה לנימוק, כדי שההחלפה לא תהיה שקטה.
 // אומרים רק מה כתוב בשם, כי שם הרשת קטוע לפעמים
-const TRAITS = [/סטיביה/, /דיאט|זירו|zero|(?:(?:ללא|בלי) (?:תוספת )?|ל\.\s?)סוכר/i, /(?<![א-ת])לייט(?![א-ת])/, /רכיבים טבעיים/, /אורגני(?:ת|ים|ות)?/, /נטולת? קפאין/];
+const TRAITS = [/סטיביה/, /דיאט|זירו|zero|(?:(?:ללא|בלי) (?:תוספת )?|ל\.\s?)סוכר/i, /(?<![א-ת])לייט(?![א-ת])/, /רכיבים טבעיים/, /אורגני(?:ת|ים|ות)?/, /נטולת? קפאין/, /כתית מע(?:ולה)?/];
+// אחוז יחיד שכתוב בשם (שומן, קקאו). 100% ("100% בקר") הוא לא מידה להשוואה
+const percentIn = (name) => {
+  const all = [...name.matchAll(/(\d+(?:\.\d+)?)\s?%/g)].map((m) => Number(m[1])).filter((n) => n < 100);
+  return all.length === 1 ? all[0] : null;
+};
 function traitGap(item, product) {
   const name = subName(item);
   const parts = [];
   for (const re of TRAITS) {
     const wanted = product.name.match(re)?.[0];
     const offered = name.match(re)?.[0];
-    if (wanted && !offered) parts.push(`לא כתוב "${wanted}"`);
+    // שם הקטלוג קצר לפעמים מהשם של הרשת: "לא כתוב" רק כשזה חסר בשניהם
+    if (wanted && !offered && !re.test(String(item.item_name ?? ""))) parts.push(`לא כתוב "${wanted}"`);
     if (offered && !wanted) parts.push(`כתוב "${offered}"`);
   }
+  const [asked, got] = [percentIn(product.name), percentIn(name)];
+  if (asked != null && got != null && asked !== got) parts.push(`כתוב ${got}%, וביקשתם ${asked}%`);
   return parts.length ? `שימו לב: בשם החלופה ${parts.join(" ו")}` : "";
 }
 
@@ -2031,18 +2052,20 @@ function subPriceLines(item, product) {
   const parts = [`מחיר: ${formatPrice(Math.round(Number(item.price) * 100))}`];
   const size = subSize(item);
   const original = parseSizeText(product.size);
+  // מארז ("3 * 65 גרם"): כותבים גם את הסכום, כדי שיהיה אפשר להשוות
+  const wanted = original && /[*×]/.test(product.size) ? `${product.size}, ${sizeText(original)} בסך הכל` : product.size;
   // הרשת רשמה את הכמות כגרם: מציגים אותה ככמות
-  const count = unitCount(item) ?? (size || !itemSize(item) ? null : countInName(item));
+  const count = capsuleCount(item) ?? unitCount(item) ?? (size || !itemSize(item) ? null : countInName(item));
   const bags = bagCount(item);
   if (bags) parts.push(`כמות: ${bags} שקיקים (המקורי: ${product.size})`);
   else if (count) parts.push(`כמות: ${count} יחידות (המקורי: ${product.size})`);
   // השם והכמות של הרשת סותרים: אי אפשר לדעת מה נכון, ולכן בלי מחיר ל-100 גרם
   const named = sizeInName(subName(item), size);
   if (named) {
-    parts.push(`⚠ בשם כתוב ${sizeText(named)}, והרשת רושמת ${sizeText(size)} (המקורי: ${product.size}). כדאי לבדוק את הגודל על האריזה.`);
+    parts.push(`⚠ בשם כתוב ${sizeText(named)}, והרשת רושמת ${sizeText(size)} (המקורי: ${wanted}). כדאי לבדוק את הגודל על האריזה.`);
     return parts;
   }
-  if (size) parts.push(`גודל: ${sizeText(size)} (המקורי: ${product.size})`);
+  if (size) parts.push(`גודל: ${sizeText(size)} (המקורי: ${wanted})`);
   if (!size || !original || size.base !== original.base) return parts;
 
   // רווח שלא נשבר: "ל-100" ו"גרם" נשארים באותה שורה בטלפון
@@ -3696,7 +3719,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=165"),
+      loadJson("data/products.json?v=166"),
       loadJson("data/chains.json?v=21"),
     ]);
   } catch {

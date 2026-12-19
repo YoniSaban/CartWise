@@ -1162,7 +1162,7 @@
       "ביצים",
       "ביצה"
     ],
-    "manufacturer": "מ. לסר",
+    "manufacturer": "לסר",
     "image": "assets/products/7290001201619.jpg?h=201c1f17"
   },
   {
@@ -6106,7 +6106,7 @@
       "שימורי דגים",
       "ריו מרה"
     ],
-    "manufacturer": "בולטון",
+    "manufacturer": "ריו מרה",
     "image": "assets/products/8004030344938.jpg?h=9763fefd"
   },
   {
@@ -10342,7 +10342,7 @@
       "קרמל",
       "אספרסו"
     ],
-    "manufacturer": "אסם",
+    "manufacturer": "סטארבקס",
     "image": "assets/products/8445290154552.jpg?h=aecef7f7"
   },
   {
@@ -21197,7 +21197,7 @@
       "נייר",
       "סנו"
     ],
-    "manufacturer": "סנו מפעלי ברונוס",
+    "manufacturer": "סנו",
     "image": "assets/products/7290005427107.jpg?h=50933d17"
   },
   {
@@ -21210,7 +21210,7 @@
       "חמוציות",
       "אושן"
     ],
-    "manufacturer": "מבשלות בירה בינלאומיות ב",
+    "manufacturer": "פריגת",
     "image": "assets/products/7290008690713.jpg?h=70856469"
   },
   {
@@ -21223,7 +21223,7 @@
       "אמרלד",
       "ריזלינג"
     ],
-    "manufacturer": "אגודת הכורמים הקואופרטיב",
+    "manufacturer": "יקבי כרמל",
     "image": "assets/products/7290008801850.jpg?h=0c190861"
   },
   {
@@ -21236,7 +21236,7 @@
       "שרדונה",
       "אסטייט"
     ],
-    "manufacturer": "יקב דלתון מרום גליל",
+    "manufacturer": "יקב דלתון",
     "image": "assets/products/7290014503830.jpg?h=8f421190"
   },
   {
@@ -21249,7 +21249,7 @@
       "מעודנת",
       "בארכה"
     ],
-    "manufacturer": "רושדי תעשיות מזון בע",
+    "manufacturer": "בארכה",
     "image": "assets/products/7290001407936.jpg?h=f674d18d"
   },
   {
@@ -21275,7 +21275,7 @@
       "קלאסיק",
       "מרלו"
     ],
-    "manufacturer": "יקבי ברקן שיווק והפצה בע",
+    "manufacturer": "יקבי ברקן",
     "image": "assets/products/7290000023977.jpg?h=d08ae9a6"
   },
   {
@@ -21301,7 +21301,7 @@
       "מרה",
       "טונה"
     ],
-    "manufacturer": "BOLTON GROUP- RIO",
+    "manufacturer": "ריו מרה",
     "image": "assets/products/8004030271432.jpg?h=0a6d0783"
   },
   {
@@ -21314,7 +21314,7 @@
       "בוקר",
       "קיטקט"
     ],
-    "manufacturer": "קבוצת אסם סחר",
+    "manufacturer": "אסם",
     "image": "assets/products/8445290964595.jpg?h=04f3c8ea"
   },
   {
@@ -21327,7 +21327,7 @@
       "אקזוטי",
       "בקבוק"
     ],
-    "manufacturer": "החברה המרכזית",
+    "manufacturer": "החברה המרכזית למשקאות",
     "image": "assets/products/7290110115319.jpg?h=47db82b2"
   },
   {
@@ -21340,12 +21340,12 @@
       "בשקית",
       "יטבתה"
     ],
-    "manufacturer": "שטראוס גרופ",
+    "manufacturer": "שטראוס",
     "image": "assets/products/7290003029792.jpg?h=cf6727d5"
   },
   {
     "barcode": "4607001774556",
-    "name": "קפה נמס ג'קובס מיובש בהקפאה",
+    "name": "קפה נמס ג'ייקובס מיובש בהקפאה",
     "size": "190 גרם",
     "category": "קפה ותה",
     "keywords": [
@@ -21353,7 +21353,7 @@
       "נמס",
       "ג'קובס"
     ],
-    "manufacturer": "אל.אל. סי ג''יקובס ד",
+    "manufacturer": "ג'ייקובס",
     "image": "assets/products/4607001774556.jpg?h=c7ac86b7"
   },
   {
@@ -21366,7 +21366,7 @@
       "פטה",
       "עיזים"
     ],
-    "manufacturer": "מיוצר על ידי קוד יצר",
+    "manufacturer": "מחלבות גד",
     "image": "assets/products/7290011499358.jpg?h=0d45817d"
   },
   {
@@ -21379,7 +21379,7 @@
       "אוראו",
       "עם"
     ],
-    "manufacturer": "מנדלז אספנה גאלטס פר",
+    "manufacturer": "אוראו",
     "image": "assets/products/7622210137234.jpg?h=13900eed"
   },
   {
@@ -22431,7 +22431,7 @@
       "חיטה מלאה",
       "מאסטר שף"
     ],
-    "manufacturer": "אלקאטי קורביישיסי גי",
+    "manufacturer": "מאסטר שף",
     "image": "assets/products/7290114600927.jpg?h=c0dc13b9"
   },
   {
@@ -26562,7 +26562,7 @@
       "מעדן",
       "וניל"
     ],
-    "manufacturer": "שטראוס גרופ",
+    "manufacturer": "שטראוס",
     "image": "assets/products/72940754.jpg?h=b24b159d"
   },
   {
@@ -26575,7 +26575,7 @@
       "רושה",
       "שוקולד"
     ],
-    "manufacturer": "פררו פולין אס.פי. ז",
+    "manufacturer": "פררו",
     "image": "assets/products/8000500447895.jpg?h=eb72c261"
   },
   {
@@ -26588,7 +26588,7 @@
       "תפוזים",
       "סחוט"
     ],
-    "manufacturer": "פריגת מצוננים",
+    "manufacturer": "פריגת",
     "image": "assets/products/7290110114893.jpg?h=393d4efb"
   },
   {
@@ -26601,7 +26601,7 @@
       "משקה",
       "יוגורט"
     ],
-    "manufacturer": "שטראוס בריאות",
+    "manufacturer": "שטראוס",
     "image": "assets/products/7290119380916.jpg?h=c0a81f54"
   },
   {
@@ -26627,7 +26627,7 @@
       "גבינה",
       "צהובה"
     ],
-    "manufacturer": "תנובה, מחלבת תל יוסף",
+    "manufacturer": "תנובה",
     "image": "assets/products/7290110320850.jpg?h=40da6fed"
   },
   {
@@ -26653,7 +26653,7 @@
       "גולמית",
       "שומשום"
     ],
-    "manufacturer": "רושדי תעשיות מזון בע",
+    "manufacturer": "בארכה",
     "image": "assets/products/7290000112220.jpg?h=3190dab8"
   },
   {
@@ -28295,7 +28295,7 @@
       "משקה מוגז",
       "ללא סוכר"
     ],
-    "manufacturer": "החברה המרכזית",
+    "manufacturer": "החברה המרכזית למשקאות",
     "image": "assets/products/7290110117689.jpg?h=1fb54d91"
   },
   {
