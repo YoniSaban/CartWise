@@ -5,10 +5,10 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
-import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=6";
-import { buildToAdd } from "./toadd.js?v=26";
-import { buildBulkSuggestions } from "./bulk.js?v=8";
-import { buildBarcodes, loadProducts } from "./barcodes.js?v=4";
+import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen, returnMatches } from "./actions.js?v=7";
+import { buildToAdd } from "./toadd.js?v=27";
+import { buildBulkSuggestions } from "./bulk.js?v=9";
+import { buildBarcodes, loadProducts } from "./barcodes.js?v=5";
 import { isViewer } from "./role.js?v=1";
 
 const GROUPS = {
@@ -309,9 +309,32 @@ export async function render(target, { setSub, sub = "" }) {
     } else next?.querySelector("button")?.focus();
   };
 
+  // "לא בטוח": כמה התאמות בצד, ומתי תחזור האחרונה. כך שום התאמה לא נעלמת בלי סימן
+  const aside = h("p", { class: "adm-muted adm-section__sub adm-aside", hidden: true });
+  let asideCount = kind === "matches" ? Number(data.snoozed) || 0 : 0;
+  const drawAside = (until) => {
+    aside.hidden = !asideCount;
+    if (!asideCount) return;
+    const back = isViewer() ? null : h("button", { type: "button", class: "cw-link" }, asideCount === 1 ? "החזר אותה עכשיו" : "החזר אותן עכשיו");
+    back?.addEventListener("click", async () => {
+      back.disabled = true;
+      if (!(await returnMatches())) back.disabled = false;
+    });
+    const text = asideCount === 1 ? "התאמה אחת בצד (\"לא בטוח\"). היא תחזור לבד" : `${num(asideCount)} התאמות בצד ("לא בטוח"). הן יחזרו לבד`;
+    aside.replaceChildren(`${text} עד ${shortDate(until)}. `, ...(back ? [back] : []));
+  };
+  drawAside(data.snoozed_until);
+  const addAside = (until) => {
+    asideCount += 1;
+    drawAside(until);
+  };
+
   const add = (build) => {
     let li = null;
-    li = build(() => done(li)());
+    li = build((res, status) => {
+      if (status === "snoozed") addAside(res.snoozed_until);
+      done(li)();
+    });
     list.append(li);
   };
 
@@ -330,7 +353,7 @@ export async function render(target, { setSub, sub = "" }) {
   };
   const body = kind === "barcodes" ? (links.failed ? errorBox() : buildBarcodes(cat, links.items, links.products, { onCount: onBarcodes }))
     : kind === "to_add" ? (toAdd.failed ? errorBox() : buildToAdd(toAdd.items)) : data.items.length ? (kind === "suggestions" ? buildBulkSuggestions(data.items) : list) : empty();
-  root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), body);
+  root.append(tabs, ...(chips ? [chips] : []), ...(note ? [note] : []), aside, body);
   if (active) root.append(activeRecalls(cat, active.items, active.failed));
   target.append(root);
   updateCounts();

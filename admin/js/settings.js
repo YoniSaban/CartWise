@@ -3,7 +3,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
 import { h, whenIL, money, num, timeNow } from "./ui.js?v=1";
-import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=6";
+import { undoAction, KIND_WORD, toast, reloadScreen } from "./actions.js?v=7";
 import { isViewer } from "./role.js?v=1";
 
 const TABLE_KIND = {

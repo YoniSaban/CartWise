@@ -4,7 +4,7 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
 import { h, whenIL } from "./ui.js?v=1";
-import { toast } from "./actions.js?v=6";
+import { toast } from "./actions.js?v=7";
 import { isViewer } from "./role.js?v=1";
 
 const POLL_MS = 30000;

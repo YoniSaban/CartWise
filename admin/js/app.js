@@ -1,9 +1,9 @@
 // מחבר את הדשבורד: כניסה, בדיקת מנהל ב-Supabase (admin_me), המבנה הקבוע והניווט.
 import * as auth from "./auth.js?v=1";
 import { rpc } from "./api.js?v=2";
-import { SCREENS, startRouter } from "./router.js?v=49";
+import { SCREENS, startRouter } from "./router.js?v=50";
 import { setViewer } from "./role.js?v=1";
-import { hideToast } from "./actions.js?v=6";
+import { hideToast } from "./actions.js?v=7";
 import { errorBox, loadingBox } from "./ui.js?v=1";
 
 const $ = (id) => document.getElementById(id);

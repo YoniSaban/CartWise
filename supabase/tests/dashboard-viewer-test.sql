@@ -12,7 +12,7 @@ declare
     'admin_recalls_active()', 'admin_settings_get()', 'admin_to_add()', 'admin_usage()'];
   v_writes text[] := array[
     'admin_decide(''product_matches'', -1, ''approved'', null)', 'admin_image_decide(-1, ''approve'', null)',
-    'admin_match_check_mark(-1, ''fixed'')', 'admin_match_unlink(-1)', 'admin_merge(-1, -2)', 'admin_promo_check()',
+    'admin_match_check_mark(-1, ''fixed'')', 'admin_match_snooze(-1, 7)', 'admin_match_unlink(-1)', 'admin_merge(-1, -2)', 'admin_promo_check()',
     'admin_recall_end(-1)', 'admin_security_mark(-1, ''fixed'')', 'admin_settings_set(''price_change_pct'', null)',
     'admin_suggestion_category(-1, null)', 'admin_suggestion_name(-1, ''xx'')', 'admin_suggestion_subcategory(-1, null)', 'admin_suggestions_decide(array[]::bigint[], array[]::bigint[])', 'admin_undo(-1)'];
   v_fn text;

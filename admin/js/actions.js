@@ -24,6 +24,8 @@ const REASONS = {
 
 // בהתאמות: הסיבה שנשמרת ביומן בלחיצה על הכפתור "מוצר אחר"
 const DIFFERENT = "מוצר אחר";
+const UNSURE = "לא בטוח";
+const SNOOZE_DAYS = 7;
 
 const ERRORS = {
   already_handled: "הפריט כבר טופל. הרשימה רועננה.",
@@ -148,12 +150,27 @@ export async function undoAction(logId, button) {
   }
 }
 
+// מחזיר לרשימה התאמה שבצד ("לא בטוח"). בלי id: את כולן
+export async function returnMatches(id = null) {
+  try {
+    const res = await rpc("admin_match_snooze", { p_id: id, p_days: 0 });
+    toast(id || res?.returned === 1 ? "ההתאמה חזרה לרשימה." : `${res?.returned ?? 0} התאמות חזרו לרשימה.`);
+    reloadScreen();
+    return true;
+  } catch (e) {
+    toast(errorText(e), { error: true });
+    if (isStale(e)) reloadScreen();
+    return false;
+  }
+}
+
 // ---------- המשפט אחרי פעולה ----------
 function shortDate(d) {
   return new Date(d).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric" });
 }
 
 function successText(kind, status, res) {
+  if (status === "snoozed") return `בצד. ההתאמה תחזור ב-${shortDate(res.snoozed_until)}, או קודם אם יגיע מידע חדש.`;
   if (status === "rejected") {
     return {
       report: "נדחה. הדיווח לא יוצג באתר.",
@@ -181,6 +198,7 @@ function successText(kind, status, res) {
 // ---------- כפתורי ההחלטה ----------
 // מחזיר אלמנט עם "✓ אשר", "דחה" (שפותח רשימת סיבות), ובבקשות גם "אחד" (כשיש targets).
 // בהתאמות יש גם "מוצר אחר": דחייה בלחיצה אחת, בלי רשימת הסיבות. זוג שנדחה לא מוצע שוב.
+// ו"לא בטוח": ההתאמה יורדת מהרשימה לשבוע בלי להידחות (admin_match_snooze, supabase/match-snooze.sql).
 // onDone(result): אחרי הצלחה (למשל להעלים את הכרטיס). large: כפתורים גדולים (טלפון, כרטיס אישור).
 export function decisionButtons({ kind, id, label = "", onDone, targets = null, defaultTarget = null, size = "sm" }) {
   if (isViewer()) return h("div", { hidden: true });
@@ -189,11 +207,13 @@ export function decisionButtons({ kind, id, label = "", onDone, targets = null, 
   const approve = h("button", { type: "button", class: `cw-btn cw-btn--confirm${btnCls}` }, "✓ אשר");
   const reject = h("button", { type: "button", class: `cw-btn cw-btn--reject${btnCls}`, "aria-expanded": "false" }, "דחה");
   const different = kind === "match" ? h("button", { type: "button", class: `cw-btn cw-btn--secondary${btnCls}` }, DIFFERENT) : null;
-  const row = h("div", { class: "adm-decide__row" }, approve, different, reject);
+  const unsure = kind === "match" ? h("button", { type: "button", class: `cw-btn cw-btn--secondary${btnCls}` }, UNSURE) : null;
+  const row = h("div", { class: `adm-decide__row${kind === "match" ? " adm-decide__row--four" : ""}` }, approve, different, unsure, reject);
   if (label) {
     approve.setAttribute("aria-label", `אשר: ${label}`);
     reject.setAttribute("aria-label", `דחה: ${label}`);
     different?.setAttribute("aria-label", `${DIFFERENT}: ${label}`);
+    unsure?.setAttribute("aria-label", `${UNSURE}: ${label}`);
   }
 
   let merge = null;
@@ -228,7 +248,7 @@ export function decisionButtons({ kind, id, label = "", onDone, targets = null, 
       const res = await fn();
       closePanel();
       const message = status === "merged" ? `אוחדה. ${res?.moved ?? 0} קולות עברו לבקשה השנייה.` : successText(kind, status, res);
-      toast(message, { undoLogId: res?.log_id });
+      toast(message, status === "snoozed" ? { undo: () => returnMatches(id) } : { undoLogId: res?.log_id });
       onDone?.(res, status);
     } catch (e) {
       busy(false);
@@ -242,6 +262,7 @@ export function decisionButtons({ kind, id, label = "", onDone, targets = null, 
 
   approve.addEventListener("click", () => decide("approved"));
   different?.addEventListener("click", () => decide("rejected", DIFFERENT));
+  unsure?.addEventListener("click", () => run(() => rpc("admin_match_snooze", { p_id: id, p_days: SNOOZE_DAYS }), "snoozed"));
 
   // דחייה: רשימת סיבות. "אחר" פותח שדה טקסט קצר (לא חובה)
   reject.addEventListener("click", () => {
