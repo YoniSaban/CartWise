@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=5";
+import { subcategories, subcategory } from "./subcats.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 
@@ -90,6 +90,7 @@ function inSection(p, query) {
 }
 
 // סדר תוצאות החיפוש: קודם שם שמתחיל במילה, אחריו מוצר שהקטגוריה או תת-הקטגוריה שלו היא המילה ("בשר" -> המבורגר לפני נקניק),
+// (פירות וירקות טריים לפני קפואים: "פירות" -> בננות לפני פירות יער קפואים),
 // ואחריו מוצר שמילת מפתח שלו היא המילה ("חלב" -> חלב לפני תחליב רחצה עם חלב).
 // בכמה מילים: קודם שם שמכיל אותן ברצף, אחר כך שם שמכיל את כולן
 function rank(p, query) {
@@ -98,6 +99,7 @@ function rank(p, query) {
   const words = name.split(/\s+/);
   if (name === query) return -2;
   if (words[0] === query || (query.includes(" ") && name.startsWith(query))) return -1;
+  if (p.category === "ירקות ופירות" && keys.includes(query)) return -0.75;
   if (inSection(p, query)) return -0.5;
   if (words[0].startsWith(query) || keys.includes(query) || (query.includes(" ") && name.includes(query))) return 0;
   if (keys.some((k) => k.startsWith(query))) return 1;
@@ -3647,7 +3649,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=161"),
+      loadJson("data/products.json?v=162"),
       loadJson("data/chains.json?v=19"),
     ]);
   } catch {
