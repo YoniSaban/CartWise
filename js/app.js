@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=8";
+import { subcategories, subcategory } from "./subcats.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 
@@ -3719,7 +3719,7 @@ async function init() {
   tips.setMember(Boolean(auth.getUser()));
   try {
     [products, allChains] = await Promise.all([
-      loadJson("data/products.json?v=166"),
+      loadJson("data/products.json?v=167"),
       loadJson("data/chains.json?v=21"),
     ]);
   } catch {
