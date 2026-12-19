@@ -112,6 +112,8 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
     color: var(--color-text-on-header); text-decoration: underline; font-size: inherit; }
 
   .adm-content { padding: var(--space-6) var(--space-8); }
+  /* מקום מתחת לתוכן, כדי שאפשר יהיה לגלול את הכפתורים האחרונים אל מעל הודעת הביטול */
+  .adm-content { padding-block-end: calc(var(--size-control) + var(--space-8) * 2); }
   .adm-head { align-items: center; margin-block-end: var(--space-6); }
   .adm-head__title { font-size: var(--text-style-heading-xl-size); line-height: var(--text-style-heading-xl-line); }
   .adm-head__refresh { display: inline-flex; }
@@ -357,9 +359,9 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-acard__actions, .adm-acard__actions > .adm-decide { display: contents; }
   .adm-acard__actions .adm-decide__row { grid-column: 3; grid-row: 1; flex-direction: column; }
   .adm-acard__actions .adm-reasons { grid-column: 1 / -1; }
-  /* באמצע, כדי לא להסתיר את הקטגוריה בכרטיסים */
-  .adm-toast { inset-inline: 0; margin-inline: auto; inline-size: fit-content; inset-block-end: var(--space-6);
-    max-inline-size: 640px; }
+  /* בצד שמאל למטה, כדי לא להסתיר את שמות המוצרים שבצד ימין */
+  .adm-toast { inset-inline: auto var(--space-6); inline-size: fit-content; inset-block-end: var(--space-6);
+    max-inline-size: 420px; }
 }
 
 /* ======================================================================
