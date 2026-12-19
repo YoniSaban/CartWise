@@ -22,6 +22,9 @@ const REASONS = {
   other: ["לא מתאים", "כפול", "אחר"],
 };
 
+// בהתאמות: הסיבה שנשמרת ביומן בלחיצה על הכפתור "מוצר אחר"
+const DIFFERENT = "מוצר אחר";
+
 const ERRORS = {
   already_handled: "הפריט כבר טופל. הרשימה רועננה.",
   match_active: "כבר יש התאמה פעילה למוצר הזה בסניף, ולכן אי אפשר לאשר עוד אחת.",
@@ -156,7 +159,7 @@ function successText(kind, status, res) {
       report: "נדחה. הדיווח לא יוצג באתר.",
       request: "נדחתה. הבקשה לא תוצג באתר.",
       suggestion: "נדחה. המוצר לא ייכנס לקטלוג.",
-      match: "נדחתה. ההתאמה לא תוצג באתר.",
+      match: "נדחתה. ההתאמה לא תוצג באתר ולא תוצע שוב.",
       recall: "נדחה. הריקול לא יוצג באתר.",
     }[kind];
   }
@@ -177,6 +180,7 @@ function successText(kind, status, res) {
 
 // ---------- כפתורי ההחלטה ----------
 // מחזיר אלמנט עם "✓ אשר", "דחה" (שפותח רשימת סיבות), ובבקשות גם "אחד" (כשיש targets).
+// בהתאמות יש גם "מוצר אחר": דחייה בלחיצה אחת, בלי רשימת הסיבות. זוג שנדחה לא מוצע שוב.
 // onDone(result): אחרי הצלחה (למשל להעלים את הכרטיס). large: כפתורים גדולים (טלפון, כרטיס אישור).
 export function decisionButtons({ kind, id, label = "", onDone, targets = null, defaultTarget = null, size = "sm" }) {
   if (isViewer()) return h("div", { hidden: true });
@@ -184,10 +188,12 @@ export function decisionButtons({ kind, id, label = "", onDone, targets = null, 
   const btnCls = size === "lg" ? "" : " cw-btn--sm";
   const approve = h("button", { type: "button", class: `cw-btn cw-btn--confirm${btnCls}` }, "✓ אשר");
   const reject = h("button", { type: "button", class: `cw-btn cw-btn--reject${btnCls}`, "aria-expanded": "false" }, "דחה");
-  const row = h("div", { class: "adm-decide__row" }, approve, reject);
+  const different = kind === "match" ? h("button", { type: "button", class: `cw-btn cw-btn--secondary${btnCls}` }, DIFFERENT) : null;
+  const row = h("div", { class: "adm-decide__row" }, approve, different, reject);
   if (label) {
     approve.setAttribute("aria-label", `אשר: ${label}`);
     reject.setAttribute("aria-label", `דחה: ${label}`);
+    different?.setAttribute("aria-label", `${DIFFERENT}: ${label}`);
   }
 
   let merge = null;
@@ -235,6 +241,7 @@ export function decisionButtons({ kind, id, label = "", onDone, targets = null, 
     run(() => rpc("admin_decide", { p_table: TABLE[kind], p_id: id, p_status: status, p_reason: reason }), status);
 
   approve.addEventListener("click", () => decide("approved"));
+  different?.addEventListener("click", () => decide("rejected", DIFFERENT));
 
   // דחייה: רשימת סיבות. "אחר" פותח שדה טקסט קצר (לא חובה)
   reject.addEventListener("click", () => {

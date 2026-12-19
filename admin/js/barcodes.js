@@ -2,7 +2,7 @@
 // שני מקורות: התאמות פעילות של סוכן התאמת המוצרים (admin_barcode_links, אפשר לבטל קישור),
 // וקודים קבועים בקטלוג (chain_codes ב-products.json, בעיקר פירות וירקות במשקל, לקריאה בלבד).
 import { rpc } from "./api.js?v=2";
-import { toast, errorText, isStale, reloadScreen } from "./actions.js?v=5";
+import { toast, errorText, isStale, reloadScreen } from "./actions.js?v=6";
 import { h, icon, num } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";
 

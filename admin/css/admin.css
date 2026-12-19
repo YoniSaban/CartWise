@@ -339,6 +339,13 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
   .adm-table--log td[data-label="ביטול"]:empty { display: none; }
 }
 
+/* טאבלט: בהתאמה יש שלושה כפתורים, ולכן הם בשורה משלהם ולא מועכים את שם המוצר */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .adm-queue__item { flex-wrap: wrap; }
+  .adm-queue .adm-decide { inline-size: 100%; }
+  .adm-queue .adm-decide__row { justify-content: flex-end; }
+}
+
 @media (min-width: 768px) {
   .adm-acard { grid-template-columns: 64px 1fr 200px; align-items: start; }
   /* הכפתורים בעמודה משמאל, ורשימת הסיבות ברוחב כל הכרטיס */

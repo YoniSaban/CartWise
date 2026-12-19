@@ -2,7 +2,7 @@
 // נשמר מיד ב-admin_suggestion_category. באתר, קטגוריה חדשה מופיעה כשמוצר ראשון איתה עולה.
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
-import { toast, errorText } from "./actions.js?v=5";
+import { toast, errorText } from "./actions.js?v=6";
 import { h } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";
 

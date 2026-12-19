@@ -5,10 +5,10 @@
 import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
-import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=5";
-import { buildToAdd } from "./toadd.js?v=24";
-import { buildBulkSuggestions } from "./bulk.js?v=6";
-import { buildBarcodes, loadProducts } from "./barcodes.js?v=3";
+import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen } from "./actions.js?v=6";
+import { buildToAdd } from "./toadd.js?v=25";
+import { buildBulkSuggestions } from "./bulk.js?v=7";
+import { buildBarcodes, loadProducts } from "./barcodes.js?v=4";
 import { isViewer } from "./role.js?v=1";
 
 const GROUPS = {

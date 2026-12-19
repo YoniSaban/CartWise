@@ -2,8 +2,8 @@
 // לכל מוצר: מצב ("מחכה לתמונה" או "מוכן"), הפרומפט ל-ChatGPT, "העתק", והעלאת תמונה לדלי הפרטי.
 // הנתונים מ-admin_to_add(). את ההוספה לאתר עושים בשיחה עם Claude ("תוסיף את המוצרים המאושרים").
 import { uploadImage, signedImageUrl, rpc } from "./api.js?v=2";
-import { toast, errorText, reloadScreen } from "./actions.js?v=5";
-import { categoryPicker } from "./category-picker.js?v=6";
+import { toast, errorText, reloadScreen } from "./actions.js?v=6";
+import { categoryPicker } from "./category-picker.js?v=7";
 import { h, icon, whenIL } from "./ui.js?v=1";
 import { isViewer } from "./role.js?v=1";
 import { imagePrompt, allImagesPrompt, promptsMarkdown, makeZip, refFileName, refSearchUrl, tivTaamUrl, REF_SOURCE } from "./graphic-prompts.js?v=6";
