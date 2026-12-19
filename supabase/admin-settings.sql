@@ -174,6 +174,7 @@ as $$
                'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market',
                'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya',
                'yohananof', 'freshmarket',
+               'freshmarket_herzliya', 'freshmarket_galil_yam', 'freshmarket_greenberg',
                'shufersal_online', 'rami_levi_online', 'carrefour_online'];
 $$;
 

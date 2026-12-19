@@ -141,6 +141,16 @@
     "logo": "assets/chains/freshmarket.png"
   },
   {
+    "chain_id": "freshmarket_greenberg",
+    "name": "פרשמרקט",
+    "store_id": "004",
+    "store_name": "אורי צבי גרינברג 25",
+    "city": "תל אביב",
+    "chain_code": "7290876100000",
+    "codes_from": "freshmarket",
+    "logo": "assets/chains/freshmarket.png"
+  },
+  {
     "chain_id": "shufersal_online",
     "name": "שופרסל אונליין",
     "store_id": "413",

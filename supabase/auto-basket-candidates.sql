@@ -109,6 +109,7 @@ insert into public.auto_basket_branches (chain_id, city) values
 ('rami_levi_herzliya','הרצליה'),
 ('yohananof','תל אביב'),
 ('freshmarket','תל אביב'),
+('freshmarket_greenberg','תל אביב'),
 -- רשתות אונליין: בנפרד מהערים (18.12.2026, supabase/online-separate.sql)
 ('shufersal_online','אונליין'),
 ('rami_levi_online','אונליין'),

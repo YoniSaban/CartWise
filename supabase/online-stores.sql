@@ -1,5 +1,5 @@
 -- סניפי אונליין (מיילסטון 35, 14.12.2026): שופרסל אונליין, רמי לוי אונליין וקרפור אונליין.
--- שופרסל ורמי לוי אונליין בשתי הערים. קרפור אונליין (כפר סבא) רק בהרצליה (החלטה של יוני, 14.12). סך הכל 18 סניפים.
+-- שופרסל ורמי לוי אונליין בשתי הערים. קרפור אונליין (כפר סבא) רק בהרצליה (החלטה של יוני, 14.12). סך הכל 18 סניפים (21 אחרי supabase/freshmarket-herzliya.sql).
 -- מיילסטון 40 (18.12.2026): האונליין הופרד מהערים. אחרי הקובץ הזה מריצים את supabase/online-separate.sql.
 
 -- 1. רשימת הסניפים לבקשות "עדכון מבצעים" מהדשבורד: 18 סניפים
@@ -12,7 +12,7 @@ as $$
   select array['shufersal', 'wolt', 'tiv_taam', 'rami_levi', 'ampm', 'carrefour',
                'shufersal_herzliya', 'tiv_taam_herzliya', 'stop_market',
                'carrefour_herzliya', 'ampm_herzliya', 'wolt_herzliya', 'rami_levi_herzliya',
-               'yohananof', 'freshmarket',
+               'yohananof', 'freshmarket', 'freshmarket_herzliya', 'freshmarket_galil_yam', 'freshmarket_greenberg',
                'shufersal_online', 'rami_levi_online', 'carrefour_online'];
 $$;
 
