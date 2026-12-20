@@ -247,6 +247,12 @@ begin
       and (i.dim = f.dim or f.dim = 'x' or i.dim = 'x')
       and not exists (select 1 from public.product_matches pm
         where pm.chain_id = h.chain_id and pm.barcode = h.barcode and pm.item_code = i.item_code)
+      -- 18.12.2026: צירוף שכבר נדחו לו 3 מועמדים ב-30 הימים האחרונים לא נשאל שוב. לפי 269 הבדיקות הראשונות:
+      -- בשאלה הראשונה על צירוף 13% נכונים, בשנייה 6%, בשלישית 3%, ומהרביעית 0% מ-29. אחרי 30 יום מנסים שוב
+      and not exists (select 1 from public.product_matches pm
+        where pm.chain_id = h.chain_id and pm.barcode = h.barcode and pm.status = 'rejected'
+          and pm.created_at > now() - interval '30 days'
+        group by pm.chain_id, pm.barcode having count(*) >= 3)
   ),
   cands as (
     select chain_id, barcode, jsonb_agg(jsonb_build_object(
