@@ -52,14 +52,14 @@ function subcategoryPicker(item, lockCategory) {
   const select = h("select", { class: "adm-select", "aria-label": "תת-קטגוריה", disabled: isViewer() });
   const msg = h("span", { class: "adm-muted", role: "status" });
   const root = h("label", { class: "adm-catpick" }, h("span", { class: "adm-catpick__label" }, "תת-קטגוריה: "), select, " ", msg);
-  root.hidden = true;
+  root.classList.add("adm-catpick--empty");
 
   async function refresh() {
     const mod = await loadSubcats();
     const names = mod?.subcategoryNames?.(item.category) ?? [];
     select.hidden = !mod;
     if (!mod) msg.textContent = "לא נטענה. רענן את הדף.";
-    root.hidden = Boolean(mod) && !names.length;
+    root.classList.toggle("adm-catpick--empty", Boolean(mod) && !names.length);
     if (!names.length) return;
     select.replaceChildren(
       h("option", { value: NONE }, `אוטומטי (${mod.autoSubcategory(item)})`),

@@ -526,11 +526,15 @@ a:focus-visible, button:focus-visible, [tabindex]:focus-visible {
 .adm-cmp__actions { margin-block-end: var(--space-2); }
 
 /* שינוי קטגוריה בכרטיס הצעה (מיילסטון 33) */
-.adm-catpicks { display: inline-flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
-.adm-catpick[hidden] { display: none; }
-.adm-catpick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.adm-catpicks { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-4); }
+.adm-catpick { display: grid; grid-template-columns: 5.5rem 11.5rem; align-items: center; gap: var(--space-2); }
+.adm-catpick--empty { visibility: hidden; } /* בקטגוריה בלי תתי-קטגוריות: שומר את המקום, כדי שהטורים יישארו מיושרים בין השורות */
 .adm-catpick__label { font-weight: 600; color: var(--color-text-default); }
-.adm-catpick select { min-height: 44px; max-width: 100%; padding-inline: var(--space-2); font: inherit; }
+.adm-catpick select { inline-size: 100%; min-height: 44px; max-width: 100%; padding-inline: var(--space-2); font: inherit; }
+.adm-catpick .adm-muted { grid-column: 2; }
+.adm-catpick .adm-muted:empty { display: none; }
+.adm-bulk__row .adm-catpicks { margin-inline-start: auto; }
+@media (max-width: 40rem) { .adm-catpick--empty { display: none; } }
 
 /* אישור במנות (מיילסטון 35) */
 .adm-bulk__bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding-block: var(--space-2); background: var(--color-surface-card); }

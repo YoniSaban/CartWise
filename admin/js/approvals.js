@@ -6,8 +6,8 @@ import { rpc } from "./api.js?v=2";
 import { loadCatalog } from "./catalog.js?v=7";
 import { h, icon, whenIL, money, num, timeNow, errorBox } from "./ui.js?v=1";
 import { decisionButtons, setPendingBadge, toast, errorText, isStale, reloadScreen, returnMatches } from "./actions.js?v=7";
-import { buildToAdd } from "./toadd.js?v=27";
-import { buildBulkSuggestions } from "./bulk.js?v=9";
+import { buildToAdd } from "./toadd.js?v=28";
+import { buildBulkSuggestions } from "./bulk.js?v=10";
 import { buildBarcodes, loadProducts } from "./barcodes.js?v=5";
 import { isViewer } from "./role.js?v=1";
 
