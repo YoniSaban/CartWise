@@ -7,7 +7,7 @@ import * as auth from "./auth.js?v=1";
 import * as community from "./community.js?v=5";
 import * as shoppingList from "./list.js?v=8";
 import * as tips from "./tips.js?v=5";
-import { subcategories, subcategory } from "./subcats.js?v=9";
+import { subcategories, subcategory } from "./subcats.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 
